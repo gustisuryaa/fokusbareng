@@ -5,6 +5,7 @@
 import { NORMAL_RULES } from '../../config/gameRules.js'
 import { summarizeHistory } from '../../domain/profile.js'
 import { ServiceError } from '../errors.js'
+import { showToast } from '../../composables/useToast.js'
 import { END_REASON_SQL, presenceKey, withEffectivePresence } from '../supabase/mapping.js'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/index.php'
@@ -59,15 +60,25 @@ export async function signOut() {
   setUser(null)
 }
 
-// Callback pertama datang setelah status login dibaca dari server
+const AUTH_RETRY_MS = 3000
+
+// Callback pertama datang setelah status login dibaca dari server. Selama server atau database
+// tidak bisa dihubungi, status login belum diketahui: coba lagi, jangan dianggap keluar.
 export function onAuthChange(callback) {
   authListeners.add(callback)
-  rpc('sesi')
-    .then((user) => {
-      currentUser = user ?? null
-    })
-    .catch(() => {})
-    .finally(() => authListeners.has(callback) && callback(currentUser))
+  const read = () =>
+    rpc('sesi')
+      .then((user) => {
+        currentUser = user ?? null
+        if (authListeners.has(callback)) callback(currentUser)
+      })
+      .catch((error) => {
+        if (!authListeners.has(callback)) return
+        if (error.code !== 'unavailable') return callback(currentUser)
+        showToast(error.message)
+        setTimeout(read, AUTH_RETRY_MS)
+      })
+  read()
   return () => authListeners.delete(callback)
 }
 
