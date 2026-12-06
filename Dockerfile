@@ -10,6 +10,8 @@ RUN VITE_DATA_SOURCE=php npm run build
 
 FROM php:8.3-apache
 RUN docker-php-ext-install pdo_mysql
+# Setelan produksi: galat PHP masuk log, tidak tercetak ke balasan JSON
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 COPY docker/apache.conf /etc/apache2/conf-enabled/fokusbareng.conf
 COPY --from=build /app/dist/ /var/www/html/
 COPY backend/api /var/www/backend/api

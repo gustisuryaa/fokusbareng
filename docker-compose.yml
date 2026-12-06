@@ -26,8 +26,9 @@ services:
       MYSQL_DATABASE: fokusbareng
       MYSQL_USER: fokusbareng
       MYSQL_PASSWORD: ${DB_PASSWORD:-fokusbareng}
+    # Hanya dari laptop ini (127.0.0.1), tidak terbuka ke Wi-Fi expo
     ports:
-      - "3307:3306"
+      - "127.0.0.1:3307:3306"
     volumes:
       - db-data:/var/lib/mysql
       # Skema hanya diimpor saat volume masih kosong (pertama kali)
@@ -42,7 +43,7 @@ services:
   phpmyadmin:
     image: phpmyadmin:5
     ports:
-      - "8081:80"
+      - "127.0.0.1:8081:80"
     environment:
       PMA_HOST: db
     depends_on:
