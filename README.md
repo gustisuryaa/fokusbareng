@@ -29,7 +29,14 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 
 ## Stack
 
-Vue 3, Vite, Vue Router, CSS biasa, Supabase (PostgreSQL, Auth, dan Realtime).
+- Front-end: Vue 3, Vite, Vue Router, CSS biasa.
+- Back-end: PHP 8 (PDO) dengan satu pintu API `backend/api/index.php`, login memakai session PHP.
+- Database: MySQL 8 (skema `database/fokusbareng.sql`).
+- Expo: Docker Compose dengan container web, database, dan volume data terpisah.
+
+Alur data: Vue → `fetch` ke PHP → MySQL. Klien tidak menulis tabel langsung; wasit battle (menang, kalah, seri, poin) dihitung di PHP.
+
+Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src/services/supabase/` dan `supabase/`.
 
 ## Menjalankan
 
@@ -43,7 +50,17 @@ cp .env.example .env
 npm run dev
 ```
 
-Secara bawaan `.env` memakai `VITE_DATA_SOURCE=mock`, jadi aplikasi bisa dicoba tanpa akun Supabase. Untuk database sungguhan, isi `VITE_DATA_SOURCE=supabase` beserta URL dan publishable key project, lalu terapkan migrasi di folder `supabase/` (lihat `supabase/README.md`).
+Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
+
+- `php` (bawaan): back-end PHP + MySQL di MAMP. Langkah lengkapnya (impor skema, symlink ke htdocs, port) ada di `backend/README.md`.
+- `mock`: data tiruan di peramban, tanpa server.
+- `supabase`: versi lama, lihat `supabase/README.md`.
+
+Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`):
+
+```bash
+docker compose up -d --build
+```
 
 ```bash
 npm run build   # build produksi
@@ -60,3 +77,4 @@ npm test        # tes
 | Dimas Rangga Diza | Anggota |
 
 Informatika, Fakultas Teknologi Industri, Universitas Islam Indonesia.
+# fokusbareng
