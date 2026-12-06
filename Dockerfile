@@ -17,3 +17,5 @@ COPY --from=build /app/dist/ /var/www/html/
 COPY backend/api /var/www/backend/api
 COPY backend/lib /var/www/backend/lib
 COPY backend/config.php backend/aturan.json /var/www/backend/
+# Berkas dari laptop bisa berizin 600; Apache (www-data) harus bisa membacanya
+RUN chmod -R a+rX /var/www/backend
