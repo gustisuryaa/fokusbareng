@@ -77,4 +77,3 @@ npm test        # tes
 | Dimas Rangga Diza | Anggota |
 
 Informatika, Fakultas Teknologi Industri, Universitas Islam Indonesia.
-# fokusbareng
