@@ -34,6 +34,7 @@ const indicator = ref({ x: 0, width: 0 })
 const snap = ref(false)
 const mobileMenuOpen = ref(false)
 const menuButton = ref(null)
+const mobileDrawer = ref(null)
 
 function updateActive() {
   let current = null
@@ -51,6 +52,13 @@ function moveIndicator() {
   const link = linkEls.value[activeId.value]
   if (!link || link.offsetWidth === 0) return
   indicator.value = { x: link.offsetLeft, width: link.offsetWidth }
+}
+
+// Ketukan di luar menu dan tombol Menu menutup menu, fokus tidak dipindah
+function onPointerDown(event) {
+  if (!mobileMenuOpen.value) return
+  if (mobileDrawer.value?.contains(event.target) || menuButton.value?.contains(event.target)) return
+  mobileMenuOpen.value = false
 }
 
 function onKeydown(event) {
@@ -124,6 +132,7 @@ onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true })
   window.addEventListener('resize', onScroll)
   window.addEventListener('keydown', onKeydown)
+  document.addEventListener('pointerdown', onPointerDown)
 })
 
 onBeforeUnmount(() => {
@@ -131,6 +140,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   window.removeEventListener('resize', onScroll)
   window.removeEventListener('keydown', onKeydown)
+  document.removeEventListener('pointerdown', onPointerDown)
 })
 
 const rules = NORMAL_RULES
@@ -255,6 +265,7 @@ function tierBadgeSize(tierId) {
     <nav
       v-if="mobileMenuOpen"
       id="landing-mobile-nav"
+      ref="mobileDrawer"
       class="landing__mobile-drawer landing__narrow"
       aria-label="Navigasi bagian"
     >
@@ -299,11 +310,13 @@ function tierBadgeSize(tierId) {
             <template v-for="(step, index) in steps" :key="step.title">
               <div
                 class="landing__step"
-                :class="{ 'is-active': activeStep === index }"
+                :class="{ 'is-active': isDesktop && activeStep === index }"
                 :style="{ '--i': index, '--row': index + 1 }"
               >
                 <h3 class="landing__step-title">
+                  <!-- Ponsel dan tablet menampilkan semua pratinjau berurutan (Figma L02, L01t), jadi langkah bukan tombol -->
                   <button
+                    v-if="isDesktop"
                     type="button"
                     class="landing__step-btn title-20"
                     :aria-pressed="activeStep === index"
@@ -313,6 +326,10 @@ function tierBadgeSize(tierId) {
                     <span class="landing__step-num">{{ String(index + 1).padStart(2, '0') }}</span>
                     {{ step.title }}
                   </button>
+                  <span v-else class="landing__step-label title-20">
+                    <span class="landing__step-num">{{ String(index + 1).padStart(2, '0') }}</span>
+                    {{ step.title }}
+                  </span>
                 </h3>
                 <span class="landing__step-bar" aria-hidden="true">
                   <span class="landing__step-fill" :style="{ width: `${(index + 1) * 25}%` }" />
@@ -848,6 +865,12 @@ function tierBadgeSize(tierId) {
   margin: 0;
 }
 
+.landing__step-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-16);
+}
+
 .landing__step-btn {
   display: flex;
   align-items: center;
@@ -1211,21 +1234,24 @@ function tierBadgeSize(tierId) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-8);
+  /* Padding tautan memperbesar area ketuk; teksnya tetap sejajar tepi isi */
+  margin-inline: calc(var(--space-8) * -1);
 }
 
 .landing__footer-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  padding-inline: var(--space-16);
-  border: var(--line-width) solid var(--line-input);
-  border-radius: var(--radius-pill);
+  padding-inline: var(--space-8);
   color: var(--text-primary);
-  text-decoration: none;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 4px;
+  transition: text-decoration-color var(--motion-fast) var(--ease-out);
 }
 
 .landing__footer-link:active {
-  background-color: var(--bg-pressed);
+  color: var(--text-secondary);
 }
 
 .landing__footer-link:focus-visible {
@@ -1235,7 +1261,7 @@ function tierBadgeSize(tierId) {
 
 @media (hover: hover) {
   .landing__footer-link:hover {
-    background-color: var(--bg-elevated);
+    text-decoration-color: currentColor;
   }
 }
 

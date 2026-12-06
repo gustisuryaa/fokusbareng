@@ -318,6 +318,21 @@ onMounted(() => {
   color: var(--text-primary);
 }
 
+/* Di ponsel hero adalah tombol yang membuka Tangga gelar */
+button.dashboard__hero {
+  transition: transform var(--motion-fast) var(--ease-out);
+}
+
+button.dashboard__hero:active {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) {
+  button.dashboard__hero:hover .dashboard__muted {
+    color: var(--text-primary);
+  }
+}
+
 .dashboard__tier-name,
 .dashboard__next {
   display: flex;
