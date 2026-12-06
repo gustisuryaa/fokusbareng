@@ -10,7 +10,7 @@ import TimerRing from '@/components/arena/TimerRing.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, unlockSound } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime, unlockSound } from '@/composables/useCheckInSound'
 import { useServerClock } from '@/composables/useServerClock'
 import { showToast } from '@/composables/useToast'
 import {
@@ -183,7 +183,10 @@ watch(now, (time) => {
     resuming = false
     update(showSession(session.value))
   }
-  if (position.value?.done) endSession(position.value.endAt, END_REASON.COMPLETED)
+  if (position.value?.done) {
+    if (soundOn.value) playFinishChime()
+    endSession(position.value.endAt, END_REASON.COMPLETED)
+  }
 })
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena

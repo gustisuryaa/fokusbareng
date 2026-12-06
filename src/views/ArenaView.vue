@@ -10,7 +10,7 @@ import PresenceChip from '@/components/arena/PresenceChip.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, readSoundPreference, unlockSound } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime, readSoundPreference, unlockSound } from '@/composables/useCheckInSound'
 import { useConnection } from '@/composables/useConnection'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { usePresence } from '@/composables/usePresence'
@@ -208,6 +208,7 @@ watch(
   () => room.value?.result,
   (result) => {
     if (!result) return
+    if (soundOn) playFinishChime()
     // Kamu sendiri yang melewatkan Check-In: tampilkan "Waktu habis" dulu (M14)
     if (result.reason === 'missed_checkin' && result.loserUid === uid) {
       missedIndex.value = result.checkInIndex

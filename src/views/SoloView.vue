@@ -220,7 +220,7 @@ onMounted(() => {
         <div v-if="checkIn" class="solo__setting">
           <div class="solo__setting-text">
             <p id="sound-setting" class="body-16-bold">Suara Check-In</p>
-            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi sekali saat Check-In muncul. Matikan kalau kamu belajar di tempat yang perlu tenang.</p>
+            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi saat Check-In muncul dan saat sesi selesai. Matikan kalau kamu belajar di tempat yang perlu tenang.</p>
           </div>
           <AppSwitch v-model="sound" labelledby="sound-setting" describedby="sound-setting-desc" />
         </div>

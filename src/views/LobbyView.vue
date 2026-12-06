@@ -380,7 +380,7 @@ const fullDescription = computed(() => {
           <div class="lobby__setting lobby__setting--static">
             <span class="lobby__setting-text">
               <span id="sound-setting-m" class="body-16-semibold">Suara Check-In</span>
-              <span id="sound-setting-m-desc" class="caption-13-regular lobby__muted">Bunyi sekali saat Check-In muncul</span>
+              <span id="sound-setting-m-desc" class="caption-13-regular lobby__muted">Bunyi saat Check-In muncul dan saat battle selesai</span>
             </span>
             <AppSwitch v-model="sound" labelledby="sound-setting-m" describedby="sound-setting-m-desc" />
           </div>
@@ -422,7 +422,7 @@ const fullDescription = computed(() => {
         <div class="lobby__field lobby__sound">
           <span class="lobby__setting-text">
             <span id="sound-setting-d" class="caption-12-semibold lobby__muted">Suara Check-In</span>
-            <span id="sound-setting-d-desc" class="body-14-regular">Bunyi sekali saat Check-In muncul</span>
+            <span id="sound-setting-d-desc" class="body-14-regular">Bunyi saat Check-In muncul dan saat battle selesai</span>
           </span>
           <AppSwitch v-model="sound" labelledby="sound-setting-d" describedby="sound-setting-d-desc" />
         </div>

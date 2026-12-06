@@ -1,12 +1,23 @@
-// Bunyi pengingat Check-In: satu ketukan pendek, dibuat dengan Web Audio tanpa file suara.
+// Bunyi pengingat Check-In dan bunyi selesai, dibuat dengan Web Audio tanpa file suara.
 // Peramban baru mengizinkan suara setelah ada interaksi, jadi unlockSound dipanggil dari klik pengguna.
 
 // Pilihan terakhir pengguna, supaya tidak perlu mematikan ulang setiap sesi
 const PREF_KEY = 'fokusbareng:checkin-sound'
 
-const TONE_HZ = 880
-const TONE_SEC = 0.35
-const PEAK_GAIN = 0.25
+// Gelombang segitiga punya harmonik, jadi lebih terdengar di speaker laptop daripada sinus
+const WAVE = 'triangle'
+const PEAK_GAIN = 0.6
+// Check-In: dua nada naik ("ting-tung"), sekali saja
+const CHECK_IN_NOTES = [
+  { hz: 880, at: 0, sec: 0.22 },
+  { hz: 1175, at: 0.16, sec: 0.4 },
+]
+// Selesai: tiga nada naik C-E-G, terdengar beda dari Check-In
+const FINISH_NOTES = [
+  { hz: 1047, at: 0, sec: 0.25 },
+  { hz: 1319, at: 0.18, sec: 0.25 },
+  { hz: 1568, at: 0.36, sec: 0.7 },
+]
 
 let context = null
 
@@ -34,18 +45,24 @@ export function unlockSound() {
   if (context.state === 'suspended') context.resume().catch(() => {})
 }
 
-export function playCheckInChime() {
+function playNotes(notes) {
   if (!context || context.state !== 'running') return
-  const start = context.currentTime
-  const oscillator = context.createOscillator()
-  const gain = context.createGain()
-  oscillator.type = 'sine'
-  oscillator.frequency.value = TONE_HZ
-  // Naik cepat lalu meluruh, supaya terdengar seperti "ting" dan tidak berbunyi klik
-  gain.gain.setValueAtTime(0.0001, start)
-  gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, start + 0.01)
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + TONE_SEC)
-  oscillator.connect(gain).connect(context.destination)
-  oscillator.start(start)
-  oscillator.stop(start + TONE_SEC)
+  const now = context.currentTime
+  for (const note of notes) {
+    const start = now + note.at
+    const oscillator = context.createOscillator()
+    const gain = context.createGain()
+    oscillator.type = WAVE
+    oscillator.frequency.value = note.hz
+    // Naik cepat lalu meluruh, supaya terdengar seperti "ting" dan tidak berbunyi klik
+    gain.gain.setValueAtTime(0.0001, start)
+    gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, start + 0.01)
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + note.sec)
+    oscillator.connect(gain).connect(context.destination)
+    oscillator.start(start)
+    oscillator.stop(start + note.sec)
+  }
 }
+
+export const playCheckInChime = () => playNotes(CHECK_IN_NOTES)
+export const playFinishChime = () => playNotes(FINISH_NOTES)
