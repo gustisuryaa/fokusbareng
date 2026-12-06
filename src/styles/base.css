@@ -74,6 +74,19 @@ a {
   min-height: 100dvh;
 }
 
+/* Tablet: kolom ponsel diletakkan di tengah layar dan tombol ikut isi, bukan menempel di dasar */
+@media (min-width: 640px) and (max-width: 1023px) {
+  #app {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #app > * {
+    min-height: auto;
+    margin-block: auto;
+  }
+}
+
 /* Fokus keyboard selalu terlihat */
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--accent-amber);

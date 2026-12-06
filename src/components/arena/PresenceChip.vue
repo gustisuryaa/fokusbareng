@@ -134,6 +134,19 @@ const desktopStatus = computed(() => {
   box-shadow: inset 0 0 0 var(--line-width-strong) var(--accent-amber);
 }
 
+/* Ponsel sangat sempit (320 px): avatar dan jarak dikecilkan supaya "0 Check-In" tidak terpotong */
+@media (max-width: 359px) {
+  .presence-chip {
+    gap: var(--space-4);
+    padding: 0 var(--space-12) 0 var(--space-4);
+  }
+
+  .presence-chip__avatar {
+    width: var(--space-32);
+    height: var(--space-32);
+  }
+}
+
 /* Desktop: kartu besar */
 @media (min-width: 1024px) {
   .presence-chip {

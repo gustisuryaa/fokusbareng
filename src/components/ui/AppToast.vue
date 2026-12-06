@@ -18,20 +18,25 @@ import { toastState } from '@/composables/useToast'
 <style scoped>
 .toast-region {
   position: fixed;
-  left: 50%;
+  left: var(--space-16);
+  right: var(--space-16);
   bottom: calc(var(--space-64) * 2 + env(safe-area-inset-bottom));
   z-index: var(--z-toast);
-  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
   pointer-events: none;
 }
 
+/* Pesan pendek tetap satu baris; pesan panjang turun baris di dalam layar, bukan terpotong */
 .toast {
+  max-width: var(--dialog-width);
   padding: var(--space-12) var(--space-16);
   background-color: var(--bg-elevated);
   border: var(--line-width) solid var(--line-subtle);
   border-radius: var(--radius-12);
   color: var(--text-primary);
-  white-space: nowrap;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .toast-enter-active,

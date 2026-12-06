@@ -1,0 +1,5 @@
+{
+  "normal": {"durationsMin":[15,25,45,60],"defaultDurationMin":25,"roomTtlMs":1800000,"responseWindowMs":20000,"firstAtMs":240000,"intervalMinMs":240000,"intervalMaxMs":480000,"quietEndMs":60000,"disconnectToleranceMs":10000,"staleMs":6000,"notesMaxLength":140,"awardsPoints":true,"points":{"win":30,"draw":15,"lose":5}},
+  "demo": {"durationsMin":[3],"defaultDurationMin":3,"roomTtlMs":1800000,"responseWindowMs":20000,"firstAtMs":30000,"intervalMinMs":40000,"intervalMaxMs":60000,"quietEndMs":30000,"disconnectToleranceMs":10000,"staleMs":6000,"notesMaxLength":140,"awardsPoints":false,"points":{"win":0,"draw":0,"lose":0}},
+  "solo": {"minutesPerPoint":5,"maxFocusMin":100}
+}

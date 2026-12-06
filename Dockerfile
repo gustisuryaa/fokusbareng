@@ -1,0 +1,17 @@
+# Container web: Vue hasil build + back-end PHP dalam satu Apache.
+# Tahap 1 membangun front-end, tahap 2 hanya membawa hasilnya (tanpa node_modules).
+FROM node:22-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY . .
+# Di Docker sumber data selalu back-end PHP; .env lokal tidak ikut (lihat .dockerignore)
+RUN VITE_DATA_SOURCE=php npm run build
+
+FROM php:8.3-apache
+RUN docker-php-ext-install pdo_mysql
+COPY docker/apache.conf /etc/apache2/conf-enabled/fokusbareng.conf
+COPY --from=build /app/dist/ /var/www/html/
+COPY backend/api /var/www/backend/api
+COPY backend/lib /var/www/backend/lib
+COPY backend/config.php backend/aturan.json /var/www/backend/

@@ -10,6 +10,7 @@ import PresenceChip from '@/components/arena/PresenceChip.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
+import { playCheckInChime, readSoundPreference, unlockSound } from '@/composables/useCheckInSound'
 import { useConnection } from '@/composables/useConnection'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { usePresence } from '@/composables/usePresence'
@@ -116,9 +117,19 @@ const opponentSecondsLeft = computed(() =>
     : 0,
 )
 
+// Status offline sisa dari Lobi bukan putus sinyal: "tersambung lagi" hanya setelah lawan pernah online di Arena
+// Watcher ini harus di atas penanda di bawahnya supaya membaca nilai sebelum diperbarui
+const opponentSeenOnline = ref(false)
 watch(opponentOffline, (offline, wasOffline) => {
-  if (!offline && wasOffline) opponentReconnectedAt.value = now.value
+  if (!offline && wasOffline && opponentSeenOnline.value) opponentReconnectedAt.value = now.value
 })
+watch(
+  () => opponentPresence.value?.online,
+  (online) => {
+    if (online) opponentSeenOnline.value = true
+  },
+  { immediate: true },
+)
 
 const responseSec = computed(() => rules.value.checkIn.responseWindowMs / 1000)
 const toleranceSec = computed(() => toleranceMs.value / 1000)
@@ -138,6 +149,17 @@ const helper = computed(() => {
   }
   return null
 })
+
+// Satu bunyi setiap Check-In baru, hanya bila belum dijawab. Pilihan diatur di Lobi.
+const soundOn = readSoundPreference(true)
+watch(
+  () => active.value?.index,
+  (index, previous) => {
+    if (soundOn && index !== undefined && index !== previous && !iAnsweredActive.value && !room.value?.result) {
+      playCheckInChime()
+    }
+  },
+)
 
 const missedIndex = ref(null)
 const checkInOpen = computed(() => missedIndex.value !== null || Boolean(active.value && !iAnsweredActive.value && !room.value?.result))
@@ -246,6 +268,8 @@ onMounted(() => {
   presence.start(props.id)
   window.addEventListener('beforeunload', onBeforeUnload)
   document.addEventListener('visibilitychange', onVisibility)
+  // Setelah refresh, bunyi baru diizinkan peramban setelah sentuhan pertama
+  if (soundOn) document.addEventListener('pointerdown', unlockSound, { once: true })
   requestWakeLock()
 })
 
@@ -253,6 +277,7 @@ onBeforeUnmount(() => {
   stopListening?.()
   window.removeEventListener('beforeunload', onBeforeUnload)
   document.removeEventListener('visibilitychange', onVisibility)
+  document.removeEventListener('pointerdown', unlockSound)
   wakeLock?.release?.().catch(() => {})
 })
 

@@ -1,5 +1,7 @@
 # Back-end FokusBareng (Supabase)
 
+> Di folder ini back-end utama adalah PHP + MySQL (lihat `backend/README.md`, mulai 4 Des 2026). Dokumen ini tetap berlaku untuk versi Supabase, dan tabel fungsi di bagian 5 sama dengan nama aksi API PHP.
+
 Versi 1.0, 29 November 2026. Menggantikan Firebase atas arahan dosen PABW (database harus SQL). Disetujui Naufal (PIC back-end).
 
 ## 1. Ringkasan

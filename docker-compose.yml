@@ -1,0 +1,64 @@
+# FokusBareng di Docker: web dan database di container terpisah, data MySQL di volume (storage).
+# Jalankan: docker compose up -d --build   lalu buka http://localhost:8080
+# Uji dosen: docker compose stop db  (fitur berhenti)   docker compose stop web  (situs tidak terbuka)
+# Port 8080/3307/8081 dipilih supaya tidak bentrok dengan MAMP (80/3306).
+
+services:
+  web:
+    build: .
+    ports:
+      - "8080:80"
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: fokusbareng
+      DB_USER: fokusbareng
+      DB_PASS: ${DB_PASSWORD:-fokusbareng}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_DATABASE: fokusbareng
+      MYSQL_USER: fokusbareng
+      MYSQL_PASSWORD: ${DB_PASSWORD:-fokusbareng}
+    ports:
+      - "3307:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      # Skema hanya diimpor saat volume masih kosong (pertama kali)
+      - ./database/fokusbareng.sql:/docker-entrypoint-initdb.d/01-skema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8081:80"
+    environment:
+      PMA_HOST: db
+    depends_on:
+      - db
+
+  # Membuka web ke internet lewat Cloudflare Tunnel (domain publik, bukan localhost).
+  # Hanya jalan dengan: docker compose --profile tunnel up -d   (token di .env: CLOUDFLARE_TUNNEL_TOKEN)
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      - web
+    restart: unless-stopped
+    profiles: ["tunnel"]
+
+volumes:
+  db-data:

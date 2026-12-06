@@ -48,8 +48,6 @@
 .caption-12-semibold { font-family: var(--font-sans); font-size: 12px; font-weight: 600; line-height: normal; letter-spacing: 0; }
 .caption-12-regular { font-family: var(--font-sans); font-size: 12px; font-weight: 400; line-height: normal; letter-spacing: 0; }
 
-/* Label mono */
-
 /* Varian desktop: kelas d-<style> menimpa style dasar mulai 1024 px.
    Dipakai bila Figma memakai style berbeda di frame mobile dan desktop. */
 @media (min-width: 1024px) {
@@ -76,6 +74,8 @@
   .d-caption-13-semibold { font-family: var(--font-sans); font-size: 13px; font-weight: 600; line-height: normal; letter-spacing: 0; }
   .d-caption-13-regular { font-family: var(--font-sans); font-size: 13px; font-weight: 400; line-height: normal; letter-spacing: 0; }
   .d-caption-12-semibold { font-family: var(--font-sans); font-size: 12px; font-weight: 600; line-height: normal; letter-spacing: 0; }
+  /* Display 56 yang menyusut di laptop kecil supaya judul hero tidak pecah empat baris */
+  .d-display-fluid { font-size: clamp(44px, 3.9vw, 56px); }
   .d-caption-12-regular { font-family: var(--font-sans); font-size: 12px; font-weight: 400; line-height: normal; letter-spacing: 0; }
 }
 

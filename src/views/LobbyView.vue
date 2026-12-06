@@ -12,8 +12,10 @@ import StartChecklist from '@/components/lobby/StartChecklist.vue'
 import VersusCard from '@/components/lobby/VersusCard.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import AppSwitch from '@/components/ui/AppSwitch.vue'
 import RadioGroup from '@/components/ui/RadioGroup.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
+import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { usePresence } from '@/composables/usePresence'
@@ -229,8 +231,22 @@ async function enter() {
 }
 
 watch(() => props.id, enter)
-onMounted(enter)
-onBeforeUnmount(() => stopListening?.())
+// Pilihan suara Check-In per perangkat, sama dengan Belajar Mandiri
+const sound = ref(readSoundPreference(true))
+watch(sound, saveSoundPreference)
+// Peramban baru mengizinkan bunyi setelah ada sentuhan, misalnya saat menekan "Aku siap"
+function onFirstTouch() {
+  if (sound.value) unlockSound()
+}
+
+onMounted(() => {
+  enter()
+  document.addEventListener('pointerdown', onFirstTouch)
+})
+onBeforeUnmount(() => {
+  stopListening?.()
+  document.removeEventListener('pointerdown', onFirstTouch)
+})
 
 watch([room, status], ([value, currentStatus]) => {
   if (entry.value !== 'lobby') return
@@ -361,6 +377,13 @@ const fullDescription = computed(() => {
               <span class="caption-13-regular lobby__muted">{{ durationMin }} menit, diatur host</span>
             </span>
           </div>
+          <div class="lobby__setting lobby__setting--static">
+            <span class="lobby__setting-text">
+              <span id="sound-setting-m" class="body-16-semibold">Suara Check-In</span>
+              <span id="sound-setting-m-desc" class="caption-13-regular lobby__muted">Bunyi sekali saat Check-In muncul</span>
+            </span>
+            <AppSwitch v-model="sound" labelledby="sound-setting-m" describedby="sound-setting-m-desc" />
+          </div>
         </div>
       </section>
 
@@ -394,6 +417,14 @@ const fullDescription = computed(() => {
             :disabled="busy"
             @blur="saveNotesInline"
           />
+        </div>
+
+        <div class="lobby__field lobby__sound">
+          <span class="lobby__setting-text">
+            <span id="sound-setting-d" class="caption-12-semibold lobby__muted">Suara Check-In</span>
+            <span id="sound-setting-d-desc" class="body-14-regular">Bunyi sekali saat Check-In muncul</span>
+          </span>
+          <AppSwitch v-model="sound" labelledby="sound-setting-d" describedby="sound-setting-d-desc" />
         </div>
 
         <div class="lobby__spacer" />
@@ -677,6 +708,11 @@ const fullDescription = computed(() => {
     display: flex;
     flex-direction: column;
     gap: var(--space-12);
+  }
+
+  .lobby__sound {
+    flex-direction: row;
+    align-items: center;
   }
 
   .lobby__footer {

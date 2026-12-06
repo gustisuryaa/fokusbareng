@@ -4,7 +4,7 @@
   RQqGaXQwvy338yjrnRGBvd pada 23 Nov 2026. Nama: `bg/base` di Figma menjadi `--bg-base`.
 
   Breakpoint (tidak bisa memakai variabel CSS di media query):
-    @media (min-width: 640px)   tablet, tata letak ponsel di wadah --container-tablet
+    @media (min-width: 640px)   tablet, tata letak ponsel di wadah --container-tablet di tengah layar
     @media (min-width: 1024px)  desktop
 */
 
@@ -85,7 +85,7 @@
 
   /* Ukuran */
   --tap-min: 44px;
-  --container-tablet: 720px;
+  --container-tablet: 480px;
   --line-width: 1px;
   --line-width-strong: 1.5px; /* kartu pemain aktif, field kata sandi di Figma */
   --control-sm: 48px; /* opsi segmented desktop */
@@ -138,7 +138,7 @@
   /* Sedikit melewati target lalu kembali: cap keputusan wasit dan lencana Jawara di Landing */
   --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Header Landing yang menempel (desktop): frosted, latar tetap pekat supaya teks navigasi kontras */
-  --nav-frost-bg: color-mix(in srgb, var(--bg-base) 65%, transparent);
+  --nav-frost-bg: color-mix(in srgb, var(--bg-base) 72%, transparent);
   --nav-frost-blur: 20px;
   /* Garis progres gulir di Landing */
   --progress-height: 3px;

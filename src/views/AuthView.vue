@@ -226,6 +226,10 @@ const submitLabel = computed(() => {
         <AppButton type="submit" block class="auth__submit" :class="{ 'auth__submit--busy': submitting }" :aria-busy="submitting">
           {{ submitLabel }}
         </AppButton>
+        <p v-if="isRegister" class="auth__data caption-13-regular">
+          Kami menyimpan nama tampilan, email, dan kata sandi dalam bentuk hash.
+          <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Lihat data yang disimpan</RouterLink>
+        </p>
       </form>
     </main>
   </div>
@@ -362,12 +366,32 @@ const submitLabel = computed(() => {
 }
 
 /* Memuat: tombol meredup (Figma M05l, opacity 60%) */
+.auth__data {
+  margin: var(--space-12) 0 0;
+  color: var(--text-secondary);
+}
+
+.auth__data-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--accent-amber);
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
 .auth__submit--busy {
   opacity: 0.6;
   pointer-events: none;
 }
 
 /* Desktop: panel identitas kiri, form di tengah area kanan */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .auth__main {
+    min-height: auto;
+  }
+}
+
 @media (min-width: 1024px) {
   .auth {
     display: grid;

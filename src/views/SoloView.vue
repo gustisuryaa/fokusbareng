@@ -2,13 +2,14 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: M10 Belajar Mandiri, M11 Pemilihan Teknik, D07 keduanya dalam satu layar.
 // Di ponsel step menentukan bagian yang tampil; di desktop keduanya selalu tampil.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import TechniquePicker from '@/components/solo/TechniquePicker.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
+import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
 import { useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
 import { END_REASON, buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
@@ -32,6 +33,8 @@ const summary = computed(() => summarizeSolo(entries.value, now.value))
 const techniqueId = ref(SOLO_RULES.defaultTechniqueId)
 const blockMin = ref(SOLO_RULES.defaultBlockMin)
 const checkIn = ref(SOLO_RULES.checkInDefault)
+const sound = ref(readSoundPreference(SOLO_RULES.checkInSoundDefault))
+watch(sound, saveSoundPreference)
 const responseSec = SOLO_RULES.checkIn.responseWindowMs / 1000
 const toleranceSec = SOLO_RULES.leaveTabToleranceMs / 1000
 
@@ -70,10 +73,19 @@ const starting = ref(false)
 async function startSession() {
   if (starting.value) return
   starting.value = true
+  // Dipanggil di dalam klik supaya peramban mengizinkan bunyi Check-In nanti
+  if (checkIn.value && sound.value) unlockSound()
   try {
     const { id, startedAt } = await startSoloSession({ technique: techniqueId.value, checkIn: checkIn.value })
     setSoloSession(
-      createSession({ id, techniqueId: techniqueId.value, blockMin: blockMin.value, checkIn: checkIn.value, now: startedAt }),
+      createSession({
+        id,
+        techniqueId: techniqueId.value,
+        blockMin: blockMin.value,
+        checkIn: checkIn.value,
+        sound: sound.value,
+        now: startedAt,
+      }),
     )
     router.push({ name: 'solo-session' })
   } catch {
@@ -205,6 +217,14 @@ onMounted(() => {
           <AppSwitch v-model="checkIn" labelledby="checkin-setting" describedby="checkin-setting-desc" />
         </div>
 
+        <div v-if="checkIn" class="solo__setting">
+          <div class="solo__setting-text">
+            <p id="sound-setting" class="body-16-bold">Suara Check-In</p>
+            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi sekali saat Check-In muncul. Matikan kalau kamu belajar di tempat yang perlu tenang.</p>
+          </div>
+          <AppSwitch v-model="sound" labelledby="sound-setting" describedby="sound-setting-desc" />
+        </div>
+
         <div class="solo__footer">
           <p class="solo__total">
             <span class="solo__muted">
@@ -235,6 +255,14 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  .solo__body,
+  .solo__overview,
+  .solo__technique {
+    min-height: auto;
+  }
 }
 
 .solo__overview,

@@ -55,7 +55,7 @@ export function formatDuration(ms) {
 }
 
 // id dan now berasal dari mulai_sesi_mandiri, jadi waktu mulai sesi tercatat di server
-export function createSession({ id = null, techniqueId, blockMin, checkIn, now, random = Math.random }) {
+export function createSession({ id = null, techniqueId, blockMin, checkIn, sound = true, now, random = Math.random }) {
   const technique = getTechnique(techniqueId)
   if (!technique) throw new Error(`Teknik tidak dikenal: ${techniqueId}`)
   const segments = buildSegments(technique, blockMin)
@@ -72,6 +72,7 @@ export function createSession({ id = null, techniqueId, blockMin, checkIn, now, 
     techniqueId,
     blockMin: technique.focusMin === null ? blockMin : null,
     checkIn: Boolean(checkIn),
+    checkInSound: Boolean(checkIn && sound),
     segments,
     startedAt: now,
     // Diisi saat tab tersembunyi, dikosongkan lagi saat kembali

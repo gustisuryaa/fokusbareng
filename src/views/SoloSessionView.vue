@@ -10,6 +10,7 @@ import TimerRing from '@/components/arena/TimerRing.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
+import { playCheckInChime, unlockSound } from '@/composables/useCheckInSound'
 import { useServerClock } from '@/composables/useServerClock'
 import { showToast } from '@/composables/useToast'
 import {
@@ -101,6 +102,15 @@ const exitText = computed(() => {
   }
   return `Kamu sudah fokus ${focusMin} menit. Menit itu tetap tercatat dan kamu dapat ${exitPoints.value} poin.`
 })
+
+// Satu bunyi setiap kali Check-In baru muncul, tidak diulang selama belum dijawab
+const soundOn = computed(() => session.value?.checkInSound !== false && Boolean(session.value?.checkIn))
+watch(
+  () => active.value?.key,
+  (key, previous) => {
+    if (key && key !== previous && soundOn.value) playCheckInChime()
+  },
+)
 
 function handleAnswer() {
   if (!active.value) return
@@ -258,6 +268,8 @@ onMounted(() => {
   // hiddenAt dari tab sebelumnya dinilai di detak pertama.
   update({ ...session.value, tabId: TAB_ID })
   requestWakeLock()
+  // Setelah refresh, bunyi baru diizinkan peramban setelah sentuhan atau klik pertama
+  if (soundOn.value) document.addEventListener('pointerdown', unlockSound, { once: true })
   document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', onHide)
   window.addEventListener('beforeunload', onBeforeUnload)
@@ -265,6 +277,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   document.removeEventListener('visibilitychange', onVisibility)
+  document.removeEventListener('pointerdown', unlockSound)
   window.removeEventListener('pagehide', onHide)
   window.removeEventListener('beforeunload', onBeforeUnload)
   wakeLock?.release?.().catch(() => {})

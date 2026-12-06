@@ -289,4 +289,10 @@ describe('riwayat', () => {
     expect(summary).toMatchObject({ todayMin: 100, weekMin: 110, completedCount: 2 })
     expect(summary.recent.map((entry) => entry.id)).toEqual(['a', 'b', 'c'])
   })
+
+  it('suara Check-In hanya menyala bila Check-In aktif', () => {
+    expect(createSession({ techniqueId: 'pomodoro', checkIn: true, now: START }).checkInSound).toBe(true)
+    expect(createSession({ techniqueId: 'pomodoro', checkIn: true, sound: false, now: START }).checkInSound).toBe(false)
+    expect(createSession({ techniqueId: 'pomodoro', checkIn: false, sound: true, now: START }).checkInSound).toBe(false)
+  })
 })

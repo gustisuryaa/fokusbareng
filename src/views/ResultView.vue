@@ -160,7 +160,12 @@ watch(winnerNotes, (text, previous) => {
             <p class="caption-12-semibold result__muted">Poin didapat</p>
             <p v-if="pointsNote" class="caption-13-regular result__muted result__points-note">{{ pointsNote }}</p>
           </template>
-          <p v-else class="body-16-regular result__muted">Mode demo, poin tidak dicatat.</p>
+          <!-- Mode demo tanpa poin: angka utama diganti Check-In yang dijawab supaya layar tetap punya fokus -->
+          <template v-else>
+            <p v-if="summary" class="angka-hero-m d-angka-hero-l result__points-value">{{ summary.answered }}/{{ summary.total }}</p>
+            <p v-if="summary" class="caption-12-semibold result__muted">Check-In dijawab</p>
+            <p class="caption-13-regular result__muted result__points-note">Mode demo, poin tidak dicatat.</p>
+          </template>
         </div>
       </section>
 

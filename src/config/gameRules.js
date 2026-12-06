@@ -71,6 +71,8 @@ export const SOLO_RULES = Object.freeze({
   blockOptionsMin: SOLO_BLOCK_OPTIONS_MIN,
   defaultBlockMin: 25,
   checkInDefault: true,
+  // Bunyi satu kali saat Check-In muncul; pengguna bisa mematikannya sebelum sesi
+  checkInSoundDefault: true,
   // Jendela jawab dan jarak Check-In sama dengan Arena
   checkIn: NORMAL_RULES.checkIn,
   // Keluar tab saat Fokus lebih lama dari ini menghentikan sesi berpoin (diputuskan 30 Nov 2026)

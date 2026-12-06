@@ -47,6 +47,11 @@ const nextTierText = computed(() => {
   return tier.value.next ? `${tier.value.remaining} poin lagi menuju` : 'Gelar tertinggi sudah kamu raih'
 })
 
+const tierButtonLabel = computed(() => {
+  if (!profile.value) return `${nextTierText.value}. Buka tangga gelar`
+  return `${tier.value.current.name}, ${tier.value.points} poin. ${nextTierText.value} ${tier.value.next?.name ?? ''}. Buka tangga gelar`
+})
+
 function statValue(value, suffix = '') {
   if (loading.value && !profile.value) return '…'
   if (loadError.value && !profile.value) return '–'
@@ -84,7 +89,14 @@ async function handleSignOut() {
   await router.replace({ name: 'login' })
 }
 
-onMounted(loadProfile)
+onMounted(() => {
+  loadProfile()
+  // Datang dari tombol "Buat room" di Landing: buat room sekali, lalu hapus penandanya dari URL
+  if (route.query.buat === '1') {
+    const { buat, ...query } = route.query
+    router.replace({ query }).then(handleCreateRoom)
+  }
+})
 </script>
 
 <template>
@@ -113,6 +125,7 @@ onMounted(loadProfile)
           :type="isDesktop ? undefined : 'button'"
           class="dashboard__hero"
           :aria-haspopup="isDesktop ? undefined : 'dialog'"
+          :aria-label="isDesktop ? undefined : tierButtonLabel"
           @click="!isDesktop && (ladderOpen = true)"
         >
           <TierRing :progress="profile ? tier.progress : 0">
@@ -186,7 +199,14 @@ onMounted(loadProfile)
       </div>
 
       <div class="dashboard__mobile-actions only-mobile">
-        <p class="body-14-regular dashboard__muted dashboard__last">{{ lastMatchText }}</p>
+        <p class="body-14-regular dashboard__muted dashboard__last">
+          {{ lastMatchText }}
+          <RouterLink
+            v-if="profile?.lastMatch?.outcome === 'loss'"
+            :to="{ name: 'result', params: { id: profile.lastMatch.roomId } }"
+            class="body-14-semibold dashboard__last-link"
+          >Lihat Notes</RouterLink>
+        </p>
         <AppButton block :disabled="creating" @click="handleCreateRoom">Buat room</AppButton>
         <AppButton block variant="secondary" :to="{ name: 'solo' }">
           <AppIcon name="book" :size="20" />
@@ -400,6 +420,20 @@ onMounted(loadProfile)
 
 .dashboard__last {
   text-align: center;
+}
+
+.dashboard__last-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-4);
+  color: var(--accent-amber);
+  text-decoration: underline;
+  text-underline-offset: var(--space-4);
+}
+
+.dashboard__last-link:hover {
+  color: var(--accent-amber-hover);
 }
 
 .ladder-sheet {

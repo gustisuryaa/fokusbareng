@@ -2,6 +2,11 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Salinan statis D03 · Arena (berjalan) pada kanvas 1440 x 900, posisi mengikuti Figma.
 // Hanya untuk pratinjau di landing, jadi pakai kelas tipe dasar (tanpa varian d-*) agar tidak ikut berubah di breakpoint.
+import { NORMAL_RULES } from '@/config/gameRules'
+
+const durationMin = NORMAL_RULES.defaultDurationMin
+const responseSec = NORMAL_RULES.checkIn.responseWindowMs / 1000
+
 defineProps({
   clock: { type: String, required: true },
   progress: { type: Number, required: true },
@@ -17,7 +22,7 @@ const players = [
   <div class="d03">
     <header class="d03__header">
       <BrandLogo class="heading-24" />
-      <span class="d03__room caption-12-semibold">Room #XXXX · 25 menit</span>
+      <span class="d03__room caption-12-semibold">Room #XXXX · {{ durationMin }} menit</span>
     </header>
 
     <div
@@ -48,19 +53,20 @@ const players = [
           stroke-linecap="round"
           pathLength="100"
           class="d03__progress"
-          :stroke-dasharray="`${progress * 100} 100`"
+          stroke-dasharray="100 100"
+          :stroke-dashoffset="100 - progress * 100"
           transform="rotate(-90 240 240)"
         />
       </svg>
       <span class="d03__ring-center">
         <span class="caption-12-semibold d03__muted">Sisa waktu</span>
         <span class="angka-timer-l">{{ clock }}</span>
-        <span class="body-16-regular d03__muted">dari 25 menit</span>
+        <span class="body-16-regular d03__muted">dari {{ durationMin }} menit</span>
       </span>
     </div>
 
     <p class="d03__hint body-16-regular d03__muted">
-      Tetap di tab ini. Check-In muncul acak, jawab dalam 20 detik. Keluar dari Arena dihitung kalah.
+      Tetap di tab ini. Check-In muncul acak, jawab dalam {{ responseSec }} detik. Keluar dari Arena dihitung kalah.
     </p>
     <span class="d03__leave body-14-semibold">Keluar dari Arena</span>
 
@@ -78,7 +84,7 @@ const players = [
       </span>
       <span class="d03__trail-head">
         <span class="caption-12-semibold d03__muted">Mulai</span>
-        <span class="caption-12-regular d03__muted">25:00</span>
+        <span class="caption-12-regular d03__muted">{{ durationMin }}:00</span>
       </span>
     </div>
   </div>
@@ -211,7 +217,6 @@ const players = [
 
 .d03__progress {
   stroke: var(--accent-amber);
-  transition: stroke-dasharray 1s linear;
 }
 
 .d03__ring-center {
@@ -241,7 +246,7 @@ const players = [
   justify-content: center;
   width: 156px;
   height: 44px;
-  border: 1px solid var(--line-subtle);
+  border: 1px solid var(--line-input);
   border-radius: var(--radius-pill);
 }
 
@@ -305,5 +310,11 @@ const players = [
   height: 14px;
   background-color: var(--accent-amber);
   border-radius: var(--radius-pill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .d03__progress {
+    transition: stroke-dashoffset 1s linear;
+  }
 }
 </style>

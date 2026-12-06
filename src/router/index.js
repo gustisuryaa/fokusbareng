@@ -95,12 +95,23 @@ if (import.meta.env.DEV) {
 
 routes.push({ path: '/:pathMatch(.*)*', redirect: '/' })
 
+// Dari halaman lain (misalnya Daftar ke /#data) halaman tujuan baru terpasang setelah transisi, jadi anchor ditunggu dulu
+function waitForElement(selector, triesLeft = 20) {
+  return new Promise((resolve) => {
+    const check = (left) => {
+      if (document.querySelector(selector) || left === 0) return resolve()
+      window.setTimeout(() => check(left - 1), 50)
+    }
+    check(triesLeft)
+  })
+}
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
   // Tautan #cara-main dan sejenisnya di landing. Pindah halaman mulai dari atas, Back kembali ke posisi lama.
   scrollBehavior(to, from, savedPosition) {
-    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    if (to.hash) return waitForElement(to.hash).then(() => ({ el: to.hash, behavior: 'smooth' }))
     if (savedPosition) return savedPosition
     if (to.path !== from.path) return { top: 0 }
     return undefined
@@ -128,6 +139,25 @@ router.beforeEach(async (to) => {
   }
 
   return true
+})
+
+// Judul tab per halaman supaya riwayat peramban dan pembaca layar bisa membedakan halaman
+const TITLES = {
+  login: 'Masuk',
+  register: 'Daftar',
+  dashboard: 'Dasbor',
+  solo: 'Belajar Mandiri',
+  'solo-technique': 'Pilih Teknik Belajar',
+  'solo-session': 'Sesi Belajar Mandiri',
+  'solo-summary': 'Rangkuman Sesi',
+  lobby: 'Lobi Room',
+  arena: 'Arena',
+  result: 'Hasil Battle',
+}
+
+router.afterEach((to) => {
+  const page = TITLES[to.name]
+  document.title = page ? `${page} · FokusBareng` : 'FokusBareng'
 })
 
 export default router

@@ -2,10 +2,12 @@
 // tidak pernah langsung dari mock/ atau supabase/.
 import * as mockServices from './mock/index.js'
 import * as supabaseServices from './supabase/index.js'
+import * as phpServices from './php/index.js'
 
-export const DATA_SOURCE = import.meta.env.VITE_DATA_SOURCE === 'supabase' ? 'supabase' : 'mock'
+const SOURCES = { mock: mockServices, supabase: supabaseServices, php: phpServices }
+export const DATA_SOURCE = SOURCES[import.meta.env.VITE_DATA_SOURCE] ? import.meta.env.VITE_DATA_SOURCE : 'mock'
 
-const services = DATA_SOURCE === 'supabase' ? supabaseServices : mockServices
+const services = SOURCES[DATA_SOURCE]
 
 export const {
   signUp,

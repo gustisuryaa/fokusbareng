@@ -10,10 +10,13 @@ const props = defineProps({
   highlight: { type: Boolean, default: false },
   // Posisi sekarang 0..1 sepanjang sesi, null untuk pratinjau
   marker: { type: Number, default: null },
+  // Landing: istirahat tampil hijau seperti legenda di layar Sesi, bukan celah abu-abu
+  showBreaks: { type: Boolean, default: false },
 })
 
 function toneOf(item) {
-  if (props.marker === null) return item.kind === 'focus' ? (props.highlight ? 'focus' : 'idle') : 'gap'
+  if (props.marker === null && item.kind === 'break') return props.showBreaks ? 'break' : 'gap'
+  if (props.marker === null) return props.highlight ? 'focus' : 'idle'
   if (item.state === 'future') return item.kind === 'focus' ? 'future' : 'gap'
   return item.kind
 }

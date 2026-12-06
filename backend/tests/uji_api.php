@@ -1,0 +1,221 @@
+<?php
+// Uji back-end PHP langsung ke database (tanpa HTTP): alur aksi API, lalu room acak untuk uji kesetaraan wasit.
+// Jalankan dari folder proyek (data uji dihapus lagi di akhir):
+//   php backend/tests/uji_api.php /tmp/kasus-wasit.json
+//   node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json
+// Di MAMP pakai PHP bawaan MAMP, misalnya /Applications/MAMP/bin/php/php8.2.0/bin/php.
+require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/../lib/auth.php';
+require_once __DIR__ . '/../lib/wasit.php';
+require_once __DIR__ . '/../lib/room.php';
+require_once __DIR__ . '/../lib/solo.php';
+
+$lolos = 0;
+function ok(string $label): void { global $lolos; $lolos++; echo "ok $label\n"; }
+function cek($syarat, string $pesan = 'gagal'): void { if (!$syarat) throw new Exception($pesan); }
+function sama($a, $b, string $pesan = ''): void
+{
+    if (json_encode($a) !== json_encode($b)) throw new Exception("$pesan\n  dapat: " . json_encode($a) . "\n  harus: " . json_encode($b));
+}
+
+// Memanggil aksi sebagai $uid dalam satu transaksi, seperti api/index.php. Hasil dikonversi lewat JSON.
+function sebagai(?string $uid, string $aksi, array $in = [])
+{
+    $GLOBALS['uid'] = $uid;
+    db()->beginTransaction();
+    try {
+        $hasil = ('aksi_' . $aksi)($in);
+        db()->commit();
+        return json_decode(json_encode($hasil), true);
+    } catch (Throwable $e) {
+        db()->rollBack();
+        throw $e;
+    }
+}
+function harus_gagal(string $kode, callable $fn): void
+{
+    try { $fn(); } catch (GalatApi $e) { cek($e->kode === $kode, "kode {$e->kode}, harus $kode: " . $e->getMessage()); return; }
+    throw new Exception("harus gagal dengan $kode");
+}
+function pengguna(string $nama): string
+{
+    $uid = id_acak(28);
+    q('INSERT INTO pengguna (uid, nama, email, kata_sandi, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
+        [$uid, $nama, $uid . '@uji.test', password_hash('rahasia', PASSWORD_DEFAULT), ke_waktu(sekarang_ms() - 86400000)]);
+    return $uid;
+}
+// Menggeser kolom waktu sebuah baris sebanyak $ms ke masa lalu
+function mundur(string $tabel, string $kolom, int $ms, string $where, array $param): void
+{
+    q("UPDATE $tabel SET $kolom = $kolom - INTERVAL ? MICROSECOND WHERE $where", array_merge([$ms * 1000], $param));
+}
+
+$A = pengguna('Gusti'); $B = pengguna('Naufal'); $C = pengguna('Naqa');
+try {
+    // ---------- Akun ----------
+    $_SESSION = [];
+    harus_gagal('auth/invalid-email', fn () => aksi_daftar(['name' => 'X', 'email' => 'bukan-email', 'password' => 'rahasia']));
+    harus_gagal('invalid-argument', fn () => aksi_daftar(['name' => 'X', 'email' => 'x@uji.test', 'password' => '123']));
+    harus_gagal('auth/email-already-in-use', fn () => aksi_daftar(['name' => 'X', 'email' => "$A@uji.test", 'password' => 'rahasia']));
+    harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$A@uji.test", 'password' => 'salah']));
+    harus_gagal('auth/not-signed-in', fn () => sebagai(null, 'buat_room'));
+    sama(sebagai($A, 'nama_pengguna', ['p_uid' => $B]), 'Naufal'); ok('akun: validasi, sandi salah, wajib masuk');
+
+    // ---------- Alur room ----------
+    $id = sebagai($A, 'buat_room', ['p_durasi' => 25, 'p_mode' => 'normal']);
+    cek(strlen($id) === 20);
+    harus_gagal('invalid-argument', fn () => sebagai($A, 'buat_room', ['p_durasi' => 30, 'p_mode' => 'normal'])); ok('durasi 30 ditolak');
+    sama(sebagai($B, 'buka_room', ['p_id' => $id]), 'guest_lobby');
+    sama(sebagai($B, 'buka_room', ['p_id' => $id]), 'guest_lobby');
+    sama(sebagai($A, 'buka_room', ['p_id' => $id]), 'host_lobby');
+    sama(sebagai($C, 'buka_room', ['p_id' => $id]), 'full'); ok('tamu bergabung, orang ketiga penuh');
+    sama(sebagai($C, 'buka_room', ['p_id' => 'tidakada']), 'invalid');
+    $sebagian = sebagai($C, 'ambil_room', ['p_id' => $id]);
+    $kunci = array_keys($sebagian); sort($kunci);
+    sama($kunci, ['guestUid', 'meta']); ok('bukan peserta hanya meta dan guestUid');
+
+    harus_gagal('permission-denied', fn () => sebagai($B, 'atur_durasi', ['p_id' => $id, 'p_durasi' => 45]));
+    sebagai($A, 'atur_durasi', ['p_id' => $id, 'p_durasi' => 15]);
+    harus_gagal('permission-denied', fn () => sebagai($A, 'minta_mulai', ['p_id' => $id]));
+    harus_gagal('invalid-argument', fn () => sebagai($A, 'simpan_notes', ['p_id' => $id, 'p_isi' => '   ']));
+    harus_gagal('invalid-argument', fn () => sebagai($A, 'simpan_notes', ['p_id' => $id, 'p_isi' => str_repeat('x', 141)]));
+    sebagai($A, 'simpan_notes', ['p_id' => $id, 'p_isi' => 'Traktir es teh.']);
+    sebagai($B, 'simpan_notes', ['p_id' => $id, 'p_isi' => 'Bersihkan meja lab.']);
+    $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
+    sama($roomB['notes'], [$B => 'Bersihkan meja lab.'], 'Notes lawan tidak terbaca');
+    sama(count($roomB['notesSet']), 2); ok('Notes rahasia, notesSet terlihat');
+
+    harus_gagal('permission-denied', fn () => sebagai($B, 'konfirmasi_siap', ['p_id' => $id]));
+    harus_gagal('permission-denied', fn () => sebagai($B, 'minta_mulai', ['p_id' => $id]));
+    sebagai($A, 'minta_mulai', ['p_id' => $id]);
+    sebagai($B, 'konfirmasi_siap', ['p_id' => $id]);
+    sebagai($A, 'batal_mulai', ['p_id' => $id]);
+    $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
+    cek($roomB['startRequested'] === false && !isset($roomB['ready'])); ok('Batal menghapus siap');
+    sebagai($A, 'minta_mulai', ['p_id' => $id]);
+    sebagai($A, 'konfirmasi_siap', ['p_id' => $id]);
+    sebagai($B, 'konfirmasi_siap', ['p_id' => $id]);
+    sebagai($A, 'mulai_battle', ['p_id' => $id]); // aman dipanggil berulang
+    $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
+    cek($roomB['battle']['startedAt'] > 0);
+    $offsets = array_column($roomB['battle']['checkIns'], 'offsetMs');
+    cek(count($offsets) >= 1 && min($offsets) >= 240000 && max($offsets) <= 15 * 60000 - 60000);
+    ok('battle mulai, ' . count($offsets) . ' Check-In');
+    harus_gagal('permission-denied', fn () => sebagai($A, 'simpan_notes', ['p_id' => $id, 'p_isi' => 'ubah'])); ok('Notes terkunci saat battle');
+
+    // Geser jadwal supaya Check-In pertama terbuka sekarang
+    q('UPDATE check_in SET waktu_jadwal = ? WHERE id_room = ? AND urutan = 1', [ke_waktu(sekarang_ms() - 2000), $id]);
+    sebagai($A, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0]);
+    harus_gagal('permission-denied', fn () => sebagai($A, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0]));
+    harus_gagal('permission-denied', fn () => sebagai($C, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0])); ok('jawab Check-In sekali, bukan peserta ditolak');
+    sebagai($A, 'detak_kehadiran', ['p_id' => $id, 'p_online' => true]);
+    sebagai($B, 'detak_kehadiran', ['p_id' => $id, 'p_online' => true]);
+    harus_gagal('permission-denied', fn () => sebagai($A, 'klaim_hasil', ['p_id' => $id])); ok('klaim sebelum waktunya ditolak');
+
+    // Battle sudah berjalan 6 dari 15 menit saat B keluar
+    mundur('room', 'waktu_mulai', 6 * 60000, 'id_room = ?', [$id]);
+    sebagai($B, 'keluar_battle', ['p_id' => $id]);
+    harus_gagal('already-exists', fn () => sebagai($B, 'keluar_battle', ['p_id' => $id]));
+    $roomA = sebagai($A, 'ambil_room', ['p_id' => $id]);
+    $hasil = $roomA['result']; $hasil['at'] = 0;
+    sama($hasil, ['outcome' => 'win', 'reason' => 'forfeit', 'winnerUid' => $A, 'loserUid' => $B, 'at' => 0]);
+    $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
+    sama($roomB['notes'][$A], 'Traktir es teh.', 'yang kalah membaca Notes pemenang');
+    cek(!isset($roomA['notes'][$B]), 'pemenang tidak membaca Notes yang kalah'); ok('keluar = kalah, Notes pemenang terbuka');
+    $pa = sebagai($A, 'poin_room', ['p_id' => $id]); $pb = sebagai($B, 'poin_room', ['p_id' => $id]);
+    sama([$pa['delta'], $pa['outcome'], $pa['opponentName']], [intdiv(30 * 6, 15), 'win', 'Naufal']);
+    sama([$pb['delta'], $pb['outcome']], [intdiv(5 * 6, 15), 'loss']);
+    sama(count(sebagai($A, 'riwayat_saya')), 1); ok('poin sebanding menit berjalan, riwayat dari server');
+
+    // Keluar sebelum Check-In pertama dibuka: tanpa poin
+    $awal = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
+    sebagai($C, 'buka_room', ['p_id' => $awal]);
+    sebagai($A, 'simpan_notes', ['p_id' => $awal, 'p_isi' => 'Traktir es teh.']);
+    sebagai($C, 'simpan_notes', ['p_id' => $awal, 'p_isi' => 'Bayar parkir.']);
+    sebagai($A, 'minta_mulai', ['p_id' => $awal]);
+    sebagai($A, 'konfirmasi_siap', ['p_id' => $awal]);
+    sebagai($C, 'konfirmasi_siap', ['p_id' => $awal]);
+    sebagai($C, 'keluar_battle', ['p_id' => $awal]);
+    sama([sebagai($A, 'poin_room', ['p_id' => $awal])['delta'], sebagai($C, 'poin_room', ['p_id' => $awal])['delta']], [0, 0]);
+    ok('keluar sebelum Check-In pertama tidak berpoin');
+
+    $demo = sebagai($A, 'buat_room', ['p_mode' => 'demo']);
+    $demoRoom = sebagai($A, 'ambil_room', ['p_id' => $demo]);
+    sama([$demoRoom['meta']['durationMin'], $demoRoom['meta']['mode']], [3, 'demo']); ok('room demo 3 menit');
+
+    // Waktu habis lewat klaim_hasil: seri, poin seri untuk keduanya
+    $tu = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
+    $now = sekarang_ms();
+    q('INSERT INTO peserta_room (id_room, uid, bergabung_pada) VALUES (?, ?, ?)', [$tu, $B, ke_waktu($now)]);
+    q("UPDATE room SET status = 'berjalan', waktu_mulai = ? WHERE id_room = ?", [ke_waktu($now - 16 * 60000), $tu]);
+    q('INSERT INTO check_in VALUES (?, 1, ?)', [$tu, ke_waktu($now - 12 * 60000)]);
+    foreach ([$A, $B] as $u) q('INSERT INTO respons_check_in VALUES (?, 1, ?, ?)', [$tu, $u, ke_waktu($now - 12 * 60000 + 5000)]);
+    sebagai($B, 'klaim_hasil', ['p_id' => $tu]);
+    $tuRoom = sebagai($A, 'ambil_room', ['p_id' => $tu]);
+    sama([$tuRoom['result']['outcome'], $tuRoom['result']['reason']], ['draw', 'timeup']);
+    sama(sebagai($B, 'poin_room', ['p_id' => $tu])['delta'], 15);
+    sama(sebagai($A, 'poin_room', ['p_id' => $tu])['focusMin'], 15); ok('waktu habis = seri, menit fokus dibatasi durasi');
+
+    // ---------- Sesi mandiri ----------
+    $MIN = 60000;
+    $s1 = sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'pomodoro', 'p_check_in' => true]);
+    mundur('sesi_mandiri_berjalan', 'waktu_mulai', 30 * $MIN, 'uid = ?', [$A]);
+    $now = sebagai($A, 'waktu_server');
+    $simpan = fn ($uid, $sid, $menit, $selesai, $penuh, $alasan) => sebagai($uid, 'simpan_sesi_mandiri',
+        ['p_id' => $sid, 'p_menit' => $menit, 'p_selesai' => $selesai, 'p_penuh' => $penuh, 'p_alasan' => $alasan]);
+    harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 31, $now, false, 'manual'));
+    harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 20, $now + 60 * $MIN, false, 'manual'));
+    harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 20, $now, true, 'manual'));
+    sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']);
+    sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']); // simpan ulang aman
+    harus_gagal('invalid-argument', fn () => $simpan($B, $s1['id'], 1, $now, false, 'manual'));
+
+    $lama = sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'block', 'p_check_in' => true]);
+    $s2 = sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'block', 'p_check_in' => false]);
+    mundur('sesi_mandiri_berjalan', 'waktu_mulai', 20 * $MIN, 'uid = ?', [$A]);
+    $now = sebagai($A, 'waktu_server');
+    harus_gagal('invalid-argument', fn () => $simpan($A, $lama['id'], 20, $now, true, 'selesai'));
+    harus_gagal('invalid-argument', fn () => $simpan($A, $s2['id'], 20, $now, false, 'lewat_checkin'));
+    $simpan($A, $s2['id'], 20, $now, true, 'selesai');
+    harus_gagal('invalid-argument', fn () => sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'lain', 'p_check_in' => true]));
+    $sesi = array_values(sebagai($A, 'daftar_sesi_mandiri'));
+    $poin = array_column($sesi, 'points'); sort($poin);
+    $alasan = array_column($sesi, 'endReason'); sort($alasan);
+    sama([count($sesi), $poin, $alasan], [2, [0, 5], ['completed', 'left_tab']]);
+    sama(sebagai($B, 'daftar_sesi_mandiri'), []); ok('sesi mandiri: mulai dari server, tidak paralel, poin dari server');
+
+    // ---------- Room acak untuk uji kesetaraan wasit (dibandingkan dengan referee.js oleh uji-wasit.mjs) ----------
+    $kasus = [];
+    $rnd = fn ($n) => random_int(0, $n - 1);
+    for ($k = 0; $k < 600; $k++) {
+        $rid = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
+        $start = sekarang_ms() - 20 * 60000;
+        q('INSERT INTO peserta_room (id_room, uid, bergabung_pada) VALUES (?, ?, ?)', [$rid, $B, ke_waktu($start)]);
+        q("UPDATE room SET status = 'berjalan', waktu_mulai = ? WHERE id_room = ?", [ke_waktu($start), $rid]);
+        $n = 1 + $rnd(3);
+        $offs = array_slice([240000 + $rnd(5) * 1000, 480000 + $rnd(5) * 1000, 720000 + $rnd(5) * 1000], 0, $n);
+        foreach ($offs as $i => $o) q('INSERT INTO check_in VALUES (?, ?, ?)', [$rid, $i + 1, ke_waktu($start + $o)]);
+        foreach ([$A, $B] as $u) {
+            foreach ($offs as $i => $o) {
+                if ($rnd(4) === 0) continue;
+                q('INSERT INTO respons_check_in VALUES (?, ?, ?, ?)', [$rid, $i + 1, $u, ke_waktu($start + $o + $rnd(25) * 1000)]);
+            }
+            if ($rnd(2)) {
+                q('INSERT INTO kehadiran VALUES (?, ?, ?, ?)', [$rid, $u, $rnd(3) > 0 ? 0 : 1, ke_waktu($start + $rnd(16 * 60) * 1000)]);
+            }
+        }
+        $room = json_decode(json_encode(bentuk_room($rid, $A)), true);
+        for ($t = 0; $t < 4; $t++) {
+            $nowMs = $start + $rnd(17 * 60) * 1000;
+            $kasus[] = ['room' => $room, 'now' => $nowMs, 'php' => nilai_battle($rid, $nowMs)];
+        }
+    }
+    file_put_contents($argv[1] ?? sys_get_temp_dir() . '/kasus-wasit.json', json_encode($kasus));
+    ok(count($kasus) . ' kasus wasit ditulis');
+} finally {
+    // Bersihkan data uji (room ikut terhapus lewat CASCADE pada tabel anak)
+    $uids = [$A, $B, $C];
+    q('DELETE FROM room WHERE uid_pembuat IN (?, ?, ?)', $uids);
+    q('DELETE FROM pengguna WHERE uid IN (?, ?, ?)', $uids);
+}
+echo "\n$lolos lolos\n";
