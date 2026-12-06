@@ -19,6 +19,9 @@ const DAFTAR_AKSI = [
 ];
 // Hanya aksi ini yang mengubah session login
 const AKSI_AKUN = ['daftar', 'masuk', 'keluar'];
+// Aksi tanpa tulis ke database: tetap menjawab saat database mati, supaya klien bisa membedakan
+// "belum masuk" dari "database tidak bisa dihubungi"
+const AKSI_TANPA_TRANSAKSI = ['sesi', 'waktu_server', 'keluar'];
 
 function kirim(int $status, array $isi): void
 {
@@ -48,9 +51,10 @@ try {
         gagal('invalid-argument', 'Data tidak valid.');
     }
 
-    db()->beginTransaction();
+    $pakaiTransaksi = !in_array($aksi, AKSI_TANPA_TRANSAKSI, true);
+    if ($pakaiTransaksi) db()->beginTransaction();
     $data = ('aksi_' . $aksi)($input);
-    db()->commit();
+    if ($pakaiTransaksi) db()->commit();
     kirim(200, ['data' => $data]);
 } catch (GalatApi $e) {
     if (db_terbuka()) db()->rollBack();

@@ -253,7 +253,12 @@ function bentuk_room(string $id, string $uid): ?array
     if ($r['waktu_mulai'] !== null) {
         $mulai = ke_ms($r['waktu_mulai']);
         $checkIns = [];
+        $now = sekarang_ms();
         foreach (q('SELECT urutan, waktu_jadwal FROM check_in WHERE id_room = ?', [$id]) as $c) {
+            // Jadwal Check-In yang belum dibuka tidak dikirim, supaya tidak bisa diintip lewat DevTools
+            if ($r['status'] === 'berjalan' && ke_ms($c['waktu_jadwal']) > $now) {
+                continue;
+            }
             $checkIns[$c['urutan'] - 1] = ['offsetMs' => ke_ms($c['waktu_jadwal']) - $mulai];
         }
         $battle = array_filter(['startedAt' => $mulai, 'checkIns' => objek($checkIns)], fn ($v) => $v !== null);
