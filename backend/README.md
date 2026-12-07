@@ -7,7 +7,8 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | Berkas | Isi |
 |---|---|
 | `../database/fokusbareng.sql` | Skema MySQL 8 (10 tabel, trigger maks dua peserta, data tier) |
-| `config.php` | Koneksi database. Bawaan: `127.0.0.1:3306`, `root` / `root` |
+| `config.php` | Membaca koneksi database dari `.env` (salinan `.env.example`); variabel lingkungan `DB_*` menimpanya |
+| `.htaccess` | Menutup `.env`, `config.php`, `lib/`, dan `tests/` dari peramban; hanya `api/` yang terbuka |
 | `aturan.json` | Angka aturan main, salinan `src/config/gameRules.js` (dijaga `tests/phpRules.test.js`) |
 | `api/index.php` | Satu pintu API: `POST /api/index.php?aksi=<nama>` dengan body JSON |
 | `lib/auth.php` | Daftar, masuk, keluar (session PHP + `password_hash`) |
@@ -26,15 +27,18 @@ Nama aksi dan parameternya sama dengan fungsi SQL versi Supabase (`docs/backend-
 ## Menjalankan di MAMP
 
 1. Buka MAMP, **Start Servers**.
-2. Buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Database `fokusbareng` dibuat ulang dari kosong.
-3. Hubungkan folder `backend/` ke htdocs MAMP (sekali saja, Document Root tidak perlu diubah):
+2. Salin `backend/.env.example` menjadi `backend/.env`, lalu isi `DB_PASS` (MAMP: `root`).
+3. Buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Database `fokusbareng` dibuat ulang dari kosong.
+4. Hubungkan folder `backend/` ke htdocs MAMP (sekali saja, Document Root tidak perlu diubah):
    `ln -s ~/Projects/fokusbareng-migrasi/backend /Applications/MAMP/htdocs/fokusbareng`
    Cek: `http://localhost/fokusbareng/api/index.php` harus membalas JSON `Gunakan metode POST`.
-4. Di `.env`: `VITE_DATA_SOURCE=php` dan `VITE_PHP_URL=http://localhost/fokusbareng` (atau hapus baris `VITE_PHP_URL`, itu nilai bawaannya). Lalu `npm run dev`. Vite meneruskan `/api` ke MAMP.
+5. Di `.env` (root proyek): `VITE_DATA_SOURCE=php` dan `VITE_PHP_URL=http://localhost/fokusbareng` (atau hapus baris `VITE_PHP_URL`, itu nilai bawaannya). Lalu `npm run dev`. Vite meneruskan `/api` ke MAMP.
 
 Port MAMP di laptop ini: Apache 80, MySQL 3306. Bila MAMP diubah ke 8888/8889, sesuaikan `VITE_PHP_URL` dan `DB_PORT`.
 
-Port atau sandi MySQL berbeda: ubah `config.php`, atau isi variabel lingkungan `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` (dipakai nanti di Docker).
+Port atau sandi MySQL berbeda: ubah `backend/.env`. Di Docker, nilainya datang dari variabel lingkungan `DB_*` di `docker-compose.yml`.
+
+Cek keamanan setelah symlink: `http://localhost/fokusbareng/.env`, `/config.php`, `/lib/db.php`, dan `/tests/uji_api.php` harus membalas **403 Forbidden**.
 
 Bila database mati, API membalas `503` dengan kode `unavailable`, dan aplikasi menampilkan galat koneksi.
 

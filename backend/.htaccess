@@ -1,0 +1,4 @@
+# backend/ di-symlink ke htdocs MAMP. Hanya api/ yang boleh dibuka dari peramban.
+<FilesMatch "^(\.env.*|config\.php|aturan\.json|README\.md)$">
+    Require all denied
+</FilesMatch>

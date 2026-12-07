@@ -4,6 +4,11 @@
 //   php backend/tests/uji_api.php /tmp/kasus-wasit.json
 //   node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json
 // Di MAMP pakai PHP bawaan MAMP, misalnya /Applications/MAMP/bin/php/php8.2.0/bin/php.
+// Menulis dan menghapus data di database asli: tolak bila dibuka lewat peramban
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit;
+}
 require_once __DIR__ . '/../lib/db.php';
 require_once __DIR__ . '/../lib/auth.php';
 require_once __DIR__ . '/../lib/wasit.php';

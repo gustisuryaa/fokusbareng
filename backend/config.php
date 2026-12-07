@@ -1,8 +1,16 @@
 <?php
-// Koneksi database. Nilai bawaan untuk MAMP di laptop Gusti (MySQL port 3306, user root, sandi root).
-// Di Docker cukup isi variabel lingkungan DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASS.
-define('DB_HOST', getenv('DB_HOST') ?: '127.0.0.1');
-define('DB_PORT', getenv('DB_PORT') ?: '3306');
-define('DB_NAME', getenv('DB_NAME') ?: 'fokusbareng');
-define('DB_USER', getenv('DB_USER') ?: 'root');
-define('DB_PASS', getenv('DB_PASS') !== false ? getenv('DB_PASS') : 'root');
+// Koneksi database dibaca dari backend/.env (pola materi P23). Salin .env.example menjadi .env lalu isi.
+// Variabel lingkungan DB_* (Docker) menimpa isi .env. Kata sandi tidak ditulis di kode.
+$berkasEnv = __DIR__ . '/.env';
+$env = is_file($berkasEnv) ? parse_ini_file($berkasEnv, false, INI_SCANNER_RAW) : [];
+if ($env === false) {
+    throw new RuntimeException("Isi berkas .env tidak valid: $berkasEnv");
+}
+$baca = fn (string $kunci, string $bawaan = '') => getenv($kunci) !== false ? getenv($kunci) : (string) ($env[$kunci] ?? $bawaan);
+
+define('DB_HOST', $baca('DB_HOST', '127.0.0.1'));
+define('DB_PORT', $baca('DB_PORT', '3306'));
+define('DB_NAME', $baca('DB_NAME', 'fokusbareng'));
+define('DB_USER', $baca('DB_USER', 'root'));
+define('DB_PASS', $baca('DB_PASS'));
+unset($berkasEnv, $env, $baca);
