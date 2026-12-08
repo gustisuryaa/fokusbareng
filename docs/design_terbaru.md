@@ -7,7 +7,7 @@ Sejak v1.4, **sumber tampilan adalah page Figma "Redesign v2"** (file `RQqGaXQwv
 ## 1. Arah visual
 
 - Dark minimalis, aksen amber. Satu instrumen utama per layar (timer di Arena, angka hasil di Hasil, gelar di Dasbor).
-- Tingkat ekspresi visual: energi 2, ritme 3, gerak 3 (dinaikkan 30 Nov 2026 supaya Landing terasa hidup). Gerak scroll di Landing berbeda per section dan menceritakan isinya: garis progres gulir amber seperti sisa timer, satu gerak masuk untuk judul tiap section, langkah Cara main menyala mengikuti bar timer, wasit mengecap keputusan baris demi baris, tangga gelar dinaiki dari bawah dengan Jawara memantul sekali, dan bar ritme belajar terisi. Tetap tanpa fade-up di setiap teks atau kartu.
+- Tingkat ekspresi visual: energi 2, ritme 3, gerak 3 (dinaikkan 30 Nov 2026 supaya Landing terasa hidup). Gerak scroll di Landing berbeda per section dan menceritakan isinya: garis progres gulir amber seperti sisa timer, langkah Cara main menyala mengikuti bar timer, wasit mengecap keputusan baris demi baris, tangga gelar dinaiki dari bawah dengan Jawara memantul sekali, dan bar ritme belajar terisi. Judul section tampil tanpa gerak masuk (dicabut 8 Des 2026, audit-009 no. 4). Tetap tanpa fade-up di setiap teks atau kartu. Durasi gerak hanya dari token --motion-* di tokens.css.
 - Seluruh teks memakai **Plus Jakarta Sans**, termasuk label kecil dan semua angka. Tidak ada font mono dan tidak ada teks kapital semua. Label kecil memakai Caption/12 SemiBold dengan huruf biasa (sentence case).
 - Tombol berbentuk pil.
 - Pemisah antarbagian lewat perbedaan warna latar (`bg/base`, `bg/surface`, `bg/elevated`), bukan garis.

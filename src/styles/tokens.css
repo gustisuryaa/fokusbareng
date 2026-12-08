@@ -134,6 +134,11 @@
   /* Gerak */
   --motion-fast: 120ms; /* dialog desktop */
   --motion-base: 200ms; /* pindah halaman, sheet, tab, menu */
+  --motion-medium: 360ms; /* cap keputusan wasit, teks yang menyala */
+  --motion-slow: 520ms; /* gerak besar di Landing: tangga gelar, bar langkah */
+  --motion-slower: 720ms; /* bar yang terisi penuh: Cara main, ritme belajar */
+  --motion-stagger: 140ms; /* jeda antar elemen dalam satu rangkaian */
+  --motion-tick: 1s; /* jarum timer bergerak tiap detik */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   /* Sedikit melewati target lalu kembali: cap keputusan wasit dan lencana Jawara di Landing */
   --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);

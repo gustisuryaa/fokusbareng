@@ -303,7 +303,7 @@ function tierBadgeSize(tierId) {
 
       <section id="cara-main" class="landing__band landing__band--surface landing__band--compact" aria-labelledby="steps-title">
         <div class="landing__wrap landing__stack">
-          <div v-reveal class="landing__heading">
+          <div class="landing__heading">
             <h2 id="steps-title" class="heading-28 d-heading-40">Empat langkah, satu timer.</h2>
           </div>
           <div v-reveal class="landing__howto">
@@ -385,7 +385,7 @@ function tierBadgeSize(tierId) {
 
       <section id="aturan" class="landing__band" aria-labelledby="rules-title">
         <div class="landing__wrap landing__split">
-          <div v-reveal class="landing__heading landing__side">
+          <div class="landing__heading landing__side">
             <h2 id="rules-title" class="heading-28 d-heading-40">Wasitnya otomatis, jadi tidak ada debat.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Setiap jawaban Check-In dicatat dengan waktu server. Hasil battle ditentukan dari catatan itu, bukan dari
@@ -421,7 +421,7 @@ function tierBadgeSize(tierId) {
 
       <section id="gelar" class="landing__band landing__band--surface" aria-labelledby="tiers-title">
         <div class="landing__wrap landing__stack">
-          <div v-reveal class="landing__heading landing__tiers-head">
+          <div class="landing__heading landing__tiers-head">
             <h2 id="tiers-title" class="heading-28 d-heading-40">
               Poin terkumpul tiap battle. <br class="only-desktop" />Gelar naik sendiri.
             </h2>
@@ -447,7 +447,7 @@ function tierBadgeSize(tierId) {
 
       <section class="landing__band landing__band--compact" aria-labelledby="solo-title">
         <div class="landing__wrap landing__split landing__split--center">
-          <div v-reveal class="landing__heading landing__side">
+          <div class="landing__heading landing__side">
             <h2 id="solo-title" class="heading-28 d-heading-40">Belum ada lawan? Fokus sendiri dulu.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Pilih ritme belajar, nyalakan timer, dan Check-In acak tetap jalan supaya kamu jujur ke diri sendiri.
@@ -498,7 +498,7 @@ function tierBadgeSize(tierId) {
             <circle cx="480" cy="480" r="406" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
           </g>
         </svg>
-        <div v-reveal class="landing__wrap landing__final-inner">
+        <div class="landing__wrap landing__final-inner">
           <h2 id="final-title" class="heading-28 d-heading-48">Halamannya sudah habis. Timer-nya belum.</h2>
           <p class="body-14-regular d-body-16-regular landing__muted">
             Buat room sekarang dan kirim tautannya ke teman sekelas.
@@ -1374,28 +1374,12 @@ function tierBadgeSize(tierId) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Judul section: satu gerak masuk per section, bukan per elemen (design_terbaru.md bagian 7) */
-  .landing__heading.reveal,
-  .landing__final-inner.reveal {
-    opacity: 0;
-    transform: translateY(var(--space-16));
-    transition:
-      opacity 480ms var(--ease-out),
-      transform 480ms var(--ease-out);
-  }
-
-  .landing__heading.reveal.is-visible,
-  .landing__final-inner.reveal.is-visible {
-    opacity: 1;
-    transform: none;
-  }
-
   /* Cara main: bar timer berjalan dari langkah 1 ke 4, tiap langkah menyala saat bar-nya terisi */
   .landing__howto.reveal .landing__step-fill {
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 640ms var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 260ms + 120ms);
+    transition: transform var(--motion-slower) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--motion-stagger) * 2 + var(--motion-fast));
   }
 
   .landing__howto.reveal.is-visible .landing__step-fill {
@@ -1405,8 +1389,8 @@ function tierBadgeSize(tierId) {
   .landing__howto.reveal .landing__step h3,
   .landing__howto.reveal .landing__step p {
     opacity: 0.32;
-    transition: opacity 420ms var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 260ms + 360ms);
+    transition: opacity var(--motion-medium) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--motion-stagger) * 2 + var(--motion-medium));
   }
 
   .landing__howto.reveal.is-visible .landing__step h3,
@@ -1419,9 +1403,9 @@ function tierBadgeSize(tierId) {
     opacity: 0;
     transform: scale(0.8);
     transition:
-      opacity 220ms var(--ease-out),
-      transform 360ms var(--ease-stamp);
-    transition-delay: calc(var(--row, 0) * 150ms + 250ms);
+      opacity var(--motion-base) var(--ease-out),
+      transform var(--motion-medium) var(--ease-stamp);
+    transition-delay: calc(var(--row, 0) * var(--motion-stagger) + var(--motion-base));
   }
 
   .landing__rules.reveal.is-visible .landing__outcome {
@@ -1434,9 +1418,9 @@ function tierBadgeSize(tierId) {
     opacity: 0;
     transform: translateY(var(--space-24));
     transition:
-      opacity 400ms var(--ease-out),
-      transform 520ms var(--ease-out);
-    transition-delay: calc(var(--tier-step, 0) * 120ms + 100ms);
+      opacity var(--motion-medium) var(--ease-out),
+      transform var(--motion-slow) var(--ease-out);
+    transition-delay: calc(var(--tier-step, 0) * var(--motion-fast) + var(--motion-fast));
   }
 
   .landing__tiers.reveal.is-visible .landing__tier {
@@ -1445,7 +1429,7 @@ function tierBadgeSize(tierId) {
   }
 
   .landing__tiers.reveal.is-visible .landing__tier--jawara :deep(img) {
-    animation: landing-crown 520ms var(--ease-stamp) 1000ms both;
+    animation: landing-crown var(--motion-slow) var(--ease-stamp) calc(var(--motion-slow) * 2) both;
   }
 
   @keyframes landing-crown {
@@ -1460,8 +1444,8 @@ function tierBadgeSize(tierId) {
 
   .landing__rhythms.reveal .landing__rhythm-fill {
     clip-path: inset(0 100% 0 0);
-    transition: clip-path 780ms var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 140ms + 100ms);
+    transition: clip-path var(--motion-slower) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * var(--motion-stagger) + var(--motion-fast));
   }
 
   .landing__rhythms.reveal.is-visible .landing__rhythm-fill {
@@ -1737,15 +1721,15 @@ function tierBadgeSize(tierId) {
   }
 
   .landing__stage.is-active .landing__stage-flag {
-    animation: landing-stamp 360ms var(--ease-stamp) 480ms both;
+    animation: landing-stamp var(--motion-medium) var(--ease-stamp) var(--motion-slow) both;
   }
 
   .landing__stage.is-active .landing__notes-fill {
-    animation: landing-fill 600ms var(--ease-out) 120ms both;
+    animation: landing-fill var(--motion-slow) var(--ease-out) var(--motion-fast) both;
   }
 
   .landing__stage.is-active .landing__stage-note {
-    animation: landing-stamp 360ms var(--ease-stamp) 160ms both;
+    animation: landing-stamp var(--motion-medium) var(--ease-stamp) var(--motion-fast) both;
   }
 }
 

@@ -314,7 +314,7 @@ const players = [
 
 @media (prefers-reduced-motion: no-preference) {
   .d03__progress {
-    transition: stroke-dashoffset 1s linear;
+    transition: stroke-dashoffset var(--motion-tick) linear;
   }
 }
 </style>

@@ -6,6 +6,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
 import { useTierProgress } from '@/composables/useTierProgress'
 import { usePlayerNames } from '@/composables/usePlayerNames'
@@ -40,6 +41,8 @@ const toleranceSec = computed(() => rules.value.disconnectToleranceMs / 1000)
 const awardsPoints = computed(() => rules.value.awardsPoints)
 
 const title = computed(() => ({ win: 'Kamu menang', loss: 'Kamu kalah', draw: 'Seri' })[outcome.value] ?? '')
+// Status tidak boleh hanya warna (aturan keras 7): ikon yang sama dengan label Aturan di Landing
+const titleIcon = computed(() => ({ win: 'check', loss: 'cross', draw: 'minus' })[outcome.value] ?? 'minus')
 
 const description = computed(() => {
   const value = result.value
@@ -151,7 +154,9 @@ watch(winnerNotes, (text, previous) => {
 
     <main class="result__body">
       <section class="result__banner" aria-labelledby="result-title">
-        <h1 id="result-title" class="heading-40 d-display-56 result__tone">{{ title }}</h1>
+        <h1 id="result-title" class="heading-40 d-display-56 result__tone result__title">
+          <AppIcon :name="titleIcon" class="result__title-icon" />{{ title }}
+        </h1>
         <p class="body-16-regular result__muted">{{ description }}</p>
 
         <div class="result__points">
@@ -260,6 +265,18 @@ watch(winnerNotes, (text, previous) => {
 
 .result--loss .result__tone {
   color: var(--status-danger);
+}
+
+.result__title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+/* Ikon mengikuti tinggi huruf judul, jadi ikut berubah di desktop */
+.result__title-icon {
+  width: 0.7em;
+  height: 0.7em;
 }
 
 .result__header {

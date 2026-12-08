@@ -90,6 +90,7 @@ defineProps({
   display: flex;
   flex-direction: column;
   gap: var(--space-20);
+  container: ladder / inline-size;
 }
 
 .ladder-track__line {
@@ -156,7 +157,7 @@ defineProps({
 
 .ladder-track__name {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: inherit;
   gap: var(--space-4) var(--space-8);
@@ -175,6 +176,15 @@ defineProps({
 
 .ladder-track__labels li:last-child {
   text-align: right;
+}
+
+/* Panel sempit (Dasbor di 1024): nama gelar tidak muat di samping lencana. Semua lencana pindah ke atas nama supaya lima label tetap sejajar. */
+@container ladder (max-width: 600px) {
+  .ladder-track__name {
+    flex-direction: column;
+    align-items: inherit;
+    gap: var(--space-4);
+  }
 }
 
 .ladder-track__name--current {

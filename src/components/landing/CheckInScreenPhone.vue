@@ -332,17 +332,17 @@ const players = [
   }
 
   .m04__sheet {
-    transition: transform 360ms var(--ease-out);
+    transition: transform var(--motion-medium) var(--ease-out);
   }
 
   /* Cap hasil Check-In: sekali saat state berganti, bukan loop */
   .m04__title,
   .m04__stamp {
-    animation: m04-stamp 360ms var(--ease-stamp) both;
+    animation: m04-stamp var(--motion-medium) var(--ease-stamp) both;
   }
 
   .m04__progress {
-    transition: stroke-dashoffset 1s linear;
+    transition: stroke-dashoffset var(--motion-tick) linear;
   }
 }
 
