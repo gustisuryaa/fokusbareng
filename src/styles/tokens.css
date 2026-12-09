@@ -145,6 +145,4 @@
   /* Header Landing yang menempel (desktop): frosted, latar tetap pekat supaya teks navigasi kontras */
   --nav-frost-bg: color-mix(in srgb, var(--bg-base) 72%, transparent);
   --nav-frost-blur: 20px;
-  /* Garis progres gulir di Landing */
-  --progress-height: 3px;
 }

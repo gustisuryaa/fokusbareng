@@ -8,9 +8,8 @@ import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ArenaPreview from '@/components/landing/ArenaPreview.vue'
 import CheckInScreenPhone from '@/components/landing/CheckInScreenPhone.vue'
+import StageScreenPhone from '@/components/landing/StageScreenPhone.vue'
 import ScaledFrame from '@/components/landing/ScaledFrame.vue'
-import InviteLink from '@/components/lobby/InviteLink.vue'
-import NotesInput from '@/components/lobby/NotesInput.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
@@ -69,7 +68,6 @@ function onKeydown(event) {
 }
 
 const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
-const landingEl = ref(null)
 const heroEl = ref(null)
 const finalEl = ref(null)
 const footerNavEl = ref(null)
@@ -88,12 +86,11 @@ const hudClock = computed(() => {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
 })
 
-// Satu pembaruan per frame: progres halaman, parallax hero, cincin penutup, dan chip timer
+// Satu pembaruan per frame: chip timer halaman dan parallax hero
 function updateScroll() {
   const viewport = window.innerHeight
   const maxScroll = document.documentElement.scrollHeight - viewport
   const pageProgress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0
-  landingEl.value?.style.setProperty('--scroll-p', pageProgress.toFixed(4))
   scrolled.value = window.scrollY > 24
   pageSecLeft.value = Math.round(NORMAL_RULES.defaultDurationMin * 60 * (1 - pageProgress))
 
@@ -110,9 +107,6 @@ function updateScroll() {
   if (reducedMotion) return
   const hero = heroEl.value?.getBoundingClientRect()
   if (hero) heroEl.value.style.setProperty('--hero-p', clamp01(-hero.top / hero.height).toFixed(4))
-  // Cincin sejajar (1) saat tengah section penutup sampai di tengah layar, tempat tombol Buat room berada
-  const finalHeight = finalEl.value?.offsetHeight ?? 0
-  finalEl.value?.style.setProperty('--final-p', clamp01((viewport - finalTop) / ((viewport + finalHeight) / 2)).toFixed(4))
 }
 
 function onScroll() {
@@ -154,10 +148,34 @@ const durationText = computed(() => {
 })
 
 const steps = [
-  { title: 'Buat room', body: `Pilih durasi ${durationText.value}, lalu kirim tautan undangan ke satu teman.`, preview: 'invite' },
-  { title: 'Tulis Notes', body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu battle mulai.`, preview: 'notes' },
-  { title: 'Jaga fokus', body: `Layar harus tetap menyala. Check-In muncul acak dan wajib dijawab dalam ${responseSec} detik.`, preview: 'checkin' },
-  { title: 'Yang kalah traktir', body: 'Yang melewatkan Check-In atau keluar dari Arena kalah, lalu membaca Notes pemenang.', preview: 'result' },
+  {
+    title: 'Buat room',
+    body: `Pilih durasi ${durationText.value}, lalu kirim tautan undangan ke satu teman.`,
+    preview: 'lobby',
+    stageTitle: 'Lobi',
+    stageBody: 'Tautan undangan sudah tersalin. Room menunggu satu teman masuk.',
+  },
+  {
+    title: 'Tulis Notes',
+    body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu battle mulai.`,
+    preview: 'notes',
+    stageTitle: 'Notes untuk lawan',
+    stageBody: `Taruhan maksimal ${rules.notes.maxLength} karakter. Lawan baru bisa membacanya setelah hasil keluar.`,
+  },
+  {
+    title: 'Jaga fokus',
+    body: `Layar harus tetap menyala. Check-In muncul acak dan wajib dijawab dalam ${responseSec} detik.`,
+    preview: 'checkin',
+    stageTitle: 'Check-In di Arena',
+    stageBody: `Sheet muncul acak. Ada ${responseSec} detik untuk menekan Masih fokus.`,
+  },
+  {
+    title: 'Yang kalah traktir',
+    body: 'Yang melewatkan Check-In atau keluar dari Arena kalah, lalu membaca Notes pemenang.',
+    preview: 'result',
+    stageTitle: 'Hasil dan Notes pemenang',
+    stageBody: 'Yang kalah langsung melihat Notes pemenang yang harus dijalankan.',
+  },
 ]
 // Desktop: satu langkah aktif tampil di panggung. Ponsel dan tablet: semua pratinjau tampil berurutan.
 const activeStep = ref(0)
@@ -171,8 +189,6 @@ watch(activeStep, (step) => {
   stageSheetTimer = window.setTimeout(() => (stageSheetOpen.value = true), 240)
 })
 onBeforeUnmount(() => window.clearTimeout(stageSheetTimer))
-const notesFill = computed(() => Math.min(1, sampleNotes.value.length / NORMAL_RULES.notes.maxLength))
-const sampleNotes = ref('Traktir es teh di kantin FTI.')
 const halfSec = (rules.defaultDurationMin * 60) / 2
 const checkInClock = `${Math.floor(halfSec / 60)}:${String(halfSec % 60).padStart(2, '0')}`
 
@@ -220,10 +236,8 @@ function tierBadgeSize(tierId) {
 </script>
 
 <template>
-  <div ref="landingEl" class="landing">
+  <div class="landing">
     <a href="#main-content" class="landing__skip body-14-semibold">Lewati ke konten utama</a>
-    <!-- Garis progres gulir, seperti sisa waktu timer; panjangnya mengikuti --scroll-p -->
-    <div class="landing__progress" aria-hidden="true" />
     <header class="landing__nav" :class="{ 'is-scrolled': scrolled }">
       <a href="/" class="landing__brand" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
         <BrandLogo class="title-20 d-heading-24" />
@@ -342,40 +356,23 @@ function tierBadgeSize(tierId) {
                 :class="{ 'is-active': activeStep === index }"
                 :style="{ '--row': index + 1 }"
               >
-                <p class="caption-13-semibold landing__amber">Contoh langkah {{ String(index + 1).padStart(2, '0') }}</p>
-                <div v-if="step.preview === 'invite'" class="landing__stage-body">
-                  <p class="title-20">Menunggu lawan</p>
-                  <InviteLink room-id="contoh" :copyable="false" />
-                  <span class="landing__stage-flag caption-13-semibold">
-                    <AppIcon name="check" :size="16" />
-                    Tersalin
-                  </span>
-                  <p class="caption-13-regular landing__muted">Tautan ini yang kamu kirim ke satu teman.</p>
+                <div class="landing__stage-caption only-desktop">
+                  <p class="caption-13-semibold landing__amber">Langkah {{ String(index + 1).padStart(2, '0') }}</p>
+                  <p class="heading-24">{{ step.stageTitle }}</p>
+                  <p class="body-14-regular landing__muted">{{ step.stageBody }}</p>
                 </div>
-                <div v-else-if="step.preview === 'notes'" class="landing__stage-body">
-                  <p :id="`step-notes-label-${index}`" class="title-20">Notes untuk lawan</p>
-                  <NotesInput
-                    :id="`step-notes-${index}`"
-                    v-model="sampleNotes"
-                    :labelledby="`step-notes-label-${index}`"
-                    hint="Lawan baru bisa membaca setelah hasil keluar."
-                  />
-                  <span class="landing__notes-meter" aria-hidden="true">
-                    <span class="landing__notes-fill" :style="{ '--fill': notesFill }" />
-                  </span>
-                  <span class="landing__stage-flag caption-13-semibold">Terkunci saat battle mulai</span>
-                </div>
-                <!-- inert: tombol di gambar ini tidak bisa difokus atau diklik; yang bisa dicoba ada di hero -->
-                <div v-else-if="step.preview === 'checkin'" class="landing__stage-phone" aria-hidden="true" inert>
+                <!-- inert: layar ini hanya gambar; yang bisa dicoba ada di hero -->
+                <div class="landing__stage-phone" aria-hidden="true" inert>
                   <ScaledFrame :width="390" :height="844">
-                    <CheckInScreenPhone :clock="checkInClock" :progress="0.5" :seconds="responseSec" :sheet-open="stageSheetOpen" />
+                    <CheckInScreenPhone
+                      v-if="step.preview === 'checkin'"
+                      :clock="checkInClock"
+                      :progress="0.5"
+                      :seconds="responseSec"
+                      :sheet-open="stageSheetOpen"
+                    />
+                    <StageScreenPhone v-else :variant="step.preview" />
                   </ScaledFrame>
-                </div>
-                <div v-else class="landing__stage-body landing__stage-result">
-                  <p class="caption-12-semibold landing__amber">Notes dari pemenang</p>
-                  <p class="heading-24">Lawan menang</p>
-                  <p class="landing__stage-note title-20">{{ sampleNotes || 'Traktir es teh di kantin FTI.' }}</p>
-                  <p class="body-14-regular landing__muted">Ditulis lawan sebelum battle dimulai.</p>
                 </div>
               </div>
             </template>
@@ -423,7 +420,7 @@ function tierBadgeSize(tierId) {
         <div class="landing__wrap landing__stack">
           <div class="landing__heading landing__tiers-head">
             <h2 id="tiers-title" class="heading-28 d-heading-40">
-              Poin terkumpul tiap battle. <br class="only-desktop" />Gelar naik sendiri.
+              <span class="landing__setup">Poin terkumpul tiap battle.</span> <br class="only-desktop" />Gelar naik sendiri.
             </h2>
             <p class="body-14-regular d-body-16-regular landing__muted">{{ pointsText }}</p>
           </div>
@@ -448,7 +445,7 @@ function tierBadgeSize(tierId) {
       <section class="landing__band landing__band--compact" aria-labelledby="solo-title">
         <div class="landing__wrap landing__split landing__split--center">
           <div class="landing__heading landing__side">
-            <h2 id="solo-title" class="heading-28 d-heading-40">Belum ada lawan? Fokus sendiri dulu.</h2>
+            <h2 id="solo-title" class="heading-28 d-heading-40"><span class="landing__setup">Belum ada lawan?</span> Fokus sendiri dulu.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Pilih ritme belajar, nyalakan timer, dan Check-In acak tetap jalan supaya kamu jujur ke diri sendiri.
             </p>
@@ -489,17 +486,17 @@ function tierBadgeSize(tierId) {
       <section ref="finalEl" class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
         <!-- Motif cincin fokus berpasangan seperti logo; busur amber = sisa waktu. Di bawah tombol supaya tidak melintasi teks. -->
         <svg class="landing__rings" viewBox="0 0 960 960" fill="none" aria-hidden="true">
-          <g class="landing__ring-outer">
+          <g>
             <circle cx="480" cy="480" r="476" class="landing__ring" />
             <circle cx="480" cy="480" r="476" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
           </g>
-          <g class="landing__ring-inner">
+          <g>
             <circle cx="480" cy="480" r="406" class="landing__ring" />
             <circle cx="480" cy="480" r="406" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
           </g>
         </svg>
         <div class="landing__wrap landing__final-inner">
-          <h2 id="final-title" class="heading-28 d-heading-48">Halamannya sudah habis. Timer-nya belum.</h2>
+          <h2 id="final-title" class="heading-28 d-heading-48"><span class="landing__setup">Halamannya sudah habis.</span> Timer-nya belum.</h2>
           <p class="body-14-regular d-body-16-regular landing__muted">
             Buat room sekarang dan kirim tautannya ke teman sekelas.
           </p>
@@ -935,49 +932,11 @@ function tierBadgeSize(tierId) {
   margin: 0;
 }
 
-.landing__stage-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
 .landing__stage-phone {
   width: min(220px, 70%);
   margin-inline: auto;
   border-radius: var(--radius-20);
   overflow: hidden;
-}
-
-.landing__stage-flag {
-  display: inline-flex;
-  align-self: flex-start;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-8);
-  background-color: var(--status-success-tint);
-  border-radius: var(--radius-pill);
-  color: var(--status-success);
-}
-
-.landing__notes-meter {
-  height: 4px;
-  background-color: var(--line-subtle);
-  border-radius: var(--radius-pill);
-  overflow: hidden;
-}
-
-.landing__notes-fill {
-  display: block;
-  height: 100%;
-  background-color: var(--accent-amber);
-  transform: scaleX(var(--fill, 0));
-  transform-origin: left;
-}
-
-.landing__stage-note {
-  padding: var(--space-16) var(--space-20);
-  background-color: var(--bg-elevated);
-  border-radius: var(--radius-16);
 }
 
 .landing__step-fill {
@@ -1163,22 +1122,6 @@ function tierBadgeSize(tierId) {
   pointer-events: none;
 }
 
-.landing__ring-outer,
-.landing__ring-inner {
-  transform-box: view-box;
-  transform-origin: 480px 480px;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .landing__ring-outer {
-    transform: rotate(calc((1 - var(--final-p, 1)) * -60deg));
-  }
-
-  .landing__ring-inner {
-    transform: rotate(calc((1 - var(--final-p, 1)) * 60deg));
-  }
-}
-
 .landing__ring {
   stroke: var(--line-subtle);
   stroke-width: 3;
@@ -1188,6 +1131,11 @@ function tierBadgeSize(tierId) {
   stroke: var(--accent-amber);
   stroke-width: 3;
   stroke-linecap: round;
+}
+
+/* Judul dua kalimat: pembuka redup, punchline terang (Figma L01 v4, usulan R4) */
+.landing__setup {
+  color: var(--text-secondary);
 }
 
 .landing__final-inner {
@@ -1268,17 +1216,6 @@ function tierBadgeSize(tierId) {
 /* Header: ponsel memakai Menu, mulai tablet anchor dan Masuk tampil (Figma L01t) */
 .landing__wide {
   display: none !important;
-}
-
-.landing__progress {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: var(--z-toast);
-  height: var(--progress-height);
-  background-color: var(--accent-amber);
-  transform: scaleX(var(--scroll-p, 0));
-  transform-origin: left;
-  pointer-events: none;
 }
 
 /* Header menempel: garis tipis muncul setelah digulir supaya header terpisah dari isi di bawahnya */
@@ -1645,8 +1582,35 @@ function tierBadgeSize(tierId) {
     display: flex;
   }
 
+  /* Figma L01 v3 panggung: keterangan 260 px di kiri, layar asli 226 px di kanan */
+  .landing__stage {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-40);
+  }
+
+  .landing__stage-caption {
+    display: flex;
+    flex: 0 1 260px;
+    flex-direction: column;
+    gap: var(--space-12);
+  }
+
+  .landing__stage {
+    container: stage / inline-size;
+  }
+
+  /* Di 1024 panggung terlalu sempit untuk keterangan; isinya sudah ada di daftar langkah */
+  @container stage (max-width: 560px) {
+    .landing__stage-caption {
+      display: none;
+    }
+  }
+
   .landing__stage-phone {
-    width: 240px;
+    flex: 0 0 226px;
+    width: 226px;
+    margin-inline: 0;
   }
 
   .landing__rule {
@@ -1719,37 +1683,12 @@ function tierBadgeSize(tierId) {
   .landing__stage.is-active {
     animation: landing-stage-in var(--motion-base) var(--ease-out) both;
   }
-
-  .landing__stage.is-active .landing__stage-flag {
-    animation: landing-stamp var(--motion-medium) var(--ease-stamp) var(--motion-slow) both;
-  }
-
-  .landing__stage.is-active .landing__notes-fill {
-    animation: landing-fill var(--motion-slow) var(--ease-out) var(--motion-fast) both;
-  }
-
-  .landing__stage.is-active .landing__stage-note {
-    animation: landing-stamp var(--motion-medium) var(--ease-stamp) var(--motion-fast) both;
-  }
 }
 
 @keyframes landing-stage-in {
   from {
     opacity: 0;
     transform: translateY(8px);
-  }
-}
-
-@keyframes landing-stamp {
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-}
-
-@keyframes landing-fill {
-  from {
-    transform: scaleX(0);
   }
 }
 </style>
