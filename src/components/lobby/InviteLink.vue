@@ -1,6 +1,6 @@
 <script setup>
 // Figma: Tautan undangan (M02 96:179 dengan Bagikan + Salin ikon, D02 96:1060 dengan tombol "Salin")
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import { showToast } from '@/composables/useToast'
 
@@ -14,10 +14,17 @@ const url = computed(() => `${window.location.origin}/room/${props.roomId}`)
 const displayUrl = computed(() => `${window.location.host}/room/${props.roomId}`)
 const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
+// Umpan balik di tombol itu sendiri, bukan toast di bawah layar (audit-010 no. 3)
+const copied = ref(false)
+let copiedTimer = 0
+onBeforeUnmount(() => window.clearTimeout(copiedTimer))
+
 async function copy() {
   try {
     await navigator.clipboard.writeText(url.value)
-    showToast('Tautan disalin')
+    copied.value = true
+    window.clearTimeout(copiedTimer)
+    copiedTimer = window.setTimeout(() => (copied.value = false), 2000)
   } catch {
     showToast('Tautan gagal disalin. Salin manual dari kolom tautan.')
   }
@@ -38,10 +45,18 @@ async function share() {
     <button v-if="copyable && canShare" type="button" class="invite-link__icon only-mobile" aria-label="Bagikan tautan" @click="share">
       <AppIcon name="share" />
     </button>
-    <button v-if="copyable" type="button" class="invite-link__copy" aria-label="Salin tautan" @click="copy">
-      <AppIcon name="copy" />
-      <span class="body-16-bold only-desktop">Salin</span>
+    <button
+      v-if="copyable"
+      type="button"
+      class="invite-link__copy"
+      :class="{ 'is-copied': copied }"
+      :aria-label="copied ? 'Tautan tersalin' : 'Salin tautan'"
+      @click="copy"
+    >
+      <AppIcon :name="copied ? 'check' : 'copy'" />
+      <span class="body-16-bold only-desktop">{{ copied ? 'Tersalin' : 'Salin' }}</span>
     </button>
+    <span class="visually-hidden" aria-live="polite">{{ copied ? 'Tautan disalin' : '' }}</span>
   </div>
 </template>
 
@@ -88,10 +103,16 @@ async function share() {
   color: var(--text-on-accent);
 }
 
+
 @media (hover: hover) {
   .invite-link__copy:hover {
     background-color: var(--accent-amber-hover);
   }
+}
+
+.invite-link__copy.is-copied,
+.invite-link__copy.is-copied:hover {
+  background-color: var(--status-success);
 }
 
 @media (min-width: 1024px) {

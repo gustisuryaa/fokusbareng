@@ -214,7 +214,7 @@ watch(winnerNotes, (text, previous) => {
         </section>
 
         <div class="result__actions">
-          <AppButton :disabled="creating" @click="createAgain">Buat room baru</AppButton>
+          <AppButton :disabled="creating" :aria-busy="creating" @click="createAgain">{{ creating ? 'Membuat room' : 'Buat room baru' }}</AppButton>
           <AppButton variant="secondary" :to="{ name: 'dashboard' }">Ke Dasbor</AppButton>
         </div>
       </div>

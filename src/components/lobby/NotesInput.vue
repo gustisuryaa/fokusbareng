@@ -33,7 +33,7 @@ const counter = computed(() => `${model.value.length}/${maxLength}`)
       @blur="$emit('blur')"
     />
     <div v-if="hint || showCounter" :id="`${id}-meta`" class="notes-input__meta caption-13-regular">
-      <span>{{ hint }}</span>
+      <span aria-live="polite">{{ hint }}</span>
       <span v-if="showCounter" aria-live="polite">{{ counter }}</span>
     </div>
   </div>

@@ -155,8 +155,13 @@ async function saveNotesFromSheet() {
 
 async function saveNotesInline() {
   if (notesDraft.value === myNotes.value || !notesDraftValid.value) return
-  if (await run(() => setNotes(props.id, notesDraft.value), 'Notes gagal disimpan.')) showToast('Notes tersimpan')
+  await run(() => setNotes(props.id, notesDraft.value), 'Notes gagal disimpan.')
 }
+// Desktop: status simpan tampil di bawah kotak Notes, bukan toast (audit-010 no. 5)
+const notesInlineHint = computed(() => {
+  if (!notesDraft.value) return ''
+  return notesDraft.value === myNotes.value ? 'Tersimpan' : 'Tersimpan otomatis saat kamu keluar dari kotak ini.'
+})
 
 // Durasi: sheet di ponsel, segmented langsung di desktop (host saja)
 const durationSheetOpen = ref(false)
@@ -415,6 +420,7 @@ const fullDescription = computed(() => {
             v-model="notesDraft"
             labelledby="notes-label-d"
             :disabled="busy"
+            :hint="notesInlineHint"
             @blur="saveNotesInline"
           />
         </div>

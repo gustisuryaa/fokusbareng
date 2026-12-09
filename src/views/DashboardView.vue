@@ -70,6 +70,9 @@ async function loadProfile() {
   }
 }
 
+// Umpan balik di tombol itu sendiri selama server membuat room (pola "Sedang masuk" di AuthView)
+const createLabel = computed(() => (creating.value ? 'Membuat room' : 'Buat room'))
+
 async function handleCreateRoom() {
   if (creating.value) return
   creating.value = true
@@ -152,9 +155,9 @@ onMounted(() => {
           <h1 class="heading-48">Siap adu fokus?</h1>
           <p class="body-16-regular dashboard__muted">Buat room, kirim tautan ke teman, lalu fokus bareng sampai timer habis.</p>
           <div class="dashboard__desktop-actions">
-            <AppButton :disabled="creating" @click="handleCreateRoom">
+            <AppButton :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">
               <AppIcon name="plus" />
-              Buat room
+              {{ createLabel }}
             </AppButton>
             <AppButton variant="secondary" :to="{ name: 'solo' }">
               <AppIcon name="book" :size="20" />
@@ -207,7 +210,7 @@ onMounted(() => {
             class="body-14-semibold dashboard__last-link"
           >Lihat Notes</RouterLink>
         </p>
-        <AppButton block :disabled="creating" @click="handleCreateRoom">Buat room</AppButton>
+        <AppButton block :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">{{ createLabel }}</AppButton>
         <AppButton block variant="secondary" :to="{ name: 'solo' }">
           <AppIcon name="book" :size="20" />
           Belajar mandiri
