@@ -172,7 +172,7 @@ describe('mock services', () => {
     expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: win, outcome: 'win', focusMin, opponentName: 'Naufal' })
     expect(code(() => ops.applyPoints(HOST, roomId))).toBe('already-exists')
     ops.applyPoints(GUEST, roomId)
-    expect(ops.getProfile(HOST)).toMatchObject({ points: win, tier: 'teralihkan', wins: 1, totalFocusMin: focusMin })
+    expect(ops.getProfile(HOST)).toMatchObject({ points: win, tier: 'teralihkan', wins: 1, duelPoints: win, duelFocusMin: focusMin, soloFocusMin: 0, totalFocusMin: focusMin })
     expect(ops.getProfile(GUEST)).toMatchObject({ points: lose, losses: 1 })
   })
 
@@ -241,7 +241,7 @@ describe('Belajar Mandiri (mock)', () => {
     time += 30 * MIN
     ops.saveSoloSession(HOST, makeEntry(id))
     expect(ops.saveSoloSession(HOST, makeEntry(id))).toBe(id)
-    expect(ops.getProfile(HOST)).toMatchObject({ points: 5, soloPoints: 5, tier: 'teralihkan' })
+    expect(ops.getProfile(HOST)).toMatchObject({ points: 5, duelPoints: 0, soloPoints: 5, duelFocusMin: 0, soloFocusMin: 27, totalFocusMin: 27, tier: 'teralihkan' })
   })
 
   it('tanpa Check-In tidak ada poin, dan alasan berakhir harus sesuai', () => {

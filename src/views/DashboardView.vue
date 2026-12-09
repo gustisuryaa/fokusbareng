@@ -15,6 +15,7 @@ import { useIsDesktop } from '@/composables/useMediaQuery'
 import { useTierProgress } from '@/composables/useTierProgress'
 import { showToast } from '@/composables/useToast'
 import { NORMAL_RULES, SOLO_RULES, resolveMode } from '@/config/gameRules'
+import { formatDuration } from '@/domain/solo'
 import { createRoom, getProfile, signOut } from '@/services'
 import { reloadFromTop } from '@/lib/reloadPage'
 import { authStore } from '@/stores/authStore'
@@ -51,6 +52,17 @@ const tierButtonLabel = computed(() => {
   if (!profile.value) return `${nextTierText.value}. Buka tangga gelar`
   return `${tier.value.current.name}, ${tier.value.points} poin. ${nextTierText.value} ${tier.value.next?.name ?? ''}. Buka tangga gelar`
 })
+
+const pointSources = computed(() => [
+  { label: 'Duel', points: profile.value?.duelPoints, minutes: profile.value?.duelFocusMin },
+  { label: 'Belajar mandiri', points: profile.value?.soloPoints, minutes: profile.value?.soloFocusMin },
+  { label: 'Total', points: profile.value?.points, minutes: profile.value?.totalFocusMin },
+])
+
+function durationValue(minutes) {
+  if (!profile.value) return statValue(minutes, ' mnt')
+  return formatDuration((minutes ?? 0) * 60_000)
+}
 
 function statValue(value, suffix = '') {
   if (loading.value && !profile.value) return '…'
@@ -181,15 +193,20 @@ onMounted(() => {
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--draw" />Seri</dt>
               <dd class="angka-stat">{{ statValue(profile?.draws) }}</dd>
             </div>
-            <div class="dashboard__stat dashboard__stat--focus only-desktop">
-              <dt class="body-14-regular dashboard__stat-label"><span class="dot dot--focus" />Waktu fokus</dt>
-              <dd class="angka-stat">{{ statValue(profile?.totalFocusMin, ' mnt') }}</dd>
+          </dl>
+        </section>
+
+        <section class="dashboard__record dashboard__sources" aria-labelledby="sources-title">
+          <h2 id="sources-title" class="caption-12-semibold dashboard__muted">Poin dan waktu fokus</h2>
+          <dl class="dashboard__source-list">
+            <div v-for="source in pointSources" :key="source.label" class="dashboard__source">
+              <dt class="body-14-regular d-caption-12-semibold dashboard__muted">{{ source.label }}</dt>
+              <dd class="body-16-semibold d-angka-stat">{{ statValue(source.points, ' poin') }}</dd>
+              <dd class="body-16-semibold d-body-14-regular dashboard__source-min">
+                <span class="only-mobile" aria-hidden="true">· </span>{{ durationValue(source.minutes) }}
+              </dd>
             </div>
           </dl>
-          <div class="dashboard__focus only-mobile">
-            <span class="body-14-regular dashboard__muted">Total waktu fokus</span>
-            <span class="body-16-semibold">{{ statValue(profile?.totalFocusMin, ' mnt') }}</span>
-          </div>
         </section>
 
         <section class="dashboard__ladder only-desktop" aria-labelledby="ladder-title">
@@ -416,15 +433,37 @@ button.dashboard__hero:active {
   background-color: var(--text-secondary);
 }
 
-.dot--focus {
-  background-color: var(--accent-amber);
+.dashboard__sources {
+  gap: var(--space-12);
+  margin-top: var(--space-12);
 }
 
-.dashboard__focus {
+.dashboard__source-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin: 0;
+}
+
+.dashboard__source {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding-top: var(--space-16);
+  gap: var(--space-4);
+}
+
+.dashboard__source dt {
+  flex: 1;
+  min-width: 0;
+}
+
+.dashboard__source dd {
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* Total dipisah garis, seperti baris Total waktu fokus yang lama */
+.dashboard__source:last-child {
+  padding-top: var(--space-12);
   border-top: var(--line-width) solid var(--bg-pressed);
 }
 
@@ -557,6 +596,27 @@ button.dashboard__hero:active {
   .dashboard__stat {
     align-items: flex-start;
     gap: var(--space-8);
+  }
+
+  .dashboard__source-list {
+    flex-direction: row;
+    gap: 0;
+  }
+
+  .dashboard__source {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-8);
+  }
+
+  .dashboard__source:last-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .dashboard__source-min {
+    color: var(--text-secondary);
   }
 }
 </style>
