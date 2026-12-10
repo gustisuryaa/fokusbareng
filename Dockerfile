@@ -9,10 +9,11 @@ COPY . .
 RUN VITE_DATA_SOURCE=php npm run build
 
 FROM php:8.3-apache
-RUN docker-php-ext-install pdo_mysql
+RUN docker-php-ext-install pdo_mysql && a2enmod headers
 # Setelan produksi: galat PHP masuk log, tidak tercetak ke balasan JSON
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
-COPY docker/apache.conf /etc/apache2/conf-enabled/fokusbareng.conf
+# Awalan zz-: dimuat setelah security.conf bawaan Debian, supaya ServerTokens Prod menang
+COPY docker/apache.conf /etc/apache2/conf-enabled/zz-fokusbareng.conf
 COPY --from=build /app/dist/ /var/www/html/
 COPY backend/api /var/www/backend/api
 COPY backend/lib /var/www/backend/lib
