@@ -7,8 +7,11 @@ require_once __DIR__ . '/../lib/wasit.php';
 require_once __DIR__ . '/../lib/room.php';
 require_once __DIR__ . '/../lib/solo.php';
 
+// Galat PHP hanya masuk log; di MAMP (php.ini dev) warning tercetak dan merusak JSON serta membuka path berkas
+ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
+header('X-Content-Type-Options: nosniff');
 
 // Nama aksi sama dengan nama fungsi SQL versi Supabase, supaya services di klien mudah dibandingkan
 const DAFTAR_AKSI = [
@@ -31,7 +34,13 @@ function kirim(int $status, array $isi): void
 
 $aksi = $_GET['aksi'] ?? '';
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'path' => '/']);
+// Secure bila diakses lewat HTTPS, termasuk di belakang Cloudflare Tunnel (X-Forwarded-Proto)
+$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+// Bawaan PHP menghapus sesi yang diam 24 menit; Belajar Mandiri (sesi Fokus panjang 50 menit) tidak memanggil API selama itu.
+// Strict mode: ID sesi yang tidak dikenal server tidak dipakai (cegah session fixation).
+ini_set('session.gc_maxlifetime', '28800');
+ini_set('session.use_strict_mode', '1');
+session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'path' => '/', 'secure' => $https]);
 session_start();
 $GLOBALS['uid'] = $_SESSION['uid'] ?? null;
 // Lepas kunci file session supaya detak dan polling dari tab yang sama tidak saling menunggu
@@ -45,6 +54,10 @@ try {
     }
     if (!in_array($aksi, DAFTAR_AKSI, true)) {
         gagal('not-found', 'Aksi tidak dikenal.', 404);
+    }
+    // Form lintas situs hanya bisa mengirim text/plain, jadi tolak selain JSON
+    if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
+        gagal('invalid-argument', 'Gunakan Content-Type application/json.', 415);
     }
     $input = json_decode(file_get_contents('php://input') ?: '{}', true);
     if (!is_array($input)) {

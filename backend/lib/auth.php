@@ -47,14 +47,52 @@ function aksi_daftar(array $in): array
     return data_akun($uid);
 }
 
+// Batas percobaan masuk: 5 kali salah per akun dalam 5 menit, lalu ditolak sampai jendela habis.
+// shortcut: dicatat di berkas sementara container web, hilang saat container dimulai ulang;
+// pindah ke tabel database bila web dijalankan lebih dari satu container.
+const MASUK_MAKS_GAGAL = 5;
+const MASUK_JENDELA_DETIK = 300;
+
+function berkas_percobaan(string $email): string
+{
+    return sys_get_temp_dir() . '/fokusbareng-masuk-' . sha1($email);
+}
+
+function jumlah_gagal_masuk(string $email): int
+{
+    $isi = @file_get_contents(berkas_percobaan($email));
+    $data = $isi === false ? null : json_decode($isi, true);
+    return is_array($data) && time() - $data['mulai'] <= MASUK_JENDELA_DETIK ? (int) $data['jumlah'] : 0;
+}
+
+function catat_gagal_masuk(string $email): void
+{
+    $berkas = berkas_percobaan($email);
+    $isi = @file_get_contents($berkas);
+    $data = $isi === false ? null : json_decode($isi, true);
+    if (!is_array($data) || time() - $data['mulai'] > MASUK_JENDELA_DETIK) {
+        $data = ['mulai' => time(), 'jumlah' => 0];
+    }
+    $data['jumlah']++;
+    file_put_contents($berkas, json_encode($data), LOCK_EX);
+}
+
 function aksi_masuk(array $in): array
 {
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     $sandi = (string) param($in, 'password', 'string');
+    if (jumlah_gagal_masuk($email) >= MASUK_MAKS_GAGAL) {
+        gagal('auth/too-many-requests', 'Terlalu banyak percobaan masuk. Tunggu beberapa menit.', 429);
+    }
     $baris = q('SELECT uid, kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
     if (!$baris || !password_verify($sandi, $baris['kata_sandi'])) {
+        // Hanya akun yang ada yang dicatat, supaya email acak tidak memenuhi disk
+        if ($baris) {
+            catat_gagal_masuk($email);
+        }
         gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
     }
+    @unlink(berkas_percobaan($email));
     simpan_sesi_login($baris['uid']);
     return data_akun($baris['uid']);
 }

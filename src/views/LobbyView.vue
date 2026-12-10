@@ -204,14 +204,23 @@ async function createOwnRoom() {
 }
 
 let stopListening = null
+let retryTimer = null
+const ENTRY_RETRY_MS = 3000
 
 async function enter() {
   entry.value = 'loading'
+  clearTimeout(retryTimer)
   stopListening?.()
   let target
   try {
     target = await openRoom(props.id)
-  } catch {
+  } catch (error) {
+    // Sinyal atau server bermasalah belum berarti tautan salah: tetap memuat dan coba lagi
+    if (error.code === 'unavailable') {
+      showToast(error.message)
+      retryTimer = setTimeout(enter, ENTRY_RETRY_MS)
+      return
+    }
     target = ROOM_ROUTE.INVALID
   }
 
@@ -249,6 +258,7 @@ onMounted(() => {
   document.addEventListener('pointerdown', onFirstTouch)
 })
 onBeforeUnmount(() => {
+  clearTimeout(retryTimer)
   stopListening?.()
   document.removeEventListener('pointerdown', onFirstTouch)
 })

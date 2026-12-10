@@ -51,6 +51,7 @@ const MESSAGES = {
   email: 'Format email belum benar. Contoh: nama@students.uii.ac.id',
   password: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter.`,
   wrongCredential: 'Email atau kata sandi salah. Coba lagi.',
+  tooManyAttempts: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
   emailTaken: 'Email ini sudah terdaftar. Masuk saja, atau pakai email lain.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.',
 }
@@ -95,6 +96,8 @@ async function submit() {
       nextTick(() => emailField.value?.focus())
     } else if (error.code === ERROR_CODES.INVALID_CREDENTIAL) {
       formError.value = MESSAGES.wrongCredential
+    } else if (error.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
+      formError.value = MESSAGES.tooManyAttempts
     } else {
       formError.value = MESSAGES.network
     }

@@ -3,9 +3,12 @@
 -- kata_sandi di pengguna, kolom lobi di room, notes_peserta, kehadiran, dan sesi_mandiri_berjalan.
 -- Semua waktu disimpan dalam UTC dengan presisi milidetik, DATETIME(3).
 -- Impor lewat phpMyAdmin (tab Import) atau: mysql -u root -p < database/fokusbareng.sql
+-- Skema ini tidak menghapus apa pun: bila tabel sudah ada, impor berhenti dengan galat dan data aman.
+-- Untuk mengulang dari kosong, jalankan database/reset.sql dulu (menghapus semua data).
 
-DROP DATABASE IF EXISTS fokusbareng;
-CREATE DATABASE fokusbareng DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE IF NOT EXISTS fokusbareng DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- Di Docker database sudah dibuat oleh MYSQL_DATABASE dengan collation bawaan; samakan
+ALTER DATABASE fokusbareng CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE fokusbareng;
 
 CREATE TABLE tier (

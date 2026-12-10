@@ -66,6 +66,14 @@ try {
     harus_gagal('auth/not-signed-in', fn () => sebagai(null, 'buat_room'));
     sama(sebagai($A, 'nama_pengguna', ['p_uid' => $B]), 'Naufal'); ok('akun: validasi, sandi salah, wajib masuk');
 
+    // 5 kali salah, lalu sandi yang benar pun ditolak sampai jendela habis
+    for ($i = 0; $i < MASUK_MAKS_GAGAL; $i++) {
+        harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$C@uji.test", 'password' => 'salah']));
+    }
+    harus_gagal('auth/too-many-requests', fn () => aksi_masuk(['email' => "$C@uji.test", 'password' => 'rahasia']));
+    unlink(berkas_percobaan("$C@uji.test"));
+    harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$C@uji.test", 'password' => 'salah'])); ok('batas percobaan masuk');
+
     // ---------- Alur room ----------
     $id = sebagai($A, 'buat_room', ['p_durasi' => 25, 'p_mode' => 'normal']);
     cek(strlen($id) === 20);
@@ -148,6 +156,20 @@ try {
     sebagai($C, 'keluar_battle', ['p_id' => $awal]);
     sama([sebagai($A, 'poin_room', ['p_id' => $awal])['delta'], sebagai($C, 'poin_room', ['p_id' => $awal])['delta']], [0, 0]);
     ok('keluar sebelum Check-In pertama tidak berpoin');
+
+    // Battle ditinggal kedua pemain dan waktunya habis: riwayat_saya menilainya (seri, waktu habis)
+    $sebelum = count(sebagai($A, 'riwayat_saya'));
+    $tinggal = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
+    sebagai($C, 'buka_room', ['p_id' => $tinggal]);
+    sebagai($A, 'simpan_notes', ['p_id' => $tinggal, 'p_isi' => 'Traktir es teh.']);
+    sebagai($C, 'simpan_notes', ['p_id' => $tinggal, 'p_isi' => 'Bayar parkir.']);
+    sebagai($A, 'minta_mulai', ['p_id' => $tinggal]);
+    sebagai($A, 'konfirmasi_siap', ['p_id' => $tinggal]);
+    sebagai($C, 'konfirmasi_siap', ['p_id' => $tinggal]);
+    mundur('room', 'waktu_mulai', 20 * 60000, 'id_room = ?', [$tinggal]);
+    sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'berjalan');
+    sama(count(sebagai($A, 'riwayat_saya')), $sebelum + 1);
+    sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'selesai'); ok('battle ditinggal ditutup saat riwayat dibuka');
 
     $demo = sebagai($A, 'buat_room', ['p_mode' => 'demo']);
     $demoRoom = sebagai($A, 'ambil_room', ['p_id' => $demo]);

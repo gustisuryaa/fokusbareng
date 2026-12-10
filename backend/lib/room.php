@@ -266,7 +266,13 @@ function riwayat(string $saya): array
 
 function aksi_riwayat_saya(array $in): object
 {
-    return (object) riwayat(uid_wajib());
+    $saya = uid_wajib();
+    // Battle yang ditinggal kedua pemain tidak pernah dinilai karena tidak ada yang membuka room; nilai sekarang
+    $berjalan = q("SELECT r.id_room FROM room r JOIN peserta_room p ON p.id_room = r.id_room WHERE p.uid = ? AND r.status = 'berjalan'", [$saya])->fetchAll();
+    foreach ($berjalan as $b) {
+        selesaikan($b['id_room']);
+    }
+    return (object) riwayat($saya);
 }
 
 // Poin pemanggil untuk room ini (ditulis server saat hasil). Null untuk room demo.

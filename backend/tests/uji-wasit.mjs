@@ -1,5 +1,5 @@
 // Membandingkan keputusan wasit PHP (nilai_battle) dengan evaluateBattle di referee.js
-// pada kasus yang ditulis backend/tests/uji_api.php. Tidak ikut npm test.
+// pada kasus yang ditulis backend/tests/uji_api.php. Dijalankan juga oleh tests/phpApi.test.js bila PHP dan MySQL tersedia.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { evaluateBattle } from '../../src/domain/referee.js'
