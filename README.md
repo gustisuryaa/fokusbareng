@@ -74,6 +74,5 @@ npm test        # tes
 | Gusti Surya Aditama | Manajer Proyek, UI/UX, Front-End |
 | Naufal Allaam Najib | Back-End |
 | Dzaikra Naqa | Front-End, QA |
-| Dimas Rangga Diza | Anggota |
 
 Informatika, Fakultas Teknologi Industri, Universitas Islam Indonesia.
