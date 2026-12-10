@@ -22,13 +22,14 @@ Nama aksi dan parameternya sama dengan fungsi SQL versi Supabase (`docs/backend-
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time:** klien membaca ulang room setiap 1 detik (polling). Wasit tetap di server: setiap `ambil_room` menilai battle dan menulis hasil bila sudah bisa diputus.
 - **Keamanan:** klien tidak menulis tabel langsung. Semua query memakai prepared statement, setiap aksi berjalan dalam satu transaksi dan mengunci baris room (`FOR UPDATE`).
+- **Login:** 5 kali salah sandi per akun dalam 5 menit menghasilkan `429 auth/too-many-requests` (dicatat di berkas sementara container). Cookie session `Secure` bila diakses lewat HTTPS, dan API menolak permintaan yang bukan `Content-Type: application/json`.
 - **Jam:** semua waktu memakai jam server PHP (`waktu_server`), disimpan UTC di kolom `DATETIME(3)`.
 
 ## Menjalankan di MAMP
 
 1. Buka MAMP, **Start Servers**.
 2. Salin `backend/.env.example` menjadi `backend/.env`, lalu isi `DB_PASS` (MAMP: `root`).
-3. Buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Database `fokusbareng` dibuat ulang dari kosong.
+3. Buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Skema tidak menghapus data: bila tabel sudah ada, impor berhenti dengan galat. Untuk mengulang dari kosong, impor `database/reset.sql` dulu (menghapus semua data).
 4. Hubungkan folder `backend/` ke htdocs MAMP (sekali saja, Document Root tidak perlu diubah):
    `ln -s ~/Projects/fokusbareng-migrasi/backend /Applications/MAMP/htdocs/fokusbareng`
    Cek: `http://localhost/fokusbareng/api/index.php` harus membalas JSON `Gunakan metode POST`.
@@ -46,6 +47,8 @@ Bila database mati, API membalas `503` dengan kode `unavailable`, dan aplikasi m
 
 Tiga container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**. Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
 
+Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; setelah sandi diganti, jalankan `docker compose down -v` (menghapus data).
+
 ```bash
 docker compose up -d --build   # http://localhost:8080, phpMyAdmin http://localhost:8081
 docker compose stop db         # login, room, riwayat gagal (API 503)
@@ -53,14 +56,14 @@ docker compose stop web        # situs tidak bisa dibuka
 docker compose down -v         # hapus semua termasuk data (volume)
 ```
 
-Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose down -v` lalu `up` lagi.
+Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose down -v` lalu `up` lagi (menghapus data).
 
 ## Uji
 
 ```bash
 php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 17 uji, data uji dihapus lagi
 node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json # wasit PHP = referee.js
-npm test                                               # termasuk tests/phpRules.test.js
+npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan dua uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati
 ```
 
 Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 4 Des 2026 (PHP 8.3, MariaDB 10.11): 17 uji lolos, wasit sama di 2400 titik waktu.

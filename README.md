@@ -43,8 +43,8 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 Butuh Node.js 22.12 atau lebih baru.
 
 ```bash
-git clone https://github.com/gustisuryaa/FokusBareng-expo.git
-cd FokusBareng-expo
+git clone https://github.com/gustisuryaa/fokusbareng.git
+cd fokusbareng
 npm install
 cp .env.example .env
 npm run dev
@@ -56,7 +56,7 @@ Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 - `mock`: data tiruan di peramban, tanpa server.
 - `supabase`: versi lama, lihat `supabase/README.md`.
 
-Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`):
+Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 
 ```bash
 docker compose up -d --build

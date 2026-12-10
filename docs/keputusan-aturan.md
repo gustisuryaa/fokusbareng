@@ -1,6 +1,6 @@
 # Keputusan Aturan FokusBareng
 
-Versi 2.2, 23 November 2026. Menjawab pertanyaan hasil Tahap 0 pengembangan (lihat bagian 11).
+Versi 2.3, 10 Desember 2026. Menjawab pertanyaan hasil Tahap 0 pengembangan (lihat bagian 11). Sejak 4 Des 2026 back-end memakai PHP 8 + MySQL 8 (`backend/`); fungsi SQL Supabase tetap ada sebagai versi alternatif dengan nama aksi yang sama.
 
 Penanda: **[USULAN]** dipakai sekarang, tapi nilainya hanya disimpan di `src/config/gameRules.js` karena belum masuk Charter/WBS. **[TERBUKA]** belum diputuskan, jangan dikodekan sebagai final.
 
@@ -85,17 +85,17 @@ Lain-lain:
 - Menutup tab atau menekan back di Arena dihitung putus dan mengikuti toleransi 10 detik. Pasang konfirmasi `beforeunload`.
 - Room `berjalan` yang tidak pernah dibuka lagi oleh siapa pun dibiarkan, tanpa poin.
 
-## 5. Wasit di server (Supabase)
+## 5. Wasit di server (PHP)
 
-Sejak 29 Nov 2026 wasit berjalan di fungsi SQL (`supabase/migrations/`), bukan di Firebase Rules. Prinsip: **klien meminta wasit menilai, server yang memutuskan dan menulis hasil.**
+Sejak 4 Des 2026 wasit berjalan di PHP (`backend/lib/wasit.php`). Sebelumnya di fungsi SQL Supabase (29 Nov, `supabase/migrations/`) dan Firebase Rules. Prinsip: **klien meminta wasit menilai, server yang memutuskan dan menulis hasil.**
 
 - Jadwal Check-In dibuat server saat kedua pemain siap (`konfirmasi_siap`). Waktu mulai memakai jam server.
 - Jawaban Check-In dicatat dengan jam server (`jawab_check_in`). Jawaban di luar jendela 20 detik ditolak.
 - Kehadiran memakai detak tiap 2 detik (`detak_kehadiran`); detak yang lebih lama dari 6 detik berarti terputus. Page Visibility API dan Screen Wake Lock tetap dipakai di klien.
 - Setiap kali room dibaca (`ambil_room`, `buka_room`) atau diklaim (`klaim_hasil`), server menilai kondisi dan menulis hasil bila sudah ada keputusan. Hasil hanya ditulis sekali karena baris room dikunci.
-- Poin ditulis server bersama hasil (`privat.tulis_hasil`); klien hanya membacanya.
+- Poin ditulis server bersama hasil (`tulis_hasil`, di Supabase `privat.tulis_hasil`); klien hanya membacanya.
 - Notes lawan hanya terbaca bila hasil menyatakan lawan itu pemenang. Isinya disimpan di tabel `notes_peserta`, terpisah dari room.
-- Logika wasit yang sama ditulis sebagai fungsi murni di `src/domain/referee.js`, dipakai mock dan untuk tampilan klien. `supabase/tests/uji-wasit.mjs` memastikan keputusan SQL sama dengan `referee.js`.
+- Logika wasit yang sama ditulis sebagai fungsi murni di `src/domain/referee.js`, dipakai mock dan untuk tampilan klien. `backend/tests/uji-wasit.mjs` (PHP) dan `supabase/tests/uji-wasit.mjs` (SQL) memastikan keputusan server sama dengan `referee.js`.
 
 **Celah yang tidak bisa ditutup server (diputuskan: opsi A, Gusti 23 Nov; kabarkan ke Naufal):** jadwal Check-In terbaca klien sejak battle mulai (bisa dilihat lewat DevTools). `referee.js` membaca jadwal hanya lewat `getCheckInWindows()`, jadi pindah ke opsi B cukup mengganti fungsi itu.
 - **Opsi A:** terima sebagai batasan MVP. Klaimnya menjadi "mencegah curang kasual". *Rekomendasi untuk expo.*
@@ -106,7 +106,7 @@ Jadwal dibuat server, jadi jarak 4 sampai 8 menit antar Check-In tidak bisa diub
 
 ## 6. Skenario uji wasit
 
-Berlaku untuk `tests/referee.test.js` (fungsi murni) dan `supabase/tests/uji-wasit.mjs` (fungsi SQL di PostgreSQL lokal).
+Berlaku untuk `tests/referee.test.js` (fungsi murni), `backend/tests/uji-wasit.mjs` (PHP + MySQL), dan `supabase/tests/uji-wasit.mjs` (fungsi SQL di PostgreSQL lokal).
 
 1. Kedua pemain menjawab Check-In, battle berlanjut.
 2. Satu pemain tidak menjawab: pemain itu kalah.
@@ -159,7 +159,7 @@ Pengunjung expo tidak akan duduk 15 menit.
 | Batas respons | 20 detik | 20 detik |
 | Poin | +30 / +15 / +5 | tidak ada poin |
 
-Dipilih lewat `?mode=demo`. Berlaku di mock dan Supabase (diputuskan 25 Nov, disetujui Naufal): room demo menyimpan `mode = 'demo'`, dan server memakai batas terpisah (durasi 3 menit, Check-In pertama detik ke-30, jarak 40 sampai 60 detik) serta tidak memberi poin.
+Dipilih lewat `?mode=demo`. Berlaku di mock, PHP, dan Supabase (diputuskan 25 Nov, disetujui Naufal): room demo menyimpan `mode = 'demo'`, dan server memakai batas terpisah (durasi 3 menit, Check-In pertama detik ke-30, jarak 40 sampai 60 detik) serta tidak memberi poin.
 
 ## 9. Poin dan gelar [USULAN]
 
@@ -177,7 +177,7 @@ Akun baru: 0 poin, gelar Teralihkan.
 
 **Poin Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** 1 poin per 5 menit fokus, dibulatkan ke bawah (`SOLO_RULES.minutesPerPoint`), hanya bila Check-In aktif. Menit istirahat tidak dihitung. Sesi yang berhenti di tengah tetap dapat poin untuk menit yang sudah dijalani. Poin solo dijumlahkan dengan poin room ke satu tangga gelar. Tanpa batas poin harian dulu; tambahkan bila uji coba menunjukkan gelar naik terlalu cepat dari solo. Server menghitung poin dan menolak sesi lebih dari 100 menit fokus atau menit fokus yang melebihi waktu sejak sesi dimulai di server (lihat catatan 1 Des di bawah). Teks "Tidak ada poin dan gelar" di Figma M10/D07 masih perlu diganti; di `SoloView` sudah tidak ada.
 
-**Anti farming poin [USULAN] (diputuskan Gusti 1 Des 2026, opsi C).** Battle yang berakhir sebelum Check-In pertama dibuka tidak berpoin bagi kedua pemain, apa pun hasilnya. Selebihnya poin = poin penuh x menit berjalan / durasi, dibulatkan ke bawah (menit dibatasi sampai akhir timer). Contoh battle 25 menit, lawan keluar di menit 10: menang 12, kalah 2. Battle yang selesai penuh tetap +30/+15/+5. Dihitung server di `privat.tulis_hasil`, dicerminkan `calcBattlePoints` di `referee.js` untuk mock.
+**Anti farming poin [USULAN] (diputuskan Gusti 1 Des 2026, opsi C).** Battle yang berakhir sebelum Check-In pertama dibuka tidak berpoin bagi kedua pemain, apa pun hasilnya. Selebihnya poin = poin penuh x menit berjalan / durasi, dibulatkan ke bawah (menit dibatasi sampai akhir timer). Contoh battle 25 menit, lawan keluar di menit 10: menang 12, kalah 2. Battle yang selesai penuh tetap +30/+15/+5. Dihitung server di `tulis_hasil` (`backend/lib/wasit.php`; Supabase: `privat.tulis_hasil`), dicerminkan `calcBattlePoints` di `referee.js` untuk mock.
 
 **Waktu mulai sesi Belajar Mandiri dicatat server (1 Des 2026).** `mulai_sesi_mandiri` menyimpan waktu mulai, teknik, dan Check-In; `simpan_sesi_mandiri` hanya menerima id sesi, menit fokus, waktu selesai, dan alasan. Satu sesi berjalan per pengguna: memulai sesi baru membatalkan yang lama.
 
