@@ -1,7 +1,9 @@
 <script setup>
 import { defineAsyncComponent } from 'vue'
+import ConnectionGate from '@/components/layout/ConnectionGate.vue'
 import AppToast from '@/components/ui/AppToast.vue'
 import { DATA_SOURCE } from '@/services'
+import { authStore } from '@/stores/authStore'
 
 // Panel lawan tiruan hanya ada di `npm run dev` dengan data mock, tidak ikut ke build produksi
 const showDevPanel = import.meta.env.DEV && DATA_SOURCE === 'mock'
@@ -11,7 +13,8 @@ const DevOpponentPanel = showDevPanel
 </script>
 
 <template>
-  <RouterView v-slot="{ Component }">
+  <ConnectionGate v-if="!authStore.ready && authStore.offline" />
+  <RouterView v-else v-slot="{ Component }">
     <Transition name="page" mode="out-in">
       <component :is="Component" />
     </Transition>

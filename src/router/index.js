@@ -1,5 +1,6 @@
+import { watch } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
-import { isSignedIn, waitForAuth } from '@/stores/authStore'
+import { authStore, isSignedIn, waitForAuth } from '@/stores/authStore'
 
 const routes = [
   {
@@ -140,6 +141,17 @@ router.beforeEach(async (to) => {
 
   return true
 })
+
+// Sesi login habis saat halaman terbuka: kembali ke Masuk, lalu ke halaman ini lagi setelah login.
+// flush sync supaya keluar lewat tombol (yang lalu pindah ke Masuk sendiri) tetap menang.
+watch(
+  () => authStore.user,
+  (user) => {
+    const route = router.currentRoute.value
+    if (!user && route.meta.requiresAuth) router.replace({ name: 'login', query: { redirect: route.fullPath } })
+  },
+  { flush: 'sync' },
+)
 
 // Judul tab per halaman supaya riwayat peramban dan pembaca layar bisa membedakan halaman
 const TITLES = {

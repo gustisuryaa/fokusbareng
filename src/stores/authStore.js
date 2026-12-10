@@ -1,11 +1,13 @@
 import { reactive } from 'vue'
-import { onAuthChange } from '@/services'
+import { onAuthChange, onConnectionChange } from '@/services'
 
 // Pengguna yang sedang masuk: { uid, name } atau null.
 // ready = false sampai status auth pertama diketahui (sesi Supabase dimuat secara async).
 export const authStore = reactive({
   user: null,
   ready: false,
+  // true saat server tidak bisa dihubungi; layar galat hanya tampil selama ready masih false
+  offline: false,
 })
 
 export function isSignedIn() {
@@ -26,6 +28,9 @@ export function waitForAuth() {
 // Dipanggil sekali di main.js sebelum router dipasang
 export function initAuth() {
   if (unsubscribe) return
+  onConnectionChange((online) => {
+    authStore.offline = !online
+  })
   unsubscribe = onAuthChange((user) => {
     authStore.user = user
     authStore.ready = true

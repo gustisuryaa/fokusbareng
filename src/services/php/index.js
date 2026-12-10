@@ -5,7 +5,6 @@
 import { NORMAL_RULES } from '../../config/gameRules.js'
 import { summarizeHistory } from '../../domain/profile.js'
 import { ServiceError } from '../errors.js'
-import { showToast } from '../../composables/useToast.js'
 import { END_REASON_SQL, presenceKey, withEffectivePresence } from '../supabase/mapping.js'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/index.php'
@@ -32,7 +31,11 @@ async function rpc(aksi, params = {}) {
   }
   const body = await response.json().catch(() => null)
   if (!body) throw OFFLINE()
-  if (body.error) throw new ServiceError(body.error.code, body.error.message)
+  if (body.error) {
+    // Sesi login habis di server (cookie kedaluwarsa): kosongkan pengguna, router mengembalikan ke Masuk
+    if (body.error.code === 'auth/not-signed-in' && currentUser) setUser(null)
+    throw new ServiceError(body.error.code, body.error.message)
+  }
   return body.data
 }
 
@@ -70,12 +73,13 @@ export function onAuthChange(callback) {
     rpc('sesi')
       .then((user) => {
         currentUser = user ?? null
+        reportConnection(true)
         if (authListeners.has(callback)) callback(currentUser)
       })
       .catch((error) => {
         if (!authListeners.has(callback)) return
         if (error.code !== 'unavailable') return callback(currentUser)
-        showToast(error.message)
+        reportConnection(false)
         setTimeout(read, AUTH_RETRY_MS)
       })
   read()
