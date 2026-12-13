@@ -55,6 +55,23 @@ function mundur(string $tabel, string $kolom, int $ms, string $where, array $par
     q("UPDATE $tabel SET $kolom = $kolom - INTERVAL ? MICROSECOND WHERE $where", array_merge([$ms * 1000], $param));
 }
 
+// Battle 15 menit yang sudah berjalan sejak $mulai (ms). Satu Check-In di menit ke-4; $jawab = uid yang menjawabnya;
+// $detak = uid => waktu detak terakhir (ms). Ditulis langsung ke tabel, seperti kasus acak di bawah.
+function battle_tersusun(string $host, string $tamu, int $mulai, array $jawab, array $detak): string
+{
+    $id = sebagai($host, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
+    q('INSERT INTO peserta_room (id_room, uid, bergabung_pada) VALUES (?, ?, ?)', [$id, $tamu, ke_waktu($mulai)]);
+    q("UPDATE room SET status = 'berjalan', waktu_mulai = ? WHERE id_room = ?", [ke_waktu($mulai), $id]);
+    q('INSERT INTO check_in VALUES (?, 1, ?)', [$id, ke_waktu($mulai + 240000)]);
+    foreach ($jawab as $u) {
+        q('INSERT INTO respons_check_in VALUES (?, 1, ?, ?)', [$id, $u, ke_waktu($mulai + 245000)]);
+    }
+    foreach ($detak as $u => $waktu) {
+        q('INSERT INTO kehadiran VALUES (?, ?, 1, ?)', [$id, $u, ke_waktu($waktu)]);
+    }
+    return $id;
+}
+
 $A = pengguna('Gusti'); $B = pengguna('Naufal'); $C = pengguna('Naqa');
 try {
     // ---------- Akun ----------
@@ -170,6 +187,36 @@ try {
     sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'berjalan');
     sama(count(sebagai($A, 'riwayat_saya')), $sebelum + 1);
     sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'selesai'); ok('battle ditinggal ditutup saat riwayat dibuka');
+
+    // Waktu berakhir = saat hasil pasti, bukan saat dinilai (aturan anti farming 1 Des). Dinilai belasan menit setelahnya.
+    $toleransi = aturan('normal')['disconnectToleranceMs'];
+    $poinMenang = aturan('normal')['points']['win'];
+    $poinKalah = aturan('normal')['points']['lose'];
+    $selesaiPada = fn ($rid) => ke_ms(q('SELECT waktu_selesai FROM room WHERE id_room = ?', [$rid])->fetch()['waktu_selesai']);
+
+    // Kedua pemain pergi 20 detik setelah mulai, jauh sebelum Check-In pertama: seri, tanpa poin
+    $m1 = sekarang_ms() - 30 * 60000;
+    $kosong = battle_tersusun($A, $C, $m1, [], [$A => $m1 + 20000, $C => $m1 + 20000]);
+    sebagai($A, 'ambil_room', ['p_id' => $kosong]);
+    sama($selesaiPada($kosong), $m1 + 20000 + $toleransi, 'selesai saat putusnya pasti');
+    sama([sebagai($A, 'poin_room', ['p_id' => $kosong])['delta'], sebagai($C, 'poin_room', ['p_id' => $kosong])['delta']], [0, 0]);
+
+    // Lawan putus di menit ke-6 setelah Check-In pertama dijawab, dinilai di menit ke-14: poin untuk 6 menit
+    $m2 = sekarang_ms() - 14 * 60000;
+    $putus = battle_tersusun($A, $C, $m2, [$A, $C], [$A => sekarang_ms(), $C => $m2 + 6 * 60000]);
+    sebagai($A, 'ambil_room', ['p_id' => $putus]);
+    $menang = sebagai($A, 'poin_room', ['p_id' => $putus]);
+    sama([$menang['delta'], $menang['focusMin'], $menang['at']], [intdiv($poinMenang * 6, 15), 6, $m2 + 6 * 60000 + $toleransi]);
+    sama(sebagai($C, 'poin_room', ['p_id' => $putus])['delta'], intdiv($poinKalah * 6, 15));
+
+    // Detak lawan sudah mati sebelum battle mulai: waktu selesai tidak boleh lebih awal dari waktu mulai
+    $m3 = sekarang_ms() - 14 * 60000;
+    $mati = battle_tersusun($A, $C, $m3, [$A], [$A => sekarang_ms(), $C => $m3 - 120000]);
+    sebagai($A, 'ambil_room', ['p_id' => $mati]);
+    sama($selesaiPada($mati), $m3, 'waktu selesai dibatasi waktu mulai');
+    $akhir3 = sebagai($A, 'poin_room', ['p_id' => $mati]);
+    sama([$akhir3['delta'], $akhir3['focusMin']], [0, 0]);
+    ok('poin dihitung sampai hasil pasti, bukan sampai dinilai');
 
     $demo = sebagai($A, 'buat_room', ['p_mode' => 'demo']);
     $demoRoom = sebagai($A, 'ambil_room', ['p_id' => $demo]);

@@ -71,6 +71,7 @@ function kekalahan(string $id, string $uid, array $a, int $now): ?array
 }
 
 // Keputusan wasit pada $now. Null bila battle masih berjalan.
+// `at` = kapan hasil itu pasti (kalah, atau timer habis), bukan kapan dinilai. Dipakai untuk menghitung poin.
 function nilai_battle(string $id, int $now): ?array
 {
     $r = ambil_room_baris($id);
@@ -93,19 +94,21 @@ function nilai_battle(string $id, int $now): ?array
     $putus = array_values(array_filter([$kalahHost, $kalahTamu], fn ($x) => $x && $x['at'] <= $batas));
 
     if (count($putus) === 0) {
-        return $now >= $akhir ? ['outcome' => 'draw', 'reason' => 'timeup'] : null;
+        return $now >= $akhir ? ['outcome' => 'draw', 'reason' => 'timeup', 'at' => $akhir] : null;
     }
 
     if (count($putus) === 2) {
         [$x, $y] = $putus;
+        // Seri baru pasti setelah keduanya memenuhi syarat
+        $pasti = max($x['at'], $y['at']);
         if ($x['reason'] === 'disconnect' && $y['reason'] === 'disconnect') {
-            return ['outcome' => 'draw', 'reason' => 'disconnect'];
+            return ['outcome' => 'draw', 'reason' => 'disconnect', 'at' => $pasti];
         }
         if ($x['index'] !== null && $x['index'] === $y['index']) {
-            return ['outcome' => 'draw', 'reason' => 'missed_checkin', 'checkInIndex' => $x['index']];
+            return ['outcome' => 'draw', 'reason' => 'missed_checkin', 'checkInIndex' => $x['index'], 'at' => $pasti];
         }
         if ($x['at'] === $y['at']) {
-            $seri = ['outcome' => 'draw', 'reason' => $x['reason']];
+            $seri = ['outcome' => 'draw', 'reason' => $x['reason'], 'at' => $pasti];
             if ($x['reason'] === 'missed_checkin') {
                 $seri['checkInIndex'] = $x['index'];
             }
@@ -126,6 +129,7 @@ function nilai_battle(string $id, int $now): ?array
         'reason' => $kalah['reason'],
         'winnerUid' => $kalah['uid'] === $r['uid_pembuat'] ? $tamu : $r['uid_pembuat'],
         'loserUid' => $kalah['uid'],
+        'at' => $kalah['at'],
     ];
     if ($kalah['reason'] === 'missed_checkin') {
         $hasil['checkInIndex'] = $kalah['index'];
@@ -139,8 +143,10 @@ function tulis_hasil(string $id, array $hasil): void
 {
     $r = ambil_room_baris($id);
     $a = aturan_room($r);
-    $selesai = sekarang_ms();
     $mulai = ke_ms($r['waktu_mulai']);
+    // Battle berakhir saat hasilnya pasti (`at`), bukan saat ditulis: battle yang ditinggal lalu dinilai belakangan
+    // tidak menambah menit. Keluar sengaja tanpa `at` berakhir sekarang. Batas bawah = waktu mulai (CHECK chk_room_waktu).
+    $selesai = max($mulai, $hasil['at'] ?? sekarang_ms());
     $menit = intdiv(min($selesai, $mulai + $r['durasi_menit'] * 60000) - $mulai, 60000);
     $pertama = ke_ms(q('SELECT MIN(waktu_jadwal) AS w FROM check_in WHERE id_room = ?', [$id])->fetch()['w']);
     $berpoin = $a['awardsPoints'] && $pertama !== null && $selesai >= $pertama;
