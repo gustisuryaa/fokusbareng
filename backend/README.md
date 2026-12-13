@@ -45,25 +45,29 @@ Bila database mati, API membalas `503` dengan kode `unavailable`, dan aplikasi m
 
 ## Docker (draf, menunggu teknik dari dosen)
 
-Tiga container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**. Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
+Empat container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**, dan **tunnel** (Cloudflare Tunnel ke `https://fokusbareng.my.id`, hanya jalan dengan `--profile tunnel`, token di `.env`: `CLOUDFLARE_TUNNEL_TOKEN`). Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
+
+Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`), bukan di Wi-Fi. Pengunjung expo masuk lewat tunnel. Untuk uji dari ponsel lewat Wi-Fi, ubah `127.0.0.1:8080:80` menjadi `8080:80` di `docker-compose.yml` untuk sementara. Panduan hari H, cadangan data, dan rencana cadangan: `../docs/runbook-expo.md`.
 
 Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; setelah sandi diganti, jalankan `docker compose down -v` (menghapus data).
 
 ```bash
-docker compose up -d --build   # http://localhost:8080, phpMyAdmin http://localhost:8081
-docker compose stop db         # login, room, riwayat gagal (API 503)
-docker compose stop web        # situs tidak bisa dibuka
-docker compose down -v         # hapus semua termasuk data (volume)
+docker compose up -d --build                         # http://localhost:8080, phpMyAdmin http://localhost:8081
+docker compose --profile tunnel up -d web db tunnel  # web, db, dan tunnel ke internet (expo)
+docker compose stop db                               # login, room, riwayat gagal (API 503)
+docker compose stop web                              # situs tidak bisa dibuka
+docker compose --profile tunnel down                 # berhenti, data tetap ada
+docker compose --profile tunnel down -v              # hapus semua termasuk data (volume)
 ```
 
-Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose down -v` lalu `up` lagi (menghapus data).
+Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose --profile tunnel down -v` lalu `up` lagi (menghapus data).
 
 ## Uji
 
 ```bash
-php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 17 uji, data uji dihapus lagi
+php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 20 uji, data uji dihapus lagi
 node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json # wasit PHP = referee.js
 npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan dua uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati
 ```
 
-Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 4 Des 2026 (PHP 8.3, MariaDB 10.11): 17 uji lolos, wasit sama di 2400 titik waktu.
+Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 13 Des 2026 (PHP 8.3, MySQL 8.0): 20 uji lolos, wasit sama di 2400 titik waktu.

@@ -62,6 +62,8 @@ Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http:/
 docker compose up -d --build
 ```
 
+Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/runbook-expo.md`.
+
 ```bash
 npm run build   # build produksi
 npm test        # tes
