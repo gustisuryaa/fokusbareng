@@ -11,6 +11,9 @@ const API_URL = import.meta.env.VITE_API_URL || '/api/index.php'
 const { heartbeatMs, staleMs } = NORMAL_RULES.presence
 // Tanpa Realtime, room dibaca ulang berkala
 const POLL_MS = 1000
+// Panggilan yang tidak dijawab dalam batas ini dianggap gagal (unavailable). Tanpa batas, satu poll yang
+// menggantung menahan poll berikutnya dan Check-In tidak muncul di layar.
+const RPC_TIMEOUT_MS = 5000
 
 let offsetMs = 0
 const serverNow = () => Date.now() + offsetMs
@@ -18,18 +21,24 @@ const serverNow = () => Date.now() + offsetMs
 const OFFLINE = () => new ServiceError('unavailable', 'Koneksi bermasalah. Coba lagi.')
 
 async function rpc(aksi, params = {}) {
-  let response
+  // AbortController, bukan AbortSignal.timeout: yang kedua tidak ada di iOS Safari sebelum 16
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS)
+  let body
   try {
-    response = await fetch(`${API_URL}?aksi=${aksi}`, {
+    const response = await fetch(`${API_URL}?aksi=${aksi}`, {
       method: 'POST',
       credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params),
+      signal: controller.signal,
     })
+    body = await response.json()
   } catch {
     throw OFFLINE()
+  } finally {
+    clearTimeout(timer)
   }
-  const body = await response.json().catch(() => null)
   if (!body) throw OFFLINE()
   if (body.error) {
     // Sesi login habis di server (cookie kedaluwarsa): kosongkan pengguna, router mengembalikan ke Masuk
@@ -56,6 +65,11 @@ export async function signUp({ name, email, password }) {
 
 export async function signIn({ email, password }) {
   return setUser(await rpc('masuk', { email, password }))
+}
+
+// credential = ID token dari tombol Google; server memeriksa tanda tangannya
+export async function signInWithGoogle({ credential }) {
+  return setUser(await rpc('masuk_google', { credential }))
 }
 
 export async function signOut() {

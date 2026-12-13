@@ -7,15 +7,16 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | Berkas | Isi |
 |---|---|
 | `../database/fokusbareng.sql` | Skema MySQL 8 (10 tabel, trigger maks dua peserta, data tier) |
-| `config.php` | Membaca koneksi database dari `.env` (salinan `.env.example`); variabel lingkungan `DB_*` menimpanya |
+| `config.php` | Membaca koneksi database dan `GOOGLE_CLIENT_ID` dari `.env` (salinan `.env.example`); variabel lingkungan dengan nama sama menimpanya |
 | `.htaccess` | Menutup `.env`, `config.php`, `lib/`, dan `tests/` dari peramban; hanya `api/` yang terbuka |
 | `aturan.json` | Angka aturan main, salinan `src/config/gameRules.js` (dijaga `tests/phpRules.test.js`) |
 | `api/index.php` | Satu pintu API: `POST /api/index.php?aksi=<nama>` dengan body JSON |
-| `lib/auth.php` | Daftar, masuk, keluar (session PHP + `password_hash`) |
+| `lib/auth.php` | Daftar, masuk, masuk Google, keluar (session PHP + `password_hash`) |
+| `lib/google.php` | Memeriksa ID token Google: tanda tangan RS256 dengan kunci publik Google, `iss`, `aud`, `exp`, email terverifikasi |
 | `lib/wasit.php` | Wasit server: port `evaluateBattle` dari `src/domain/referee.js`, penulis hasil dan poin |
 | `lib/room.php` | Aksi Lobi, Arena, riwayat, poin |
 | `lib/solo.php` | Belajar Mandiri |
-| `tests/` | Uji alur API dan uji kesetaraan wasit PHP dengan `referee.js` |
+| `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
 Nama aksi dan parameternya sama dengan fungsi SQL versi Supabase (`docs/backend-supabase.md` bagian 5), jadi tabel di sana tetap berlaku. Bedanya:
 
@@ -45,25 +46,45 @@ Bila database mati, API membalas `503` dengan kode `unavailable`, dan aplikasi m
 
 ## Docker (draf, menunggu teknik dari dosen)
 
-Tiga container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**. Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
+Empat container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**, dan **tunnel** (Cloudflare Tunnel ke `https://fokusbareng.my.id`, hanya jalan dengan `--profile tunnel`, token di `.env`: `CLOUDFLARE_TUNNEL_TOKEN`). Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
+
+Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`), bukan di Wi-Fi. Pengunjung expo masuk lewat tunnel. Untuk uji dari ponsel lewat Wi-Fi, ubah `127.0.0.1:8080:80` menjadi `8080:80` di `docker-compose.yml` untuk sementara. Panduan hari H, cadangan data, dan rencana cadangan: `../docs/runbook-expo.md`.
 
 Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; setelah sandi diganti, jalankan `docker compose down -v` (menghapus data).
 
 ```bash
-docker compose up -d --build   # http://localhost:8080, phpMyAdmin http://localhost:8081
-docker compose stop db         # login, room, riwayat gagal (API 503)
-docker compose stop web        # situs tidak bisa dibuka
-docker compose down -v         # hapus semua termasuk data (volume)
+docker compose up -d --build                         # http://localhost:8080, phpMyAdmin http://localhost:8081
+docker compose --profile tunnel up -d web db tunnel  # web, db, dan tunnel ke internet (expo)
+docker compose stop db                               # login, room, riwayat gagal (API 503)
+docker compose stop web                              # situs tidak bisa dibuka
+docker compose --profile tunnel down                 # berhenti, data tetap ada
+docker compose --profile tunnel down -v              # hapus semua termasuk data (volume)
 ```
 
-Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose down -v` lalu `up` lagi (menghapus data).
+Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose --profile tunnel down -v` lalu `up` lagi (menghapus data).
+
+## Login Google (opsional, usulan 13 Des 2026)
+
+Tambahan di samping email dan kata sandi, bukan pengganti. Rencana, keputusan, dan daftar tugasnya ada di `../docs/rencana-google-login.md`. Mati selama `GOOGLE_CLIENT_ID` kosong: tombol tidak muncul dan aksi `masuk_google` membalas `503 auth/google-unavailable`.
+
+- **Nyalakan:** isi `GOOGLE_CLIENT_ID` (Client ID jenis Web application, bukan rahasia) di `.env` root untuk Docker, atau di `backend/.env` untuk MAMP. Front end membaca `VITE_GOOGLE_CLIENT_ID` (Docker mengisinya dari `GOOGLE_CLIENT_ID` saat build, jadi pakai `docker compose up -d --build`).
+- **Akun:** dikunci oleh `sub` dari Google, bukan email. Email yang sudah punya kata sandi tidak ditautkan ke Google (`400 auth/account-exists-with-different-credential`). Akun buatan Google tidak punya sandi (`kata_sandi` NULL); masuk atau daftar dengan sandi untuk email itu membalas `auth/use-google`.
+- **Kunci Google:** server mengambil sertifikat dari `https://www.googleapis.com/oauth2/v1/certs` dan menyimpannya satu jam di berkas sementara. Container web perlu akses internet keluar; bila Google tidak terjangkau dan cache kosong, balasannya `503 auth/google-unavailable`.
+- **Skema:** kolom `google_sub` dan `kata_sandi` boleh NULL. Volume baru sudah mendapatkannya dari `fokusbareng.sql`. Volume yang sudah berisi data dimigrasi sekali, **sebelum** image web yang baru dipasang (jalankan setelah cadangan, lihat `../docs/runbook-expo.md` bagian 5):
+
+```bash
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < database/migrasi-google-login.sql
+```
+
+Menjalankannya dua kali menghasilkan galat `Duplicate check constraint name` dan tidak mengubah data. Di MAMP, impor `database/migrasi-google-login.sql` lewat phpMyAdmin (tab **Import**) pada database `fokusbareng`.
 
 ## Uji
 
 ```bash
-php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 17 uji, data uji dihapus lagi
+php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 20 uji, data uji dihapus lagi
 node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json # wasit PHP = referee.js
-npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan dua uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati
+php backend/tests/uji_google.php                       # masuk Google, 10 uji tanpa internet (token ditandatangani kunci uji), perlu kolom google_sub
+npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan tiga uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati
 ```
 
-Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 4 Des 2026 (PHP 8.3, MariaDB 10.11): 17 uji lolos, wasit sama di 2400 titik waktu.
+Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 13 Des 2026 (PHP 8.3, MySQL 8.0): 20 uji lolos, wasit sama di 2400 titik waktu, 10 uji masuk Google lolos.

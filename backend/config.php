@@ -13,4 +13,6 @@ define('DB_PORT', $baca('DB_PORT', '3306'));
 define('DB_NAME', $baca('DB_NAME', 'fokusbareng'));
 define('DB_USER', $baca('DB_USER', 'root'));
 define('DB_PASS', $baca('DB_PASS'));
+// Client ID Google (publik, bukan rahasia). Kosong = login Google mati.
+define('GOOGLE_CLIENT_ID', trim($baca('GOOGLE_CLIENT_ID')));
 unset($berkasEnv, $env, $baca);

@@ -34,10 +34,11 @@ Otomatis: `npm test`, `node backend/tests/uji-wasit.mjs`, `php backend/tests/uji
 
 - [ ] Dua ponsel fisik: Android Chrome dan iPhone Safari
 - [ ] Desktop: Chrome, Firefox, Safari
-- [ ] Layar tetap menyala di Arena (Wake Lock butuh HTTPS; lewat `http://IP-laptop:8080` tidak aktif)
+- [ ] Layar tetap menyala di Arena (Wake Lock butuh HTTPS; uji lewat `https://fokusbareng.my.id`, bukan lewat IP laptop)
 - [ ] Putus sinyal: mode pesawat 8 detik (tidak kalah), 11 detik (kalah)
 - [ ] Buka tautan room saat Wi-Fi lambat: tampil memuat dan mencoba lagi, bukan "tidak berlaku"
 - [ ] Docker: `docker compose stop db` lalu `stop web`, nyalakan lagi, catat apa yang tampil
+- [ ] Lewat data seluler (bukan Wi-Fi laptop): buka `https://fokusbareng.my.id`, daftar, buat room, ajak lawan lewat tautan
 
 ## 4. UAT: minimal 10 mahasiswa aktif, minimal 80% kriteria lolos (WBS 4.2)
 

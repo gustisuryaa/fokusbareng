@@ -13,6 +13,7 @@ const services = await SOURCES[DATA_SOURCE]()
 export const {
   signUp,
   signIn,
+  signInWithGoogle,
   signOut,
   onAuthChange,
   getProfile,

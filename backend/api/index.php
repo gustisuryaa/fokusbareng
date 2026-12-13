@@ -15,13 +15,13 @@ header('X-Content-Type-Options: nosniff');
 
 // Nama aksi sama dengan nama fungsi SQL versi Supabase, supaya services di klien mudah dibandingkan
 const DAFTAR_AKSI = [
-    'daftar', 'masuk', 'keluar', 'sesi', 'nama_pengguna', 'waktu_server',
+    'daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'nama_pengguna', 'waktu_server',
     'buat_room', 'buka_room', 'ambil_room', 'atur_durasi', 'simpan_notes', 'minta_mulai', 'batal_mulai',
     'konfirmasi_siap', 'mulai_battle', 'detak_kehadiran', 'jawab_check_in', 'keluar_battle', 'klaim_hasil',
     'riwayat_saya', 'poin_room', 'mulai_sesi_mandiri', 'simpan_sesi_mandiri', 'daftar_sesi_mandiri',
 ];
 // Hanya aksi ini yang mengubah session login
-const AKSI_AKUN = ['daftar', 'masuk', 'keluar'];
+const AKSI_AKUN = ['daftar', 'masuk', 'masuk_google', 'keluar'];
 // Aksi tanpa tulis ke database: tetap menjawab saat database mati, supaya klien bisa membedakan
 // "belum masuk" dari "database tidak bisa dihubungi"
 const AKSI_TANPA_TRANSAKSI = ['sesi', 'waktu_server', 'keluar'];

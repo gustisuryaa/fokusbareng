@@ -6,15 +6,23 @@
 
 services:
   web:
-    build: .
+    build:
+      context: .
+      args:
+        # Client ID Google (publik) tertanam di hasil build: setelah mengubahnya jalankan up dengan --build
+        VITE_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    # Hanya dari laptop ini (127.0.0.1). Pengunjung masuk lewat tunnel, jadi lewat HTTPS dan aturan Cloudflare;
+    # port yang terbuka ke Wi-Fi expo melewati semuanya. Uji dari ponsel lewat LAN: ubah jadi "8080:80" sementara.
     ports:
-      - "8080:80"
+      - "127.0.0.1:8080:80"
     environment:
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: fokusbareng
       DB_USER: fokusbareng
       DB_PASS: ${DB_PASSWORD:?Isi DB_PASSWORD dan DB_ROOT_PASSWORD di .env (lihat .env.example)}
+      # Kosong = login Google mati: tombol tidak muncul dan aksi masuk_google menolak
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
     depends_on:
       db:
         condition: service_healthy
@@ -52,8 +60,9 @@ services:
 
   # Membuka web ke internet lewat Cloudflare Tunnel (domain publik, bukan localhost).
   # Hanya jalan dengan: docker compose --profile tunnel up -d   (token di .env: CLOUDFLARE_TUNNEL_TOKEN)
+  # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/runbook-expo.md).
   tunnel:
-    image: cloudflare/cloudflared:latest
+    image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}

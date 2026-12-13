@@ -18,10 +18,14 @@ function effective(room, now) {
   return { ...room, presence }
 }
 
+// `at` (kapan hasil pasti) hanya dihitung server untuk poin; referee.js tidak punya padanannya
+const tanpaAt = ({ at, ...sisa }) => sisa
+
 let decided = 0
 for (const { room, now, php } of cases) {
   const js = evaluateBattle(effective(room, now), now)
-  assert.deepEqual(php, js, `room ${JSON.stringify(room)} now ${now}`)
+  assert.deepEqual(php && tanpaAt(php), js, `room ${JSON.stringify(room)} now ${now}`)
+  if (php) assert.ok(Number.isInteger(php.at) && php.at <= now, `at ${php.at} harus bilangan bulat dan tidak melewati now ${now}`)
   if (js) decided++
 }
 console.log(`ok wasit PHP = referee.js pada ${cases.length} titik waktu (${decided} sudah ada hasil)`)

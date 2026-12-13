@@ -1,0 +1,101 @@
+<script setup>
+// Tombol "Masuk dengan Google" dengan pemisah "atau". Hilang seluruhnya bila Client ID kosong, sumber data
+// bukan PHP, atau skrip Google gagal dimuat, sehingga form email dan kata sandi tetap jalan.
+// [USULAN] Belum ada frame Figma. Isi tombol dibuat Google; yang bisa diatur hanya tema, bentuk, dan lebar.
+import { nextTick, onMounted, ref, watch } from 'vue'
+import { setupGoogleIdentity } from '@/lib/googleIdentity'
+import { DATA_SOURCE } from '@/services'
+
+const props = defineProps({
+  // signin_with di halaman Masuk, signup_with di halaman Daftar
+  text: { type: String, default: 'signin_with' },
+  busy: { type: Boolean, default: false },
+})
+const emit = defineEmits(['credential'])
+
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
+// Lebar terbesar yang diterima Google
+const MAX_WIDTH = 400
+
+const buttonHost = ref(null)
+const ready = ref(false)
+let gsi = null
+
+// shortcut: lebar dihitung sekali saat tombol digambar (dan saat pindah tab), tidak mengikuti ubah ukuran jendela; pakai ResizeObserver bila tombol salah ukuran saat ponsel diputar
+function renderButton() {
+  if (!gsi || !buttonHost.value) return
+  buttonHost.value.replaceChildren()
+  gsi.renderButton(buttonHost.value, {
+    type: 'standard',
+    theme: 'filled_black',
+    size: 'large',
+    shape: 'pill',
+    text: props.text,
+    width: String(Math.min(MAX_WIDTH, Math.round(buttonHost.value.getBoundingClientRect().width))),
+  })
+}
+
+onMounted(async () => {
+  if (!CLIENT_ID || DATA_SOURCE !== 'php') return
+  gsi = await setupGoogleIdentity(CLIENT_ID, (credential) => emit('credential', credential))
+  if (!gsi) return
+  ready.value = true
+  await nextTick()
+  renderButton()
+})
+watch(() => props.text, renderButton)
+</script>
+
+<template>
+  <div v-if="ready" class="google" :class="{ 'google--busy': busy }">
+    <p class="google__divider caption-13-regular">atau</p>
+    <div ref="buttonHost" class="google__button" />
+    <!-- [USULAN] Teks belum ada di Figma -->
+    <p v-if="text === 'signup_with'" class="google__note caption-13-regular">
+      Lewat Google, kami menyimpan nama, email, dan ID akun Google. Kata sandi Google-mu tidak sampai ke kami.
+    </p>
+  </div>
+</template>
+
+<style scoped>
+.google {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-top: var(--space-12);
+}
+
+/* Sama seperti tombol Masuk saat memuat */
+.google--busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.google__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.google__divider::before,
+.google__divider::after {
+  content: '';
+  flex: 1;
+  border-top: var(--line-width) solid var(--line-input);
+}
+
+.google__note {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* Tinggi tombol dibuat Google. color-scheme light (diwarisi iframe-nya) mencegah kotak putih di tema gelap. */
+.google__button {
+  display: flex;
+  justify-content: center;
+  min-height: var(--tap-min);
+  color-scheme: light;
+}
+</style>

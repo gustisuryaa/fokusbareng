@@ -31,7 +31,7 @@ export const NORMAL_RULES = Object.freeze({
   points: Object.freeze({ win: 30, draw: 15, lose: 5 }),
 })
 
-// Mode demo expo, dipilih lewat ?mode=demo. Saat ini hanya untuk sumber data mock.
+// Mode demo expo, dipilih lewat ?mode=demo. Berlaku di semua sumber data; server PHP memakai salinannya di backend/aturan.json.
 export const DEMO_RULES = Object.freeze({
   ...NORMAL_RULES,
   mode: MODES.DEMO,
