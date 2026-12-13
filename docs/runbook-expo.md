@@ -97,7 +97,7 @@ docker compose --profile tunnel up -d web db tunnel
 - [ ] Banyak ponsel sekaligus lewat satu IP (jumlahnya ditentukan kelompok)
 - [ ] Uji dosen: `docker compose stop db`, lalu `stop web`, nyalakan lagi, catat tampilannya (`docs/uji-alpha-uat.md` bagian 3)
 - [ ] Perintah reset sandi (bagian 8) lewat `docker compose exec`. Isi perintahnya (PHP dan SQL) sudah diuji di luar Docker dengan jalur berkas disesuaikan (13 Des 2026). Belum dijalankan di dalam container.
-- [ ] Login Google (bagian 9) di perangkat sungguhan: belum ada Client ID, jadi tombol dan pengambilan kunci Google belum pernah jalan di luar uji otomatis.
+- [ ] Login Google (bagian 9) di perangkat sungguhan: Client ID sudah dibuat dan dipasang (13 Des 2026). Tombol tampil di situs hidup dan pengambilan kunci Google dari container berhasil, tetapi login Google asli belum pernah diuji.
 - [ ] Seluruh bagian 6
 
 ## 8. Lupa sandi dan akun demo
@@ -136,7 +136,7 @@ Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, 
 
 **Menyalakan** (di rumah, jauh sebelum hari H):
 
-1. Buat Client ID jenis **Web application** di Google Cloud Console. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Ubah status aplikasi ke **In production** supaya semua pengguna bisa masuk, bukan hanya akun uji.
+1. Buat Client ID jenis **Web application** di Google Cloud Console. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Biarkan status **Testing** dulu. Dokumen Google menyebut aplikasi yang hanya meminta `openid`, `email`, dan `profile` boleh dipakai akun mana pun, tetapi teks di Console menulis hanya test user. Karena itu uji di langkah 6 dengan akun Google yang **bukan** pemilik project. Bila gagal, atau layar peringatannya mengganggu: isi URL homepage dan URL privacy policy di halaman Branding (tombol **Publish app** terkunci sebelum keduanya terisi), lalu tekan **Publish app**.
 2. Buat cadangan (bagian 5).
 3. Jalankan migrasi skema **sekali**, sebelum image baru dipasang. Menjalankannya dua kali menghasilkan galat dan tidak mengubah data:
 
@@ -145,8 +145,14 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbare
 ```
 
 4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel up -d --build web db tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
-5. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
-6. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
+5. Cek bahwa container web bisa mengambil kunci Google (butuh internet keluar dan sertifikat CA). Hasilnya harus `ok`:
+
+```bash
+docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("https://www.googleapis.com/oauth2/v1/certs")) > 1000 ? "ok\n" : "gagal\n";'
+```
+
+6. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google dengan akun yang bukan pemilik project, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
+7. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
 
 **Perlu diketahui:**
 
