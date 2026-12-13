@@ -7,9 +7,9 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 ## Status
 
 - Perbaikan audit 13 Des sudah di-commit (4 commit, terakhir `6b4e6af`). Pohon kerja bersih saat rencana ini ditulis, cabang `main`.
-- Dicek 13 Des 2026 (sore): 4 commit perbaikan audit ada di `fokusbareng/google-login` (sebagai induk commit Google) tetapi **belum** di `fokusbareng/main` (remote `main` masih `a60fb70`). Untuk menaruhnya di `main` tanpa Google: `git push fokusbareng main` (maju biasa, tanpa `--force`).
-- **Diperbarui 13 Des 2026 (sore):** tugas A1 sampai A3 dan B1 sampai B10 selesai dan lolos uji otomatis. **B11 (cek tampilan, tinggi tombol Google) belum.** Belum ada Client ID, jadi tombol Google belum pernah tampil.
-- Gusti sudah membuat cabang `google-login`, commit `992fb48`, dan push ke remote `fokusbareng` (13 Des 2026 sore). Perubahan sesudahnya (langkah cek kunci di runbook, catatan ini) belum di-commit.
+- Keputusan Gusti (13 Des 2026, 18.31 WIB): progres pengerjaan dijadikan ke `main` di GitHub supaya terlacak. PR #1 (`google-login` ke `main`) sudah digabung pukul 14.27 (`bf9d234`), jadi kode Google tetap di `main`. Progres berikutnya masuk ke `main`. Jangan memakai `git push --force` ke `main`: itu menghapus riwayat PR #1.
+- **Diperbarui 13 Des 2026 (sore):** tugas A1 sampai A3 dan B1 sampai B10 selesai dan lolos uji otomatis. **B11 selesai (13 Des 2026, sore):** tombol Google tampil di situs hidup di lebar 390 dan 1440, tidak meluap, tanpa kotak putih. Tinggi yang terlihat **40 px**, 4 px di bawah aturan 13 (butir 2 di "Keputusan yang menunggu Gusti"). Client ID sudah ada di image hasil build. Klik Google asli belum diuji.
+- Gusti sudah membuat cabang `google-login`, commit `992fb48`, dan push ke remote `fokusbareng` (13 Des 2026 sore). Dua perubahan doc sesudahnya (langkah cek kunci di runbook, catatan ini) juga sudah di-commit (pohon kerja bersih, 13 Des 2026 sore).
 
 ## Tujuan
 
@@ -39,7 +39,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 | Teks UI baru | [USULAN], satu objek pesan | Belum ada frame Figma. |
 | Cookie sesi lebih lama | Tidak dikerjakan | Perangkat bersama di stan tetap masuk untuk orang berikutnya. |
 | Daftar akun demo | Tanpa sandi di repo | Repo bisa dilihat orang lain. Sandi dicatat di kertas atau catatan pribadi. |
-| Cabang | `google-login`, dibuat Gusti sebelum commit pertama Google | Bila lewat tanggal batas (usulan 28 Des 2026), cabang tidak digabung ke `main`. |
+| Cabang | `google-login`, dibuat Gusti sebelum commit pertama Google. Digabung ke `main` lewat PR #1 (13 Des 2026, 14.27) | Gusti memutuskan progres dijadikan ke `main` (13 Des 2026, 18.31). Usulan tanggal batas 28 Des 2026 tidak berlaku lagi. Bila Google gagal diuji, matikan dengan mengosongkan `GOOGLE_CLIENT_ID`. |
 | Kunci publik Google | Sertifikat dari `https://www.googleapis.com/oauth2/v1/certs`, cache satu jam di berkas sementara. `kid` yang belum dikenal memicu ambil ulang, paling cepat tiap 60 detik. Google tidak terjangkau: cache lama dipakai. | Format sudah dicek (objek `kid` ke sertifikat PEM). Tanpa pustaka. |
 | Bahasa tombol | `hl=id` di URL skrip | Dokumen Google: bahasa diatur lewat `hl`. Dokumen yang sama bilang ukuran tombol bisa berbeda tiap bahasa. |
 | Penjaga skema | `CHECK chk_pengguna_masuk`: akun harus punya sandi atau `google_sub` | Mencegah baris tanpa cara masuk. |
@@ -48,12 +48,11 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 ## Keputusan yang menunggu Gusti
 
 1. **Teks UI Google.** Buat frame Figma, atau setujui teks [USULAN] di `AuthView.vue`.
-2. **Tinggi tombol Google.** Tombol resmi dirender Google dan tidak mengikuti token. Halaman referensi Google tidak menyebut tingginya dalam piksel, jadi harus diukur di peramban (jangan menganggap 40 px). Wadah tombol sudah `min-height: 44px`, tetapi area yang bisa diketuk tetap iframe Google. Bila di bawah 44 px, aturan 13 terlanggar: terima sebagai pengecualian, atau pakai tombol sendiri (butuh client secret dan alur kode, lebih besar).
+2. **Tinggi tombol Google.** Tombol resmi dirender Google dan tidak mengikuti token. Halaman referensi Google tidak menyebut tingginya dalam piksel. **Terukur 13 Des 2026 di situs hidup: tombol terlihat setinggi 40 px** (iframe 44 px dengan tepi kosong 2 px di atas dan bawah; lebar 350 px di layar 390, 400 px di layar 1440). Wadah tombol sudah `min-height: 44px`, tetapi area yang bisa diketuk tetap iframe Google. Jadi aturan 13 terlanggar sebesar 4 px: terima sebagai pengecualian, atau pakai tombol sendiri (butuh client secret dan alur kode, lebih besar).
 3. **Persetujuan Catatan Perubahan 9, dan satu beda dengan kode.** Teks butir 9 (bagian "Penautan akun") menulis bahwa akun sandi dengan email yang sama **ditautkan** ke Google (kebijakan A). Kode memakai kebijakan B: akun itu **ditolak** dan pemain masuk dengan sandinya. Satu saran perbaikan teks sudah diletakkan di Doc (kartu `sg_mos8b52vms`, belum diterima). Kelompok perlu tahu beda ini sebelum menyetujui. Teks "belum dikodekan" di Doc sengaja belum diubah (lihat bagian "Sinkron dokumen").
 4. **Baris 86 `docs/keputusan-aturan.md`.** Tertulis: room `berjalan` yang tidak pernah dibuka lagi dibiarkan tanpa poin. Kode (`aksi_riwayat_saya`) menyelesaikan room itu. Usulan: ubah dokumen mengikuti kode. Belum diubah.
-5. **Tanggal batas cabang.** Usulan 28 Des 2026.
-6. **Teks di halaman Landing bagian `#data`** (daftar data yang disimpan). Akun Google menyimpan juga ID akun Google. Teks itu dari Figma, jadi belum diubah. Halaman Daftar sudah punya catatan [USULAN] sendiri di bawah tombol Google.
-7. **Aturan 11 CLAUDE.md.** Catatan pengecualian sementara sudah ditambahkan di laptop ini. Setelah kelompok setuju, ubah aturannya dengan benar atau hapus catatannya.
+5. **Teks di halaman Landing bagian `#data`** (daftar data yang disimpan). Akun Google menyimpan juga ID akun Google. Teks itu dari Figma, jadi belum diubah. Halaman Daftar sudah punya catatan [USULAN] sendiri di bawah tombol Google.
+6. **Aturan 11 CLAUDE.md.** Catatan pengecualian sementara sudah ditambahkan di laptop ini. Setelah kelompok setuju, ubah aturannya dengan benar atau hapus catatannya.
 
 ## Daftar tugas
 
@@ -75,7 +74,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 - [x] B8. `tests/googleIdentity.test.js` (6 uji; 5 mutasi tertangkap). `npm test`: 109 lolos, 3 uji PHP dilewati di VM tanpa PHP (lolos di cloud). `npm run build` lolos tanpa dan dengan Client ID. Tanpa Client ID, kode Google tidak masuk ke bundel sama sekali.
 - [x] B9. `Dockerfile` (ARG `VITE_GOOGLE_CLIENT_ID`), `docker-compose.yml` (build arg dan `GOOGLE_CLIENT_ID` ke `web`; YAML dicek), `.env.example`, `backend/.env.example`.
 - [x] B10. `docs/runbook-expo.md` bagian 9, `backend/README.md` (bagian Login Google dan uji), catatan di CLAUDE.md (hanya lokal).
-- [ ] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Butuh Client ID asli: tombol dirender Google dari `accounts.google.com`, tidak bisa ditiru di cloud. Dicoba 13 Des 2026 tanpa Client ID asli: dengan ID palsu Google tidak menggambar tombol (iframe tetap 0x0), halaman konfigurator Google tidak membuka iframe-nya untuk diukur, dan dokumentasi Google tidak menyebut tinggi tombol dalam piksel. Jadi pengukuran butuh Client ID asli. Periksa juga: tidak ada kotak putih di sekitar tombol pada tema gelap (`color-scheme: light` dipasang di wadahnya, belum dilihat), tombol tidak meluap di 390 px, dan galat dari server tampil di `formError`.
+- [x] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Selesai 13 Des 2026 (sore) di situs hidup dengan Client ID asli, tema gelap, tanpa klik Google. Hasil: satu tombol, tinggi terlihat **40 px** (iframe 44 px), lebar 350 px di layar 390 dan 400 px di layar 1440, tanpa kotak putih, tidak meluap (lebar dokumen sama dengan lebar layar), konsol kosong. Fokus keyboard (diperiksa di layar 390, halaman Daftar): Tab dari kolom sandi sampai ke tombol Google dalam 3 langkah, dan cincin fokus biru terlihat. Teks tombol: "Login dengan Google" di tab Masuk, "Daftar dengan Google" di tab Daftar. Belum diperiksa: galat dari server di `formError` (butuh klik Google asli).
 
 ### C. Selesai
 
@@ -91,7 +90,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 ## Bagian Gusti (Claude tidak bisa mengerjakan)
 
 1. Sudah: cabang `google-login`, commit `992fb48`, push ke `fokusbareng` (13 Des 2026).
-2. Google Cloud (sekitar 15 menit): Google Auth Platform, isi Branding dan Audience (External), buat OAuth client tipe Web application. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Ubah Audience ke In production sebelum hari H.
+2. Google Cloud: **sudah** (13 Des 2026). Project `fokusbareng`, Branding (nama FokusBareng, domain `fokusbareng.my.id`), Audience External dengan status **Testing**, client Web application `FokusBareng Web`. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Sisa: tombol **Publish app** terkunci sampai URL homepage dan URL privacy policy diisi di Branding. Dokumen Google berbeda soal apakah Testing sudah cukup, jadi uji dulu dengan akun yang bukan pemilik project (runbook bagian 9). Publish hanya bila uji gagal atau peringatannya mengganggu. Google bisa butuh 5 menit sampai beberapa jam untuk menerima origin baru.
 3. Isi `.env` milikmu sendiri: `GOOGLE_CLIENT_ID=<Client ID>`. Client ID bukan rahasia. Tidak ada secret yang dipakai.
 4. Uji manual di 4 browser: Chrome desktop, Safari iPhone, Chrome Android, dan satu browser dalam aplikasi (misalnya dari WhatsApp atau Instagram).
 5. Tambah `aksi=masuk_google` ke aturan rate limit Cloudflare.
@@ -99,7 +98,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 
 ## Urutan deploy (setelah semua tugas B selesai)
 
-1. Commit di cabang `google-login`.
+1. Commit dan push ke `main` (keputusan 13 Des 2026: progres dijadikan ke `main`).
 2. Cadangkan database (runbook bagian 5).
 3. Jalankan `database/migrasi-google-login.sql` pada volume yang berjalan (perintahnya di `docs/runbook-expo.md` bagian 9). Cukup sekali. Menjalankannya dua kali menghasilkan galat "Duplicate check constraint name" dan tidak mengubah data. Selama `GOOGLE_CLIENT_ID` kosong, urutan migrasi dan image tidak penting: kode lama dan baru sama-sama jalan di skema lama maupun baru. Bila ID sudah diisi tetapi migrasi belum jalan, `masuk_google` membalas 503 `unavailable`.
 4. Isi `GOOGLE_CLIENT_ID` di `.env`.
@@ -110,7 +109,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 
 ## Sinkron dokumen setelah gabung ke `main`
 
-Teks "belum dikodekan" menjadi salah setelah cabang `google-login` digabung. Sebelum itu teks tersebut masih benar untuk repo resmi, jadi jangan diubah dulu. Ubah lewat saran di Doc Catatan Perubahan:
+Teks "belum dikodekan" sudah salah sejak cabang `google-login` digabung ke `main` (PR #1, 13 Des 2026, 14.27). Ubah lewat saran di Doc Catatan Perubahan:
 
 - Judul butir 9: "... belum dikodekan".
 - Paragraf Ringkasan: "Perubahan ke-9 ... belum dikodekan".
@@ -119,7 +118,7 @@ Teks "belum dikodekan" menjadi salah setelah cabang `google-login` digabung. Seb
 - Butir 9, "Syarat sebelum dikodekan": maksudnya sebelum dinyalakan. Migrasi skema dan OAuth client masih berlaku.
 - `CLAUDE.md` (lokal): ganti catatan pengecualian di aturan 11 dengan aturan yang benar, atau hapus catatannya.
 
-Bila cabang dibatalkan: tulis di butir 9 bahwa fitur ditunda, tolak saran `sg_mos8b52vms`, dan hapus catatan pengecualian di `CLAUDE.md`.
+Bila Google dibatalkan (kodenya sudah di `main`): tulis di butir 9 bahwa fitur ditunda, tolak saran `sg_mos8b52vms`, dan hapus catatan pengecualian di `CLAUDE.md`.
 
 ## Uji
 
@@ -135,13 +134,13 @@ Bila cabang dibatalkan: tulis di butir 9 bahwa fitur ditunda, tolak saran `sg_mo
 - Kebijakan B: akun sandi lama tidak pulih lewat Google. Hanya reset oleh pengelola.
 - Email di jalur sandi tidak diverifikasi. Orang yang mendaftar dengan email milik orang lain (belum terdaftar) membuat pemilik aslinya ditolak saat menekan Google (`account-exists-with-different-credential`). Itu gangguan, bukan pembajakan. Pengelola bisa mereset atau menghapus akunnya.
 - Plan C (Vercel + Supabase) tidak punya Google.
-- Tampilan tombol belum pernah dilihat (tidak ada Client ID). Yang belum terverifikasi: tinggi, lebar, bahasa (`hl=id`), dan kotak putih di tema gelap.
+- Tampilan tombol dilihat 13 Des 2026 di situs hidup (hasil di B11). Yang belum terverifikasi: klik Google asli (ada tidaknya layar peringatan Testing), waktu tombol muncul di jaringan biasa, peramban sungguhan (Safari iPhone, Chrome Android), dan bahasa tombol di peramban berbahasa Inggris. URL iframe tidak memuat `hl` atau `locale`, jadi bahasa mengikuti peramban pengunjung.
 - Lebar tombol dihitung sekali saat digambar (`shortcut:` di komponen). Memutar layar di ponsel tidak menggambar ulang.
 - Dua permintaan pertama yang bersamaan untuk akun Google baru yang sama bisa memicu galat unik sekali (400 `invalid-argument`). Pengguna menekan lagi. Ada `shortcut:` di `aksi_masuk_google`.
 - Bila Google tidak terjangkau dan ada token dengan `kid` asing berulang, tiap permintaan mencoba ambil ulang kunci (batas waktu 3 detik). Aturan rate limit Cloudflare menahan ini.
 - Skrip `accounts.google.com/gsi/client` dimuat di peramban hanya saat Client ID terisi. Itu dependensi runtime dari luar (bukan paket npm). CLAUDE.md meminta persetujuan untuk dependensi baru.
 - Uji PHP memakai `openssl_pkey_new`. Bila PHP bawaan MAMP gagal membuat kunci (tidak menemukan `openssl.cnf`), `uji_google.php` berhenti dengan pesan galat OpenSSL.
-- Resep reset sandi dan daftar akun demo (runbook bagian 7 dan 8) tidak bergantung pada Google, tetapi ikut berada di cabang `google-login`. Bila cabang dibatalkan: di `main` jalankan `git checkout google-login -- docs/runbook-expo.md`, lalu hapus bagian 9 dan semua sebutan Google di bagian lain (`grep -n -i google docs/runbook-expo.md`).
+- Resep reset sandi dan daftar akun demo (runbook bagian 7 dan 8) tidak bergantung pada Google, tetapi masuk ke `main` bersama kode Google (PR #1). Cara paling murah mematikan Google: kosongkan `GOOGLE_CLIENT_ID` dan build ulang. Tombol hilang, jalur sandi tetap jalan. Menghapus kodenya dari `main` perlu commit baru yang membuang kode Google, dan bagian 7 dan 8 runbook harus tetap ada.
 
 ## Cara melanjutkan
 
