@@ -7,9 +7,9 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 ## Status
 
 - Perbaikan audit 13 Des sudah di-commit (4 commit, terakhir `6b4e6af`). Pohon kerja bersih saat rencana ini ditulis, cabang `main`.
-- Belum dicek apakah commit itu sudah di-push.
+- Dicek 13 Des 2026 (sore): 4 commit perbaikan audit ada di `fokusbareng/google-login` (sebagai induk commit Google) tetapi **belum** di `fokusbareng/main` (remote `main` masih `a60fb70`). Untuk menaruhnya di `main` tanpa Google: `git push fokusbareng main` (maju biasa, tanpa `--force`).
 - **Diperbarui 13 Des 2026 (sore):** tugas A1 sampai A3 dan B1 sampai B10 selesai dan lolos uji otomatis. **B11 (cek tampilan, tinggi tombol Google) belum.** Belum ada Client ID, jadi tombol Google belum pernah tampil.
-- Semua perubahan masih **belum di-commit** di pohon kerja `main`. Gusti membuat cabang `google-login` lalu commit (lihat "Bagian Gusti").
+- Gusti sudah membuat cabang `google-login`, commit `992fb48`, dan push ke remote `fokusbareng` (13 Des 2026 sore). Perubahan sesudahnya (langkah cek kunci di runbook, catatan ini) belum di-commit.
 
 ## Tujuan
 
@@ -75,7 +75,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 - [x] B8. `tests/googleIdentity.test.js` (6 uji; 5 mutasi tertangkap). `npm test`: 109 lolos, 3 uji PHP dilewati di VM tanpa PHP (lolos di cloud). `npm run build` lolos tanpa dan dengan Client ID. Tanpa Client ID, kode Google tidak masuk ke bundel sama sekali.
 - [x] B9. `Dockerfile` (ARG `VITE_GOOGLE_CLIENT_ID`), `docker-compose.yml` (build arg dan `GOOGLE_CLIENT_ID` ke `web`; YAML dicek), `.env.example`, `backend/.env.example`.
 - [x] B10. `docs/runbook-expo.md` bagian 9, `backend/README.md` (bagian Login Google dan uji), catatan di CLAUDE.md (hanya lokal).
-- [ ] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Butuh Client ID asli: tombol dirender Google dari `accounts.google.com`, tidak bisa ditiru di cloud. Periksa juga: tidak ada kotak putih di sekitar tombol pada tema gelap (`color-scheme: light` dipasang di wadahnya, belum dilihat), tombol tidak meluap di 390 px, dan galat dari server tampil di `formError`.
+- [ ] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Butuh Client ID asli: tombol dirender Google dari `accounts.google.com`, tidak bisa ditiru di cloud. Dicoba 13 Des 2026 tanpa Client ID asli: dengan ID palsu Google tidak menggambar tombol (iframe tetap 0x0), halaman konfigurator Google tidak membuka iframe-nya untuk diukur, dan dokumentasi Google tidak menyebut tinggi tombol dalam piksel. Jadi pengukuran butuh Client ID asli. Periksa juga: tidak ada kotak putih di sekitar tombol pada tema gelap (`color-scheme: light` dipasang di wadahnya, belum dilihat), tombol tidak meluap di 390 px, dan galat dari server tampil di `formError`.
 
 ### C. Selesai
 
@@ -90,7 +90,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 
 ## Bagian Gusti (Claude tidak bisa mengerjakan)
 
-1. Buat cabang sebelum commit pertama Google: `git switch -c google-login`. Perubahan yang belum di-commit ikut terbawa.
+1. Sudah: cabang `google-login`, commit `992fb48`, push ke `fokusbareng` (13 Des 2026).
 2. Google Cloud (sekitar 15 menit): Google Auth Platform, isi Branding dan Audience (External), buat OAuth client tipe Web application. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Ubah Audience ke In production sebelum hari H.
 3. Isi `.env` milikmu sendiri: `GOOGLE_CLIENT_ID=<Client ID>`. Client ID bukan rahasia. Tidak ada secret yang dipakai.
 4. Uji manual di 4 browser: Chrome desktop, Safari iPhone, Chrome Android, dan satu browser dalam aplikasi (misalnya dari WhatsApp atau Instagram).

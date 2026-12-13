@@ -145,8 +145,14 @@ docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbare
 ```
 
 4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel up -d --build web db tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
-5. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
-6. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
+5. Cek bahwa container web bisa mengambil kunci Google (butuh internet keluar dan sertifikat CA). Hasilnya harus `ok`:
+
+```bash
+docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("https://www.googleapis.com/oauth2/v1/certs")) > 1000 ? "ok\n" : "gagal\n";'
+```
+
+6. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
+7. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
 
 **Perlu diketahui:**
 
