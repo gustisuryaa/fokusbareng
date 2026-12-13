@@ -18,4 +18,9 @@ export const ERROR_CODES = Object.freeze({
   PERMISSION_DENIED: 'permission-denied',
   ALREADY_EXISTS: 'already-exists',
   NOT_IMPLEMENTED: 'not-implemented',
+  // Masuk dengan Google, hanya back-end PHP
+  ACCOUNT_EXISTS_OTHER_CREDENTIAL: 'auth/account-exists-with-different-credential',
+  USE_GOOGLE: 'auth/use-google',
+  INVALID_GOOGLE_TOKEN: 'auth/invalid-google-token',
+  GOOGLE_UNAVAILABLE: 'auth/google-unavailable',
 })

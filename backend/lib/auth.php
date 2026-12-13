@@ -1,5 +1,6 @@
 <?php
-// Akun: daftar, masuk, keluar memakai session PHP dan password_hash.
+// Akun: daftar, masuk, keluar memakai session PHP dan password_hash. Masuk dengan Google ada di aksi_masuk_google.
+require_once __DIR__ . '/google.php';
 
 function uid_wajib(): string
 {
@@ -36,7 +37,12 @@ function aksi_daftar(array $in): array
     if (strlen($sandi) < 6) {
         gagal('invalid-argument', 'Kata sandi terlalu pendek.');
     }
-    if (q('SELECT 1 FROM pengguna WHERE email = ?', [$email])->fetch()) {
+    $ada = q('SELECT kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
+    if ($ada) {
+        // Akun buatan Google tidak punya sandi: arahkan ke tombol Google, bukan "masuk saja"
+        if ($ada['kata_sandi'] === null) {
+            gagal('auth/use-google', 'Email ini terdaftar lewat Google.');
+        }
         gagal('auth/email-already-in-use', 'Email ini sudah terdaftar.');
     }
 
@@ -85,6 +91,10 @@ function aksi_masuk(array $in): array
         gagal('auth/too-many-requests', 'Terlalu banyak percobaan masuk. Tunggu beberapa menit.', 429);
     }
     $baris = q('SELECT uid, kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
+    // Akun buatan Google tidak punya sandi
+    if ($baris && $baris['kata_sandi'] === null) {
+        gagal('auth/use-google', 'Akun ini masuk lewat Google.');
+    }
     if (!$baris || !password_verify($sandi, $baris['kata_sandi'])) {
         // Hanya akun yang ada yang dicatat, supaya email acak tidak memenuhi disk
         if ($baris) {
@@ -93,6 +103,28 @@ function aksi_masuk(array $in): array
         gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
     }
     @unlink(berkas_percobaan($email));
+    simpan_sesi_login($baris['uid']);
+    return data_akun($baris['uid']);
+}
+
+// Masuk dengan Google; akun dibuat otomatis di masuk pertama. Kunci akun adalah "sub", bukan email.
+// Email yang sudah punya sandi tidak ditautkan ke Google: email di jalur sandi tidak diverifikasi, jadi menautkannya membuka pembajakan akun.
+// shortcut: dua permintaan pertama yang bersamaan untuk sub yang sama memicu galat unik sekali (400) dan pengguna menekan lagi; tangkap galat itu dan ulangi SELECT bila sering terjadi.
+function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
+{
+    if (google_client_id() === '') {
+        gagal('auth/google-unavailable', 'Masuk dengan Google belum diaktifkan.', 503);
+    }
+    $klaim = verifikasi_token_google((string) param($in, 'credential', 'string'), google_client_id(), $ambilKunci);
+    $baris = q('SELECT uid FROM pengguna WHERE google_sub = ?', [$klaim['sub']])->fetch();
+    if (!$baris) {
+        if (q('SELECT 1 FROM pengguna WHERE email = ?', [$klaim['email']])->fetch()) {
+            gagal('auth/account-exists-with-different-credential', 'Email ini sudah terdaftar dengan cara masuk lain.');
+        }
+        $baris = ['uid' => id_acak(28)];
+        q('INSERT INTO pengguna (uid, nama, email, google_sub, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
+            [$baris['uid'], $klaim['name'], $klaim['email'], $klaim['sub'], ke_waktu(sekarang_ms())]);
+    }
     simpan_sesi_login($baris['uid']);
     return data_akun($baris['uid']);
 }

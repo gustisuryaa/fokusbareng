@@ -67,6 +67,11 @@ export async function signIn({ email, password }) {
   return setUser(await rpc('masuk', { email, password }))
 }
 
+// credential = ID token dari tombol Google; server memeriksa tanda tangannya
+export async function signInWithGoogle({ credential }) {
+  return setUser(await rpc('masuk_google', { credential }))
+}
+
 export async function signOut() {
   await rpc('keluar')
   setUser(null)

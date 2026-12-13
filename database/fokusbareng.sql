@@ -25,11 +25,14 @@ CREATE TABLE pengguna (
   uid         VARCHAR(28)  NOT NULL,
   nama        VARCHAR(60)  NOT NULL,
   email       VARCHAR(100) NOT NULL,
-  kata_sandi  VARCHAR(255) NOT NULL,  -- hasil password_hash(), bukan teks asli
+  kata_sandi  VARCHAR(255) NULL,      -- hasil password_hash(), bukan teks asli; NULL untuk akun yang hanya masuk lewat Google
+  google_sub  VARCHAR(255) NULL,      -- ID akun Google (klaim "sub" di token); NULL untuk akun sandi
   dibuat_pada DATETIME(3)  NOT NULL,
   PRIMARY KEY (uid),
   UNIQUE (email),
-  CONSTRAINT chk_pengguna_nama CHECK (CHAR_LENGTH(TRIM(nama)) BETWEEN 1 AND 60)
+  UNIQUE KEY uq_pengguna_google_sub (google_sub),
+  CONSTRAINT chk_pengguna_nama CHECK (CHAR_LENGTH(TRIM(nama)) BETWEEN 1 AND 60),
+  CONSTRAINT chk_pengguna_masuk CHECK (kata_sandi IS NOT NULL OR google_sub IS NOT NULL)
 ) ENGINE = InnoDB;
 
 CREATE TABLE room (

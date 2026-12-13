@@ -38,6 +38,7 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 | Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose ps`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
 | Satu pengunjung saja yang galat koneksi | Sinyal ponsel pengunjung | Minta muat ulang halaman. Aplikasi mencoba lagi sendiri. |
 | Pengguna mendapat 429 saat masuk | 5 kali salah sandi per akun dalam 5 menit | Tunggu 5 menit. Jangan membuat ulang container saat expo ramai: semua sesi login ikut hilang. |
+| Pengunjung lupa sandi | Aplikasi tidak punya fitur lupa sandi | Reset sandinya (bagian 8), atau minta daftar lagi dengan email lain. |
 | Halaman blokir sementara dari Cloudflare (10 detik) | Aturan rate limit mengenai IP bersama | Tunggu 10 detik. Bila sering, naikkan batasnya (bagian 6). |
 | Battle yang berjalan berhenti saat laptop tidur | Laptop masuk mode tidur | Bangunkan laptop. Pemain yang putus lebih dari 10 detik dinilai sesuai aturan putus. |
 
@@ -77,7 +78,7 @@ docker compose --profile tunnel up -d web db tunnel
 
 `down -v` menghapus volume `db-data` dan **semua data**. Skema `database/fokusbareng.sql` dimuat ulang otomatis saat volume baru dibuat. Container web ikut dibuat ulang, jadi semua sesi login hilang. Jangan pakai `-v` untuk berhenti biasa.
 
-**Skema berubah** saat sudah ada data: `fokusbareng.sql` hanya dimuat saat volume kosong. Ubah tabel yang ada dengan `ALTER TABLE` (phpMyAdmin di `http://localhost:8081`), lalu samakan `fokusbareng.sql` supaya volume baru sama dengan yang lama.
+**Skema berubah** saat sudah ada data: `fokusbareng.sql` hanya dimuat saat volume kosong. Ubah tabel yang ada dengan `ALTER TABLE` (phpMyAdmin di `http://localhost:8081`), lalu samakan `fokusbareng.sql` supaya volume baru sama dengan yang lama. Migrasi login Google sudah disiapkan sebagai berkas: `database/migrasi-google-login.sql` (bagian 9).
 
 ## 6. Daftar cek Cloudflare dan Hostinger (butuh login pemilik akun)
 
@@ -95,4 +96,63 @@ docker compose --profile tunnel up -d web db tunnel
 - [ ] Tunnel di Wi-Fi tempat expo
 - [ ] Banyak ponsel sekaligus lewat satu IP (jumlahnya ditentukan kelompok)
 - [ ] Uji dosen: `docker compose stop db`, lalu `stop web`, nyalakan lagi, catat tampilannya (`docs/uji-alpha-uat.md` bagian 3)
+- [ ] Perintah reset sandi (bagian 8) lewat `docker compose exec`. Isi perintahnya (PHP dan SQL) sudah diuji di luar Docker dengan jalur berkas disesuaikan (13 Des 2026). Belum dijalankan di dalam container.
+- [ ] Login Google (bagian 9) di perangkat sungguhan: belum ada Client ID, jadi tombol dan pengambilan kunci Google belum pernah jalan di luar uji otomatis.
 - [ ] Seluruh bagian 6
+
+## 8. Lupa sandi dan akun demo
+
+**Aplikasi tidak punya fitur lupa sandi.** Pengunjung yang lupa sandi tidak bisa masuk sendiri. Ada tiga cara, dari yang paling murah:
+
+1. Pengunjung daftar lagi dengan email lain. Di mode demo tidak ada poin, jadi tidak ada yang hilang.
+2. Kamu mereset sandinya dengan perintah di bawah.
+3. Hindari masalahnya dengan akun demo yang sudah disiapkan (lihat bawah).
+
+**Reset sandi satu akun.** Ganti `EMAIL` dan `SANDI_BARU` (minimal 6 karakter). Perintah ini membuat hash di dalam container, menyimpannya, dan menghapus pembatas "terlalu banyak percobaan" untuk akun itu. Pengguna bisa masuk saat itu juga. Hash tidak perlu disalin, jadi tanda `$` di dalamnya tidak bisa rusak oleh shell.
+
+```bash
+docker compose exec -T web php -r 'require "/var/www/backend/lib/db.php"; require "/var/www/backend/lib/auth.php"; $email = strtolower(trim($argv[1])); $sandi = $argv[2]; if (strlen($sandi) < 6) exit("Sandi minimal 6 karakter.\n"); $n = q("UPDATE pengguna SET kata_sandi = ? WHERE email = ?", [password_hash($sandi, PASSWORD_DEFAULT), $email])->rowCount(); @unlink(berkas_percobaan($email)); echo "$n akun diubah.\n";' -- 'EMAIL' 'SANDI_BARU'
+```
+
+- `1 akun diubah.` berarti berhasil. `0 akun diubah.` berarti emailnya tidak ada: cek ejaannya.
+- Sandi baru tampil di riwayat terminal. Itu aman untuk akun demo, tetapi jangan dipakai untuk akun asli.
+- Perintah ini tidak mengakhiri sesi login yang sudah ada di peramban lain.
+
+**Akun demo.** Buat beberapa akun lewat halaman Daftar sebelum hari H. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
+
+| Akun | Email | Dipakai di |
+|---|---|---|
+| Demo 1 | `demo1@fokusbareng.my.id` | Laptop, profil peramban 1 |
+| Demo 2 | `demo2@fokusbareng.my.id` | Laptop, profil peramban 2 (atau jendela private) |
+| Demo 3 | `demo3@fokusbareng.my.id` | Ponsel presenter |
+
+- Pakai dua profil peramban (atau satu jendela biasa dan satu private), masing-masing dengan akun berbeda. Presenter tidak perlu keluar lalu masuk lagi.
+- Alamat `@fokusbareng.my.id` hanya nama. Aplikasi tidak mengirim email dan tidak memeriksa kotak surat.
+- Sesudah expo, hapus semua akun uji dengan reset data (bagian 5).
+
+## 9. Login Google (opsional, belum aktif)
+
+Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, semuanya jalan seperti biasa dan tidak ada kode Google yang dimuat di peramban. Email dan kata sandi tetap ada. Rencana dan keputusan: `docs/rencana-google-login.md`.
+
+**Menyalakan** (di rumah, jauh sebelum hari H):
+
+1. Buat Client ID jenis **Web application** di Google Cloud Console. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Ubah status aplikasi ke **In production** supaya semua pengguna bisa masuk, bukan hanya akun uji.
+2. Buat cadangan (bagian 5).
+3. Jalankan migrasi skema **sekali**, sebelum image baru dipasang. Menjalankannya dua kali menghasilkan galat dan tidak mengubah data:
+
+```bash
+docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < database/migrasi-google-login.sql
+```
+
+4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel up -d --build web db tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
+5. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
+6. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
+
+**Perlu diketahui:**
+
+- Google memblokir login di peramban dalam aplikasi (Instagram, LINE, dan sejenisnya). Pengunjung yang membuka tautan dari sana bisa gagal. Minta mereka membuka tautan di Chrome atau Safari, atau pakai email dan sandi.
+- Container web butuh internet keluar ke `www.googleapis.com` untuk mengambil kunci Google (disimpan satu jam). Tanpa itu login Google gagal, login email dan sandi tidak terpengaruh.
+- Akun buatan Google tidak punya sandi, jadi tidak ada "lupa sandi" untuk akun itu: mereka masuk lewat Google lagi. Bila perlu, beri sandi dengan perintah di bagian 8.
+- Email yang sudah terdaftar dengan sandi **tidak** ditautkan ke Google. Pengguna itu tetap masuk dengan email dan sandi.
+- Bila nanti kamu memasang Content-Security-Policy: izinkan `https://accounts.google.com/gsi/` di `script-src`, `frame-src`, `connect-src`, dan `style-src`.
+- **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu `docker compose up -d --build`. Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi atau kamu memberinya sandi (bagian 8).

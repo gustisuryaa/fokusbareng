@@ -4,6 +4,7 @@ import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Masuk via undangan M08·D16. Satu view untuk Masuk dan Daftar, dipilih lewat prop mode.
 import { computed, nextTick, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import GoogleSignInButton from '@/components/auth/GoogleSignInButton.vue'
 import InviteBanner from '@/components/auth/InviteBanner.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -13,7 +14,7 @@ import { NORMAL_RULES } from '@/config/gameRules'
 import { roomIdFromPath } from '@/lib/roomLabel'
 import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, isEmailValid, isNameValid, isPasswordValid } from '@/lib/validation'
 import { safeRedirect } from '@/router'
-import { ERROR_CODES, signIn, signUp } from '@/services'
+import { ERROR_CODES, signIn, signInWithGoogle, signUp } from '@/services'
 
 const props = defineProps({
   mode: { type: String, required: true, validator: (value) => ['login', 'register'].includes(value) },
@@ -54,6 +55,16 @@ const MESSAGES = {
   tooManyAttempts: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
   emailTaken: 'Email ini sudah terdaftar. Masuk saja, atau pakai email lain.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.',
+  // [USULAN] Teks login Google, belum ada di Figma
+  emailHasPassword: 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi.',
+  useGoogle: 'Email ini terdaftar lewat Google. Masuk dengan tombol Google.',
+  googleFailed: 'Masuk dengan Google belum berhasil. Coba lagi, atau pakai email dan kata sandi.',
+  googleUnavailable: 'Masuk dengan Google sedang tidak bisa dipakai. Pakai email dan kata sandi.',
+}
+const GOOGLE_ERRORS = {
+  [ERROR_CODES.ACCOUNT_EXISTS_OTHER_CREDENTIAL]: MESSAGES.emailHasPassword,
+  [ERROR_CODES.GOOGLE_UNAVAILABLE]: MESSAGES.googleUnavailable,
+  unavailable: MESSAGES.network,
 }
 
 function validate() {
@@ -98,9 +109,26 @@ async function submit() {
       formError.value = MESSAGES.wrongCredential
     } else if (error.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
       formError.value = MESSAGES.tooManyAttempts
+    } else if (error.code === ERROR_CODES.USE_GOOGLE) {
+      formError.value = MESSAGES.useGoogle
     } else {
       formError.value = MESSAGES.network
     }
+  } finally {
+    submitting.value = false
+  }
+}
+
+// Token dari tombol Google; server membuat akun bila email belum terdaftar
+async function submitGoogle(credential) {
+  formError.value = ''
+  if (submitting.value) return
+  submitting.value = true
+  try {
+    await signInWithGoogle({ credential })
+    await router.replace(safeRedirect(route.query.redirect))
+  } catch (error) {
+    formError.value = GOOGLE_ERRORS[error.code] ?? MESSAGES.googleFailed
   } finally {
     submitting.value = false
   }
@@ -229,6 +257,7 @@ const submitLabel = computed(() => {
         <AppButton type="submit" block class="auth__submit" :class="{ 'auth__submit--busy': submitting }" :aria-busy="submitting">
           {{ submitLabel }}
         </AppButton>
+        <GoogleSignInButton :text="isRegister ? 'signup_with' : 'signin_with'" :busy="submitting" @credential="submitGoogle" />
         <p v-if="isRegister" class="auth__data caption-13-regular">
           Kami menyimpan nama tampilan, email, dan kata sandi dalam bentuk hash.
           <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Lihat data yang disimpan</RouterLink>
