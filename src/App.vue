@@ -14,9 +14,13 @@ const DevOpponentPanel = showDevPanel
 
 <template>
   <ConnectionGate v-if="!authStore.ready && authStore.offline" />
-  <RouterView v-else v-slot="{ Component }">
+  <RouterView v-else v-slot="{ Component, route }">
     <Transition name="page" mode="out-in">
-      <component :is="Component" />
+      <component
+        :is="Component"
+        v-if="!route.meta.requiresAuth || authStore.user"
+        :key="route.meta.requiresAuth ? [authStore.user?.uid, route.params.id].join(':') : undefined"
+      />
     </Transition>
   </RouterView>
   <AppToast />

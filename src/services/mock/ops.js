@@ -8,6 +8,7 @@ import {
   canRequestStart,
   canStartBattle,
   createForfeitResult,
+  evaluateBattleResult,
   generateCheckInSchedule,
   getOpponentUid,
   getRoomRules,
@@ -215,7 +216,12 @@ export function startBattle(uid, roomId) {
 export function setPresence(uid, roomId, online) {
   const room = getRoom(roomId)
   requirePlayer(room, uid)
-  room.presence = { ...room.presence, [uid]: { online, lastSeen: now() } }
+  if (room.result) return
+  const at = now()
+  const verdict = evaluateBattleResult(room, at)
+  if (verdict) return writeResult(roomId, room, verdict)
+  if (!online && room.battle && room.presence?.[uid]?.online === false) return
+  room.presence = { ...room.presence, [uid]: { online, lastSeen: at } }
   commit(roomId)
 }
 
@@ -230,15 +236,16 @@ export function answerCheckIn(uid, roomId, index) {
 
 function writeResult(roomId, room, result) {
   if (room.result) fail(ERROR_CODES.ALREADY_EXISTS, 'Hasil battle sudah tercatat.')
-  room.result = { ...result, at: now() }
+  room.result = result
   commit(roomId)
 }
 
 export function forfeit(uid, roomId) {
   const room = getRoom(roomId)
   requirePlayer(room, uid)
-  if (getRoomStatus(room, now()) !== ROOM_STATUS.RUNNING) fail(ERROR_CODES.PERMISSION_DENIED, 'Battle tidak sedang berjalan.')
-  writeResult(roomId, room, createForfeitResult(room, uid))
+  const at = now()
+  if (getRoomStatus(room, at) !== ROOM_STATUS.RUNNING) fail(ERROR_CODES.PERMISSION_DENIED, 'Battle tidak sedang berjalan.')
+  writeResult(roomId, room, evaluateBattleResult(room, at) ?? { ...createForfeitResult(room, uid), at })
 }
 
 export function claimResult(uid, roomId, claim) {
@@ -247,10 +254,11 @@ export function claimResult(uid, roomId, claim) {
   if (room.result) fail(ERROR_CODES.ALREADY_EXISTS, 'Hasil battle sudah tercatat.')
   // Keluar sengaja hanya boleh diklaim oleh pemain yang keluar
   const forfeitByOther = claim?.reason === 'forfeit' && claim.loserUid !== uid
-  if (forfeitByOther || !isClaimValid(room, claim, now())) {
+  const at = now()
+  if (forfeitByOther || !isClaimValid(room, claim, at)) {
     fail(ERROR_CODES.PERMISSION_DENIED, 'Hasil belum memenuhi syarat.')
   }
-  writeResult(roomId, room, claim)
+  writeResult(roomId, room, evaluateBattleResult(room, at) ?? { ...createForfeitResult(room, uid), at })
 }
 
 // Menulis users/{uid}/history/{roomId}. Mode demo tidak memberi poin.

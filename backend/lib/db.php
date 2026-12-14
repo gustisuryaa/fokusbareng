@@ -31,6 +31,16 @@ function db(): PDO
     return $pdo;
 }
 
+function mulai_transaksi(string $aksi): void
+{
+    // Riwayat membaca daftar sebelum mengunci tiap room. Baca jawaban terbaru setelah
+    // menunggu kunci, tanpa mengubah isolasi untuk transaksi lain.
+    if ($aksi === 'riwayat_saya') {
+        db()->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    }
+    db()->beginTransaction();
+}
+
 // Menjalankan query dengan prepared statement
 function q(string $sql, array $param = []): PDOStatement
 {

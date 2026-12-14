@@ -35,6 +35,7 @@ import { SOLO_RULES } from '@/config/gameRules'
 import { TAB_ID, setSoloResult, setSoloSession, soloStore } from '@/stores/soloStore'
 
 const router = useRouter()
+const owner = soloStore.owner
 const { now, read } = useServerClock()
 
 // Salinan lokal tetap ada setelah sesi berakhir, supaya dialog "Waktu habis" masih bisa tampil
@@ -44,6 +45,7 @@ const missedWindow = ref(null)
 const exitOpen = ref(false)
 // Sesi diambil alih atau diakhiri tab lain: halaman ini keluar tanpa mengakhiri sesi
 let handedOff = false
+const isActive = () => Boolean(session.value) && !ended.value && !handedOff && owner === soloStore.owner
 // Sesi dibuka lagi setelah tab ditutup atau dimuat ulang: aturan keluar tab berlaku walau tanpa Check-In
 let resuming = Boolean(session.value?.hiddenAt)
 
@@ -118,8 +120,9 @@ function handleAnswer() {
 }
 
 function update(next) {
+  if (!isActive()) return
   session.value = next
-  setSoloSession(next)
+  setSoloSession(next, owner)
 }
 
 function handleSkip() {
@@ -128,10 +131,10 @@ function handleSkip() {
 
 // Hasil dibawa ke Rangkuman, yang menyimpannya ke database. go = false saat dialog "Waktu habis" tampil dulu.
 function endSession(endedAt, endReason, { go = true, missed = null } = {}) {
-  if (ended.value) return
+  if (!isActive()) return
   ended.value = true
   const entry = buildSoloEntry(session.value, endedAt, endReason)
-  setSoloSession(null)
+  setSoloSession(null, owner)
   // Sesi di bawah satu menit tidak dicatat supaya riwayat tidak berisi sesi kosong
   if (entry.focusMin < 1) {
     showToast('Sesi di bawah 1 menit tidak dicatat.')
@@ -139,13 +142,13 @@ function endSession(endedAt, endReason, { go = true, missed = null } = {}) {
     return
   }
   const missedNumber = missed ? getCheckInWindows(session.value).findIndex((window) => window.key === missed.key) + 1 : null
-  setSoloResult({ summary: buildSoloSummary(session.value, entry, { missedNumber }), status: 'saving' })
+  setSoloResult({ summary: buildSoloSummary(session.value, entry, { missedNumber }), status: 'saving' }, owner)
   if (go) router.replace({ name: 'solo-summary' })
 }
 
 // Check-In terlewat (dialog "Waktu habis" dulu) atau keluar tab terlalu lama (langsung ke Rangkuman)
 function stopSession(stop) {
-  if (ended.value) return
+  if (!isActive()) return
   if (stop.reason === END_REASON.MISSED_CHECKIN) {
     missedWindow.value = stop.window
     endSession(stop.at, stop.reason, { go: false, missed: stop.window })
@@ -173,7 +176,7 @@ function confirmEnd() {
 }
 
 watch(now, (time) => {
-  if (!session.value || ended.value) return
+  if (!isActive()) return
   const stop = getStopPoint(session.value, time, { strict: resuming })
   if (stop) {
     stopSession(stop)
@@ -191,7 +194,7 @@ watch(now, (time) => {
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena
 onBeforeRouteLeave(() => {
-  if (ended.value || handedOff || !session.value) return true
+  if (!isActive()) return true
   exitOpen.value = true
   return false
 })
@@ -200,7 +203,7 @@ onBeforeRouteLeave(() => {
 watch(
   () => soloStore.session,
   (stored) => {
-    if (ended.value || handedOff || !session.value) return
+    if (!isActive()) return
     if (stored && stored.tabId === TAB_ID) return
     handedOff = true
     if (stored) {
@@ -216,12 +219,12 @@ watch(
 // Keluar tab dan layar tetap menyala
 
 function onHide() {
-  if (!session.value || ended.value || handedOff) return
+  if (!isActive()) return
   update(hideSession(session.value, read()))
 }
 
 function onReturn() {
-  if (!session.value?.hiddenAt || ended.value || handedOff) return
+  if (!isActive() || !session.value.hiddenAt) return
   const time = read()
   const stop = getStopPoint(session.value, time)
   if (stop) {
@@ -257,7 +260,7 @@ function onVisibility() {
 
 // Peramban hanya menampilkan peringatan bawaan; teks kustom diabaikan
 function onBeforeUnload(event) {
-  if (!session.value || ended.value || handedOff) return
+  if (!isActive()) return
   event.preventDefault()
   event.returnValue = ''
 }

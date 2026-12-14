@@ -12,9 +12,6 @@ export function usePresence() {
   }
   const onVisibility = () => write(document.visibilityState === 'visible')
   const onPageHide = () => write(false)
-  const onConnection = (online) => {
-    if (online) write(document.visibilityState === 'visible')
-  }
 
   function start(id) {
     if (roomId === id) return
@@ -23,7 +20,12 @@ export function usePresence() {
     write(document.visibilityState === 'visible')
     document.addEventListener('visibilitychange', onVisibility)
     window.addEventListener('pagehide', onPageHide)
-    stopConnection = onConnectionChange(onConnection)
+    // Status awal sudah dikirim. Tulis ulang hanya setelah tersambung kembali.
+    let wasOffline = false
+    stopConnection = onConnectionChange((online) => {
+      if (online && wasOffline) write(document.visibilityState === 'visible')
+      wasOffline = !online
+    })
   }
 
   function stop() {

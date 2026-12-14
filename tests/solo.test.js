@@ -220,21 +220,66 @@ describe('soloStore', () => {
       setItem: (key, value) => data.set(key, value),
       removeItem: (key) => data.delete(key),
     })
-    vi.stubGlobal('window', { addEventListener: () => {} })
-    return { data, store: await import('../src/stores/soloStore.js') }
+    let storage
+    vi.stubGlobal('window', { addEventListener: (type, handler) => { if (type === 'storage') storage = handler } })
+    const store = await import('../src/stores/soloStore.js')
+    store.selectSoloOwner('php', 'A')
+    return { data, store, storage }
   }
 
   it('simpan dan baca hiddenAt lewat localStorage', async () => {
     const { data, store } = await loadStore()
     const session = hideSession(createSession({ techniqueId: 'block', blockMin: 15, checkIn: true, now: START }), START + MIN)
-    store.setSoloSession(session)
+    store.setSoloSession(session, store.soloStore.owner)
     const [key] = data.keys()
 
     vi.resetModules()
     const reloaded = await loadStore(Object.fromEntries(data))
     expect(reloaded.store.soloStore.session.hiddenAt).toBe(START + MIN)
-    reloaded.store.setSoloSession(null)
+    reloaded.store.setSoloSession(null, reloaded.store.soloStore.owner)
     expect(reloaded.data.has(key)).toBe(false)
+  })
+
+  it('memisahkan sesi dan rangkuman saat keluar, berganti akun, lalu kembali', async () => {
+    const { store } = await loadStore({ 'fokusbareng:solo-session': '{"id":"lama"}', 'fokusbareng:solo-result': '{}' })
+    const { soloStore, selectSoloOwner, setSoloSession, setSoloResult } = store
+    const owner = soloStore.owner
+    expect([soloStore.session, soloStore.result]).toEqual([null, null])
+    setSoloSession({ id: 'a' }, owner)
+    setSoloResult({ status: 'failed' }, owner)
+    for (const [source, uid] of [['php', null], ['mock', 'A'], ['php', 'B']]) {
+      selectSoloOwner(source, uid)
+      setSoloSession({ id: 'terlambat' }, owner)
+      setSoloResult({ status: 'saved' }, owner)
+      expect([soloStore.session, soloStore.result]).toEqual([null, null])
+    }
+    setSoloSession({ id: 'b' }, soloStore.owner)
+    selectSoloOwner('php', 'A')
+    expect(soloStore.session.id).toBe('a')
+    expect(soloStore.result.status).toBe('failed')
+    selectSoloOwner('php', 'B')
+    expect(soloStore.session.id).toBe('b')
+  })
+
+  it('menerima perpindahan tab hanya untuk akun dan sumber data yang sama', async () => {
+    const { store, data, storage } = await loadStore()
+    const { soloStore, setSoloSession, setSoloResult } = store
+    setSoloSession({ tabId: store.TAB_ID }, soloStore.owner)
+    setSoloResult({ status: 'saving' }, soloStore.owner)
+    const [session, result] = data.keys()
+    data.set(session, '{"tabId":"lain"}')
+    data.set(result, '{"status":"saved"}')
+    storage({ key: session.replace(':A', ':B') })
+    storage({ key: result.replace('php', 'mock') })
+    expect(soloStore.session.tabId).toBe(store.TAB_ID)
+    expect(soloStore.result.status).toBe('saving')
+    storage({ key: session })
+    storage({ key: result })
+    expect(soloStore.session.tabId).toBe('lain')
+    expect(soloStore.result.status).toBe('saved')
+    data.clear()
+    storage({ key: null })
+    expect([soloStore.session, soloStore.result]).toEqual([null, null])
   })
 
   it('setiap tab punya penanda sendiri', async () => {

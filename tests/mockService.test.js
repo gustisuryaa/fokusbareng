@@ -50,6 +50,46 @@ beforeEach(() => {
 })
 
 describe('mock services', () => {
+  it.each([9_999, 10_000, 10_001, 11_000])('kembali setelah %i ms tidak menghapus putusan', (gap) => {
+    const id = startedRoom()
+    const room = state.db.rooms[id]
+    ops.setPresence(HOST, id, false)
+    time += 2_000
+    ops.setPresence(HOST, id, false)
+    time += gap - 2_000
+    ops.setPresence(HOST, id, true)
+    if (gap <= NORMAL_RULES.disconnectToleranceMs) {
+      expect(room.result).toBeUndefined()
+      expect(room.presence[HOST].online).toBe(true)
+    } else {
+      expect(room.result).toMatchObject({ reason: 'disconnect', loserUid: HOST })
+      expect(room.presence[HOST].online).toBe(false)
+    }
+  })
+
+  it('saat keduanya putus, pemain pertama yang kembali juga mendapat hasil seri', () => {
+    const id = startedRoom()
+    ops.setPresence(HOST, id, false)
+    ops.setPresence(GUEST, id, false)
+    time += NORMAL_RULES.disconnectToleranceMs + 1
+    ops.setPresence(GUEST, id, true)
+    ops.setPresence(HOST, id, true)
+    expect(state.db.rooms[id].result).toMatchObject({ outcome: 'draw', reason: 'disconnect' })
+  })
+
+  it('keluar setelah lawan melewatkan Check-In memakai waktu batas untuk poin', () => {
+    const id = startedRoom()
+    const room = state.db.rooms[id]
+    const [first] = getCheckInWindows(room)
+    time = first.deadline
+    ops.answerCheckIn(HOST, id, first.index)
+    time += 120_000
+    ops.forfeit(HOST, id)
+    expect(room.result).toMatchObject({ reason: 'missed_checkin', winnerUid: HOST, at: first.deadline })
+    const minutes = Math.floor((first.deadline - room.battle.startedAt) / 60_000)
+    expect(ops.applyPoints(HOST, id).focusMin).toBe(minutes)
+  })
+
   it('daftar, masuk, keluar', async () => {
     const user = await mock.signUp({ name: 'Gusti', email: 'Gusti@students.uii.ac.id', password: 'rahasia1' })
     expect(user.name).toBe('Gusti')
@@ -149,7 +189,7 @@ describe('mock services', () => {
     expect(code(() => ops.answerCheckIn(HOST, roomId, first.index))).toBe('permission-denied')
     ops.claimResult(GUEST, roomId, claim)
     expect(code(() => ops.claimResult(HOST, roomId, claim))).toBe('already-exists')
-    expect(state.db.rooms[roomId].result).toMatchObject({ ...claim, at: time })
+    expect(state.db.rooms[roomId].result).toMatchObject({ ...claim, at: first.deadline })
   })
 
   it('12. keluar sengaja tidak bisa diklaim atas nama lawan', () => {

@@ -135,6 +135,10 @@ function viewRoom(roomId) {
   return mergeReadableNotes(clone(state.db.rooms[roomId] ?? null), state.db.roomNotes?.[roomId], state.sessionUid)
 }
 
+export async function readRoom(roomId) {
+  return viewRoom(roomId)
+}
+
 export function listenRoom(roomId, callback) {
   const send = () => callback(viewRoom(roomId))
   send()

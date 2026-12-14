@@ -19,6 +19,7 @@ export const {
   getProfile,
   createRoom,
   openRoom,
+  readRoom,
   setDuration,
   setNotes,
   requestStart,

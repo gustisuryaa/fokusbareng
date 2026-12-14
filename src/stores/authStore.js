@@ -1,5 +1,6 @@
 import { reactive } from 'vue'
-import { onAuthChange, onConnectionChange } from '@/services'
+import { selectSoloOwner } from './soloStore'
+import { DATA_SOURCE, onAuthChange, onConnectionChange } from '@/services'
 
 // Pengguna yang sedang masuk: { uid, name } atau null.
 // ready = false sampai status auth pertama diketahui (sesi Supabase dimuat secara async).
@@ -32,6 +33,7 @@ export function initAuth() {
     authStore.offline = !online
   })
   unsubscribe = onAuthChange((user) => {
+    selectSoloOwner(DATA_SOURCE, user?.uid)
     authStore.user = user
     authStore.ready = true
     resolveReady()

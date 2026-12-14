@@ -64,11 +64,13 @@ function aksi_buka_room(array $in): string
 {
     $saya = uid_wajib();
     $id = id_room($in);
-    if (!ambil_room_baris($id, true)) {
+    $r = ambil_room_baris($id, true);
+    if (!$r) {
         return 'invalid';
     }
-    selesaikan($id);
-    $r = ambil_room_baris($id);
+    if (selesaikan($r, sekarang_ms())) {
+        $r = ambil_room_baris($id);
+    }
     if ($r['status'] === 'menunggu' && sekarang_ms() > ke_ms($r['kedaluwarsa_pada'])) {
         return 'invalid';
     }
@@ -89,8 +91,11 @@ function aksi_ambil_room(array $in): ?array
 {
     $saya = uid_wajib();
     $id = id_room($in);
-    if (adalah_peserta($id, $saya)) {
-        selesaikan($id);
+    // Kunci sebelum SELECT biasa agar jawaban yang baru selesai ditulis ikut terbaca.
+    $r = ambil_room_baris($id, true);
+    if (!$r) return null;
+    if ($r['status'] === 'berjalan' && adalah_peserta($id, $saya)) {
+        selesaikan($r, sekarang_ms());
     }
     return bentuk_room($id, $saya);
 }
@@ -160,6 +165,10 @@ function mulai_jika_siap(string $id): void
         return;
     }
     q("UPDATE room SET status = 'berjalan', waktu_mulai = ? WHERE id_room = ?", [ke_waktu($now), $id]);
+    // Toleransi dimulai di Arena, termasuk untuk pemain yang belum pernah mengirim detak.
+    q('INSERT INTO kehadiran (id_room, uid, online, terakhir)
+       SELECT id_room, uid, TRUE, ? FROM peserta_room WHERE id_room = ?
+       ON DUPLICATE KEY UPDATE terakhir = ?', [ke_waktu($now), $id, ke_waktu($now)]);
     foreach (jadwal_check_in($r['durasi_menit'], aturan_room($r)) as $i => $offset) {
         q('INSERT INTO check_in (id_room, urutan, waktu_jadwal) VALUES (?, ?, ?)', [$id, $i + 1, ke_waktu($now + $offset)]);
     }
@@ -190,9 +199,20 @@ function aksi_detak_kehadiran(array $in): void
     $saya = uid_wajib();
     $r = room_peserta(id_room($in), $saya);
     $online = param($in, 'p_online', 'bool') ?? false;
+    $now = sekarang_ms();
+    if ($r['status'] === 'selesai' || selesaikan($r, $now)) {
+        return;
+    }
+    // visibilitychange dan pagehide bisa sama-sama mengirim offline untuk satu kali putus.
+    if (!$online && $r['status'] === 'berjalan') {
+        $lama = q('SELECT online, terakhir FROM kehadiran WHERE id_room = ? AND uid = ?', [$r['id_room'], $saya])->fetch();
+        if ($lama && (!$lama['online'] || $now - ke_ms($lama['terakhir']) > aturan_room($r)['staleMs'])) {
+            return;
+        }
+    }
     q('INSERT INTO kehadiran (id_room, uid, online, terakhir) VALUES (?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE online = VALUES(online), terakhir = VALUES(terakhir)',
-        [$r['id_room'], $saya, $online ? 1 : 0, ke_waktu(sekarang_ms())]);
+        [$r['id_room'], $saya, $online ? 1 : 0, ke_waktu($now)]);
 }
 
 function aksi_jawab_check_in(array $in): void
@@ -217,13 +237,18 @@ function aksi_keluar_battle(array $in): void
 {
     $saya = uid_wajib();
     $r = room_peserta(id_room($in), $saya);
-    if ($r['status'] === 'selesai' || selesaikan($r['id_room'])) {
+    if ($r['status'] === 'selesai') {
         gagal('already-exists', 'Hasil battle sudah tercatat.');
     }
     if ($r['status'] !== 'berjalan') {
         gagal('permission-denied', 'Battle tidak sedang berjalan.');
     }
+    $now = sekarang_ms();
+    if (selesaikan($r, $now)) {
+        return; // Hasil baru harus ikut commit.
+    }
     tulis_hasil($r['id_room'], [
+        'at' => $now,
         'outcome' => 'win', 'reason' => 'forfeit', 'winnerUid' => lawan($r['id_room'], $saya), 'loserUid' => $saya,
     ]);
 }
@@ -235,7 +260,7 @@ function aksi_klaim_hasil(array $in): void
     if ($r['status'] === 'selesai') {
         gagal('already-exists', 'Hasil battle sudah tercatat.');
     }
-    if (!selesaikan($r['id_room'])) {
+    if (!selesaikan($r, sekarang_ms())) {
         gagal('permission-denied', 'Hasil belum memenuhi syarat.');
     }
 }
@@ -268,9 +293,11 @@ function aksi_riwayat_saya(array $in): object
 {
     $saya = uid_wajib();
     // Battle yang ditinggal kedua pemain tidak pernah dinilai karena tidak ada yang membuka room; nilai sekarang
-    $berjalan = q("SELECT r.id_room FROM room r JOIN peserta_room p ON p.id_room = r.id_room WHERE p.uid = ? AND r.status = 'berjalan'", [$saya])->fetchAll();
+    $berjalan = q("SELECT r.id_room FROM room r JOIN peserta_room p ON p.id_room = r.id_room
+        WHERE p.uid = ? AND r.status = 'berjalan' ORDER BY r.id_room", [$saya])->fetchAll();
     foreach ($berjalan as $b) {
-        selesaikan($b['id_room']);
+        $r = ambil_room_baris($b['id_room'], true);
+        if ($r) selesaikan($r, sekarang_ms());
     }
     return (object) riwayat($saya);
 }

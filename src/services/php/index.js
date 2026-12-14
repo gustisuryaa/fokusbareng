@@ -20,10 +20,14 @@ const serverNow = () => Date.now() + offsetMs
 
 const OFFLINE = () => new ServiceError('unavailable', 'Koneksi bermasalah. Coba lagi.')
 
-async function rpc(aksi, params = {}) {
+async function rpc(aksi, params = {}, signal) {
+  const userAtStart = currentUser
   // AbortController, bukan AbortSignal.timeout: yang kedua tidak ada di iOS Safari sebelum 16
   const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), RPC_TIMEOUT_MS)
+  const abort = () => controller.abort()
+  if (signal?.aborted) abort()
+  signal?.addEventListener('abort', abort)
+  const timer = setTimeout(abort, RPC_TIMEOUT_MS)
   let body
   try {
     const response = await fetch(`${API_URL}?aksi=${aksi}`, {
@@ -38,11 +42,12 @@ async function rpc(aksi, params = {}) {
     throw OFFLINE()
   } finally {
     clearTimeout(timer)
+    signal?.removeEventListener('abort', abort)
   }
-  if (!body) throw OFFLINE()
+  if (signal?.aborted || !body) throw OFFLINE()
   if (body.error) {
     // Sesi login habis di server (cookie kedaluwarsa): kosongkan pengguna, router mengembalikan ke Masuk
-    if (body.error.code === 'auth/not-signed-in' && currentUser) setUser(null)
+    if (body.error.code === 'auth/not-signed-in' && currentUser && currentUser === userAtStart) setUser(null)
     throw new ServiceError(body.error.code, body.error.message)
   }
   return body.data
@@ -53,7 +58,21 @@ async function rpc(aksi, params = {}) {
 let currentUser = null
 const authListeners = new Set()
 
-function setUser(user) {
+// Cookie PHP dibagi antar tab. Hentikan sesi lama bila tab lain keluar atau berganti akun.
+const AUTH_KEY = 'fokusbareng:php:account'
+
+function setUser(user, broadcast = true) {
+  if (currentUser?.uid !== user?.uid) {
+    heartbeats.forEach((timer) => clearInterval(timer))
+    heartbeats.clear()
+    if (broadcast) {
+      try {
+        localStorage.setItem(AUTH_KEY, user?.uid ?? '')
+      } catch {
+        // Jika storage diblokir, status sesi tetap diperiksa server pada setiap aksi.
+      }
+    }
+  }
   currentUser = user ?? null
   authListeners.forEach((listener) => listener(currentUser))
   return currentUser
@@ -83,6 +102,10 @@ const AUTH_RETRY_MS = 3000
 // tidak bisa dihubungi, status login belum diketahui: coba lagi, jangan dianggap keluar.
 export function onAuthChange(callback) {
   authListeners.add(callback)
+  const onStorage = (event) => {
+    if (event.key === AUTH_KEY && currentUser && event.newValue !== currentUser.uid) setUser(null, false)
+  }
+  if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
   const read = () =>
     rpc('sesi')
       .then((user) => {
@@ -97,7 +120,10 @@ export function onAuthChange(callback) {
         setTimeout(read, AUTH_RETRY_MS)
       })
   read()
-  return () => authListeners.delete(callback)
+  return () => {
+    authListeners.delete(callback)
+    if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
+  }
 }
 
 // Profil
@@ -116,7 +142,8 @@ export async function createRoom({ durationMin, mode } = {}) {
   return rpc('buat_room', { p_durasi: durationMin ?? null, p_mode: mode === 'demo' ? 'demo' : 'normal' })
 }
 
-export const openRoom = (roomId) => rpc('buka_room', { p_id: roomId })
+export const openRoom = (roomId, signal) => rpc('buka_room', { p_id: roomId }, signal)
+export const readRoom = (roomId, signal) => rpc('ambil_room', { p_id: roomId }, signal)
 export const setDuration = (roomId, durationMin) => rpc('atur_durasi', { p_id: roomId, p_durasi: durationMin })
 export const setNotes = (roomId, text) => rpc('simpan_notes', { p_id: roomId, p_isi: text })
 export const requestStart = (roomId) => rpc('minta_mulai', { p_id: roomId })
@@ -154,6 +181,7 @@ async function beat(roomId, online) {
 export async function setPresence(roomId, online) {
   clearInterval(heartbeats.get(roomId))
   heartbeats.delete(roomId)
+  if (!currentUser) return
   if (online) {
     heartbeats.set(roomId, setInterval(() => beat(roomId, true).catch(() => {}), heartbeatMs))
   }
@@ -199,6 +227,7 @@ export const listSoloSessions = () => rpc('daftar_sesi_mandiri')
 // tidak mengubah apa pun di server.
 export function listenRoom(roomId, callback) {
   let active = true
+  const controller = new AbortController()
   let latest
   let lastKey = ''
   let fetching = false
@@ -214,11 +243,11 @@ export function listenRoom(roomId, callback) {
     if (fetching) return
     fetching = true
     try {
-      latest = await rpc('ambil_room', { p_id: roomId })
+      latest = await readRoom(roomId, controller.signal)
       emit()
-    } catch {
-      // Gagal baca (sinyal): tetap memakai data terakhir; layar pertama menerima null
-      if (latest === undefined && active) callback(null)
+    } catch (error) {
+      // Koneksi gagal: pertahankan data dan tunggu polling berikutnya.
+      if (active && ['not-found', 'permission-denied'].includes(error.code)) callback(null)
     } finally {
       fetching = false
     }
@@ -232,6 +261,7 @@ export function listenRoom(roomId, callback) {
 
   return () => {
     active = false
+    controller.abort()
     clearInterval(poll)
     clearInterval(tick)
   }

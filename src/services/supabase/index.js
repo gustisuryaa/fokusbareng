@@ -15,8 +15,10 @@ const POLL_MS = 5000
 let offsetMs = 0
 const serverNow = () => Date.now() + offsetMs
 
-async function rpc(name, params) {
-  const { data, error } = await supabase().rpc(name, params)
+async function rpc(name, params, signal) {
+  const request = supabase().rpc(name, params)
+  if (signal) request.abortSignal(signal)
+  const { data, error } = await request
   if (error) throw toServiceError(error)
   return data
 }
@@ -85,7 +87,8 @@ export async function createRoom({ durationMin, mode } = {}) {
   return rpc('buat_room', { p_durasi: durationMin ?? null, p_mode: mode === 'demo' ? 'demo' : 'normal' })
 }
 
-export const openRoom = (roomId) => rpc('buka_room', { p_id: roomId })
+export const openRoom = (roomId, signal) => rpc('buka_room', { p_id: roomId }, signal)
+export const readRoom = (roomId, signal) => rpc('ambil_room', { p_id: roomId }, signal)
 export const setDuration = (roomId, durationMin) => rpc('atur_durasi', { p_id: roomId, p_durasi: durationMin })
 export const setNotes = (roomId, text) => rpc('simpan_notes', { p_id: roomId, p_isi: text })
 export const requestStart = (roomId) => rpc('minta_mulai', { p_id: roomId })
@@ -188,9 +191,9 @@ export function listenRoom(roomId, callback) {
     try {
       latest = await rpc('ambil_room', { p_id: roomId })
       emit()
-    } catch {
-      // Gagal baca (sinyal): tetap memakai data terakhir; layar pertama menerima null
-      if (latest === undefined && active) callback(null)
+    } catch (error) {
+      // Koneksi gagal: pertahankan data dan tunggu polling berikutnya.
+      if (active && ['not-found', 'permission-denied'].includes(error.code)) callback(null)
     } finally {
       fetching = false
       if (again && active) {

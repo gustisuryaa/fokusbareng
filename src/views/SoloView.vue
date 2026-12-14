@@ -2,7 +2,7 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: M10 Belajar Mandiri, M11 Pemilihan Teknik, D07 keduanya dalam satu layar.
 // Di ponsel step menentukan bagian yang tampil; di desktop keduanya selalu tampil.
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import TechniquePicker from '@/components/solo/TechniquePicker.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -22,6 +22,9 @@ defineProps({
 })
 
 const router = useRouter()
+const owner = soloStore.owner
+let disposed = false
+onBeforeUnmount(() => { disposed = true })
 const isDesktop = useIsDesktop()
 const { now } = useServerClock()
 
@@ -77,6 +80,7 @@ async function startSession() {
   if (checkIn.value && sound.value) unlockSound()
   try {
     const { id, startedAt } = await startSoloSession({ technique: techniqueId.value, checkIn: checkIn.value })
+    if (disposed || owner !== soloStore.owner) return
     setSoloSession(
       createSession({
         id,
@@ -86,6 +90,7 @@ async function startSession() {
         sound: sound.value,
         now: startedAt,
       }),
+      owner,
     )
     router.push({ name: 'solo-session' })
   } catch {

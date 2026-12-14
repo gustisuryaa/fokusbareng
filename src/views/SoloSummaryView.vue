@@ -1,7 +1,7 @@
 <script setup>
 // Figma: M32 sampai M38, D32, D33 (Rangkuman sesi Belajar Mandiri). State keluar tab belum ada di Figma,
 // mengikuti pola M34. Sesi disimpan di sini supaya status menyimpan dan gagal bisa ditampilkan.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -14,8 +14,10 @@ import { authStore } from '@/stores/authStore'
 import { setSoloResult, soloStore } from '@/stores/soloStore'
 
 const router = useRouter()
+const owner = soloStore.owner
+const uid = authStore.user.uid
 
-const result = computed(() => soloStore.result)
+const result = computed(() => (owner === soloStore.owner ? soloStore.result : null))
 const summary = computed(() => result.value?.summary ?? null)
 const entry = computed(() => summary.value?.entry ?? null)
 const status = computed(() => result.value?.status ?? null)
@@ -97,39 +99,46 @@ const pointsView = computed(() => {
 
 const pointsBefore = computed(() => (pointsAfter.value === null ? null : pointsAfter.value - summary.value.points))
 
-// Sesi yang sudah masuk tetap dianggap tersimpan (misalnya halaman dimuat ulang saat menyimpan)
-async function save() {
-  try {
-    await saveSoloSession(entry.value)
-  } catch (error) {
-    const saved = await listSoloSessions().catch(() => ({}))
-    if (!saved[entry.value.id]) throw error
-  }
-}
-
 async function loadPoints() {
   try {
-    pointsAfter.value = (await getProfile(authStore.user.uid)).points
+    pointsAfter.value = (await getProfile(uid)).points
   } catch {
-    // Gelar disembunyikan bila profil gagal dimuat; poin sesi tetap tampil
+    // Gelar disembunyikan bila profil gagal dimuat.
   }
 }
 
 async function saveAndLoad() {
-  setSoloResult({ ...result.value, status: 'saving' })
+  const current = entry.value
+  if (!current) return
+  setSoloResult({ ...result.value, status: 'saving' }, owner)
+  // Abaikan balasan lama bila akun, sesi atau status sudah berubah di tab lain.
+  const pending = soloStore.result
   try {
-    await save()
-    setSoloResult({ ...result.value, status: 'saved' })
-    if (summary.value.points > 0) await loadPoints()
+    await saveSoloSession(current)
   } catch {
-    setSoloResult({ ...result.value, status: 'failed' })
+    if (pending !== soloStore.result) return
+    const saved = await listSoloSessions().catch(() => ({}))
+    if (pending !== soloStore.result) return
+    if (!saved[current.id]) {
+      setSoloResult({ ...pending, status: 'failed' }, owner)
+      return
+    }
   }
+  if (pending !== soloStore.result) return
+  setSoloResult({ ...pending, status: 'saved' }, owner)
+  if (summary.value.points > 0) await loadPoints()
 }
 
+let leaving = false
 function leave(route) {
-  setSoloResult(null)
+  leaving = true
+  setSoloResult(null, owner)
   router.replace(route)
 }
+
+watch(result, (value) => {
+  if (!value && owner === soloStore.owner && !leaving) router.replace({ name: 'solo' })
+})
 
 onMounted(() => {
   if (!result.value) {

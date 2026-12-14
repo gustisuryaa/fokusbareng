@@ -27,7 +27,7 @@ function sama($a, $b, string $pesan = ''): void
 function sebagai(?string $uid, string $aksi, array $in = [])
 {
     $GLOBALS['uid'] = $uid;
-    db()->beginTransaction();
+    mulai_transaksi($aksi);
     try {
         $hasil = ('aksi_' . $aksi)($in);
         db()->commit();
@@ -70,6 +70,47 @@ function battle_tersusun(string $host, string $tamu, int $mulai, array $jawab, a
         q('INSERT INTO kehadiran VALUES (?, ?, 1, ?)', [$id, $u, ke_waktu($waktu)]);
     }
     return $id;
+}
+
+// Lepaskan kunci penulis tepat ketika pembaca hendak mengunci room.
+// Urutan ini menguji snapshot lama tanpa bergantung pada sleep atau kecepatan mesin.
+class CommitBeforeLock extends PDOStatement
+{
+    protected function __construct(private PDO $writer, private string $id) {}
+
+    public function execute(?array $params = null): bool
+    {
+        if ($this->writer->inTransaction() && $params === [$this->id] && str_contains($this->queryString, 'FOR UPDATE')) {
+            $this->writer->commit();
+        }
+        return parent::execute($params);
+    }
+}
+
+function uji_jawaban_bersamaan(string $host, string $guest, string $action): void
+{
+    $start = sekarang_ms() - 300000;
+    $id = battle_tersusun($host, $guest, $start, [$host], []);
+    $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
+    $writer = new PDO($dsn, DB_USER, DB_PASS);
+    $writer->beginTransaction();
+    try {
+        $writer->prepare('SELECT id_room FROM room WHERE id_room = ? FOR UPDATE')->execute([$id]);
+        $writer->prepare('INSERT INTO respons_check_in VALUES (?, 1, ?, ?)')
+            ->execute([$id, $guest, ke_waktu($start + 240000 + aturan('normal')['responseWindowMs'])]);
+        db()->setAttribute(PDO::ATTR_STATEMENT_CLASS, [CommitBeforeLock::class, [$writer, $id]]);
+        $result = sebagai($host, $action, ['p_id' => $id]);
+        cek(!$writer->inTransaction(), 'pembaca harus mengunci room');
+        if ($action === 'ambil_room') {
+            cek(isset($result['responses'][$guest][0]) && !isset($result['result']));
+        } else {
+            cek(!isset($result[$id]));
+        }
+        sama(ambil_room_baris($id)['status'], 'berjalan', $action);
+    } finally {
+        db()->setAttribute(PDO::ATTR_STATEMENT_CLASS, [PDOStatement::class]);
+        if ($writer->inTransaction()) $writer->rollBack();
+    }
 }
 
 $A = pengguna('Gusti'); $B = pengguna('Naufal'); $C = pengguna('Naqa');
@@ -124,11 +165,16 @@ try {
     cek($roomB['startRequested'] === false && !isset($roomB['ready'])); ok('Batal menghapus siap');
     sebagai($A, 'minta_mulai', ['p_id' => $id]);
     sebagai($A, 'konfirmasi_siap', ['p_id' => $id]);
+    sebagai($A, 'detak_kehadiran', ['p_id' => $id, 'p_online' => false]);
+    mundur('kehadiran', 'terakhir', 60000, 'id_room = ?', [$id]);
     sebagai($B, 'konfirmasi_siap', ['p_id' => $id]);
     sebagai($A, 'mulai_battle', ['p_id' => $id]); // aman dipanggil berulang
     $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
     cek($roomB['battle']['startedAt'] > 0);
     $mulai = $roomB['battle']['startedAt'];
+    sama([$roomB['presence'][$A]['lastSeen'], $roomB['presence'][$B]['lastSeen']], [$mulai, $mulai]);
+    cek(!isset($roomB['result']));
+    ok('detak lama dan detak kosong di Lobi mendapat toleransi penuh di Arena');
     $offsets = array_map(fn ($b) => ke_ms($b['waktu_jadwal']) - $mulai,
         q('SELECT waktu_jadwal FROM check_in WHERE id_room = ?', [$id])->fetchAll());
     cek(count($offsets) >= 1 && min($offsets) >= 240000 && max($offsets) <= 15 * 60000 - 60000);
@@ -209,14 +255,57 @@ try {
     sama([$menang['delta'], $menang['focusMin'], $menang['at']], [intdiv($poinMenang * 6, 15), 6, $m2 + 6 * 60000 + $toleransi]);
     sama(sebagai($C, 'poin_room', ['p_id' => $putus])['delta'], intdiv($poinKalah * 6, 15));
 
-    // Detak lawan sudah mati sebelum battle mulai: waktu selesai tidak boleh lebih awal dari waktu mulai
+    // Room lama yang masih memakai detak Lobi mendapat toleransi sejak Arena mulai.
     $m3 = sekarang_ms() - 14 * 60000;
     $mati = battle_tersusun($A, $C, $m3, [$A], [$A => sekarang_ms(), $C => $m3 - 120000]);
     sebagai($A, 'ambil_room', ['p_id' => $mati]);
-    sama($selesaiPada($mati), $m3, 'waktu selesai dibatasi waktu mulai');
+    sama($selesaiPada($mati), $m3 + $toleransi, 'putus dihitung dari awal Arena');
     $akhir3 = sebagai($A, 'poin_room', ['p_id' => $mati]);
     sama([$akhir3['delta'], $akhir3['focusMin']], [0, 0]);
     ok('poin dihitung sampai hasil pasti, bukan sampai dinilai');
+
+    $now = sekarang_ms();
+    $lama = $now - $toleransi - 1000;
+    foreach (['ambil_room', 'detak_kehadiran'] as $pertama) {
+        $rid = battle_tersusun($A, $B, $now - 60000, [], [$A => $lama, $B => $now]);
+        $in = ['p_id' => $rid, 'p_online' => true];
+        sebagai($A, $pertama, $in);
+        sebagai($A, 'detak_kehadiran', $in);
+        $room = sebagai($B, 'ambil_room', $in);
+        sama([$room['result']['reason'], $room['result']['loserUid'], $room['presence'][$A]['lastSeen']],
+            ['disconnect', $A, $lama], $pertama);
+    }
+    $rid = battle_tersusun($A, $B, $now - 60000, [], [$A => $lama, $B => $lama]);
+    sebagai($B, 'detak_kehadiran', ['p_id' => $rid, 'p_online' => true]);
+    sama(sebagai($A, 'ambil_room', ['p_id' => $rid])['result'],
+        ['outcome' => 'draw', 'reason' => 'disconnect', 'at' => $lama + $toleransi]);
+    ok('urutan detak dan polling tidak mengubah hasil, termasuk kedua pemain putus');
+
+    $rid = battle_tersusun($A, $B, $now - 60000, [], [$A => $lama, $B => $now]);
+    $batas = $lama + $toleransi;
+    sama(nilai_battle($rid, $batas - 1), null);
+    sama(nilai_battle($rid, $batas), null);
+    sama(nilai_battle($rid, $batas + 1)['loserUid'], $A);
+    sebagai($B, 'ambil_room', ['p_id' => $rid]);
+    $rid = battle_tersusun($A, $B, $now - 300000, [$A], []);
+    $batas = $now - 300000 + 240000 + aturan('normal')['responseWindowMs'];
+    sama(nilai_battle($rid, $batas - 1), null);
+    sama(nilai_battle($rid, $batas), null);
+    sama(nilai_battle($rid, $batas + 1)['loserUid'], $B);
+    ok('putusan baru berlaku satu milidetik setelah toleransi atau batas jawab');
+
+    // Jangan memanggil ambil_room atau riwayat_saya sebelum memeriksa commit.
+    sebagai($A, 'keluar_battle', ['p_id' => $rid]);
+    sama(ambil_room_baris($rid)['alasan_hasil'], 'check_in_terlewat');
+    sama($selesaiPada($rid), $batas);
+    $entry = sebagai($A, 'poin_room', ['p_id' => $rid]);
+    sama([$entry['outcome'], $entry['delta']], ['win', intdiv($poinMenang * 4, 15)]);
+    harus_gagal('already-exists', fn () => sebagai($A, 'keluar_battle', ['p_id' => $rid]));
+    ok('keluar setelah batas Check-In menyimpan putusan dan poin tanpa polling');
+
+    uji_jawaban_bersamaan($A, $B, 'ambil_room');
+    uji_jawaban_bersamaan($A, $B, 'riwayat_saya');
+    ok('dua koneksi: ambil_room dan riwayat_saya melihat jawaban yang baru di-commit');
 
     $demo = sebagai($A, 'buat_room', ['p_mode' => 'demo']);
     $demoRoom = sebagai($A, 'ambil_room', ['p_id' => $demo]);

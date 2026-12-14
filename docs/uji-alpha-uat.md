@@ -56,3 +56,18 @@ Kriteria penerimaan **usulan** (Charter belum merinci; jadikan 10 agar 80% = 8):
 10. Pengguna paham aturan tanpa dijelaskan (satu pertanyaan: "kenapa dia kalah?")
 
 Catat per peserta: lolos atau tidak per kriteria, kendala, dan perangkat.
+
+## 5. Pemulihan sesi dan pergantian akun
+
+Gunakan akun uji A dan B di lingkungan latihan. Catat hasil aktual secara terpisah dari 10 skenario wasit.
+
+| Skenario | Hasil yang diharapkan |
+|---|---|
+| Tekan Kembali saat Arena aktif, lalu batalkan. Setelah itu hapus cookie sesi uji dan tunggu pembacaan berikutnya. | Kembali biasa meminta konfirmasi. Saat sesi habis, Masuk terbuka tanpa dialog Keluar dan detak berhenti. |
+| Masuk ulang sebagai A dari Arena demo. Ulangi setelah lawan menyelesaikan duel. | Tujuan dan mode demo tetap sama. Server menentukan apakah Arena masih berjalan atau Hasil sudah tersedia. |
+| Putuskan koneksi saat membuka Hasil sebagai pemain yang kalah. Pulihkan jaringan dan ulangi dengan tombol Coba lagi. | Tetap di Hasil. Notes muncul sekali setelah pulih. Pembacaan room berhenti setelah hasil diterima. Room hilang dan akun di luar duel mendapat pesan berbeda. |
+| Perlambat jaringan, buka Lobi lalu pindah room atau kembali ke Dasbor sebelum respons pertama diterima. | Respons lama tidak memindahkan halaman. Tidak ada polling atau detak online baru untuk room yang ditinggalkan. |
+| Simpan sesi Mandiri di akun A, lalu keluar dan masuk sebagai B pada peramban yang sama. Ulangi dengan rangkuman A yang gagal disimpan. | B tidak melihat sesi atau rangkuman A. Masuk kembali sebagai A untuk memulihkan data miliknya. |
+| Buka sesi Mandiri akun yang sama di dua tab, lalu ganti akun PHP di tab kedua. | Hanya tab terakhir yang menjalankan sesi. Tab lama tidak menulis sesi atau rangkuman ke akun baru. |
+
+Data lokal lama tanpa UID tidak dibuka otomatis karena pemiliknya tidak dapat dipastikan. Riwayat yang sudah tersimpan di server tetap mengikuti akun masing-masing.

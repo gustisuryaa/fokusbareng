@@ -61,6 +61,8 @@ describe('wasit: Check-In', () => {
   it('2. satu pemain tidak menjawab: pemain itu kalah', () => {
     const room = runningRoom({ responses: { [GUEST]: { 0: T0 + 3_000 } } })
     expect(evaluateBattle(room, D0 - 1)).toBeNull()
+    expect(evaluateBattle(room, D0)).toBeNull()
+    expect(canAnswerCheckIn(room, HOST, 0, D0)).toBe(true)
     expect(evaluateBattle(room, D0 + 1)).toEqual({
       outcome: 'win',
       reason: 'missed_checkin',
@@ -70,7 +72,13 @@ describe('wasit: Check-In', () => {
     })
   })
 
+  it('jawaban tepat pada batas tetap sah saat wasit membaca sesudahnya', () => {
+    const room = runningRoom({ responses: { [HOST]: { 0: D0 }, [GUEST]: { 0: T0 } } })
+    expect(evaluateBattle(room, D0 + 1)).toBeNull()
+  })
+
   it('3. kedua pemain tidak menjawab Check-In yang sama: seri', () => {
+    expect(evaluateBattle(runningRoom(), D0)).toBeNull()
     expect(evaluateBattle(runningRoom(), D0 + 1)).toEqual({
       outcome: 'draw',
       reason: 'missed_checkin',
@@ -109,6 +117,16 @@ describe('wasit: Check-In', () => {
 
 describe('wasit: koneksi', () => {
   const LOST = START + 60_000
+
+  it('toleransi berlaku sampai milidetik terakhir, termasuk saat detak berasal dari Lobi', () => {
+    for (const lastSeen of [LOST, START - 60_000]) {
+      const room = runningRoom({ presence: { [HOST]: { online: false, lastSeen } } })
+      const limit = Math.max(START, lastSeen) + TOL
+      expect(evaluateBattle(room, limit - 1)).toBeNull()
+      expect(evaluateBattle(room, limit)).toBeNull()
+      expect(evaluateBattle(room, limit + 1)).toMatchObject({ reason: 'disconnect', loserUid: HOST })
+    }
+  })
 
   it('6. putus 8 detik lalu kembali: tidak kalah', () => {
     const offline = runningRoom({ presence: { [HOST]: { online: false, lastSeen: LOST }, [GUEST]: { online: true, lastSeen: START } } })
@@ -163,6 +181,7 @@ describe('wasit: koneksi', () => {
       presence: { [HOST]: { online: true, lastSeen: START }, [GUEST]: { online: false, lastSeen: T0 + 15_000 } },
     })
     expect(evaluateBattle(room, D0 + 1)).toBeNull()
+    expect(evaluateBattle(room, T0 + 25_000)).toBeNull()
     expect(evaluateBattle(room, T0 + 25_001)).toEqual({ outcome: 'draw', reason: 'missed_checkin', checkInIndex: 0 })
   })
 })
@@ -182,6 +201,14 @@ describe('wasit: akhir battle dan klaim hasil', () => {
       presence: { [HOST]: { online: false, lastSeen: END - 2_000 }, [GUEST]: { online: true, lastSeen: START } },
     })
     expect(evaluateBattle(room, END + 30_000)).toEqual({ outcome: 'draw', reason: 'timeup' })
+  })
+
+  it('batas toleransi tepat di akhir timer menghasilkan seri, termasuk saat dinilai terlambat', () => {
+    const room = runningRoom({ responses: allAnswered, presence: { [HOST]: { online: false, lastSeen: END - TOL } } })
+    expect(evaluateBattle(room, END)).toEqual({ outcome: 'draw', reason: 'timeup' })
+    expect(evaluateBattle(room, END + 1)).toEqual({ outcome: 'draw', reason: 'timeup' })
+    room.presence[HOST].lastSeen -= 1
+    expect(evaluateBattle(room, END)).toMatchObject({ reason: 'disconnect', loserUid: HOST })
   })
 
   it('9. vonis kalah yang ditulis sebelum batas waktu ditolak', () => {

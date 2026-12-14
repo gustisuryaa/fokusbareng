@@ -39,6 +39,7 @@ import {
   getProfile,
   listenRoom,
   openRoom,
+  readRoom,
   requestStart,
   setDuration,
   setNotes,
@@ -203,48 +204,77 @@ async function createOwnRoom() {
   }, 'Room gagal dibuat. Coba lagi.')
 }
 
-let stopListening = null
-let retryTimer = null
 const ENTRY_RETRY_MS = 3000
 
-async function enter() {
+watch(() => props.id, (id, previous, onCleanup) => {
+  const controller = new AbortController()
+  const inactive = () => controller.signal.aborted || authStore.user?.uid !== uid || props.id !== id
+  let retryTimer
+  let stopListening
+  const stopStatus = watch(entry, (status) => {
+    if (status === 'invalid') {
+      stopListening?.()
+      presence.stop()
+    }
+  })
+  onCleanup(() => {
+    controller.abort()
+    stopStatus()
+    clearTimeout(retryTimer)
+    stopListening?.()
+    presence.stop()
+  })
+
   entry.value = 'loading'
-  clearTimeout(retryTimer)
-  stopListening?.()
-  let target
-  try {
-    target = await openRoom(props.id)
-  } catch (error) {
-    // Sinyal atau server bermasalah belum berarti tautan salah: tetap memuat dan coba lagi
-    if (error.code === 'unavailable') {
-      showToast(error.message)
-      retryTimer = setTimeout(enter, ENTRY_RETRY_MS)
+  room.value = null
+  notesSheetOpen.value = durationSheetOpen.value = false
+  notesDraft.value = ''
+
+  async function enter() {
+    if (inactive()) return
+    let target
+    try {
+      target = await openRoom(id, controller.signal)
+    } catch (error) {
+      if (inactive()) return
+      if (error.code === 'unavailable') {
+        showToast(error.message)
+        retryTimer = setTimeout(enter, ENTRY_RETRY_MS)
+        return
+      }
+      target = ROOM_ROUTE.INVALID
+    }
+
+    if (inactive()) return
+    if (target === ROOM_ROUTE.ARENA || target === ROOM_ROUTE.RESULT) {
+      return router.replace({ name: target, params: { id }, query: queryKeep.value })
+    }
+    if (target === ROOM_ROUTE.INVALID || target === ROOM_ROUTE.FULL) {
+      entry.value = target
+      if (target === ROOM_ROUTE.FULL) {
+        const value = await readRoom(id, controller.signal).catch(() => null)
+        if (inactive() || !value) return
+        room.value = value
+        loadName(value.meta.hostUid)
+        loadName(value.guestUid)
+      }
       return
     }
-    target = ROOM_ROUTE.INVALID
-  }
 
-  if (target === ROOM_ROUTE.ARENA) return router.replace({ name: 'arena', params: { id: props.id }, query: queryKeep.value })
-  if (target === ROOM_ROUTE.RESULT) return router.replace({ name: 'result', params: { id: props.id }, query: queryKeep.value })
-  if (target === ROOM_ROUTE.FULL || target === ROOM_ROUTE.INVALID) {
-    entry.value = target
-    // Untuk teks "Pemain A dan Pemain B sudah ada di room ini"
-    stopListening = listenRoom(props.id, (value) => {
+    entry.value = 'lobby'
+    stopListening = listenRoom(id, (value) => {
+      if (inactive()) return
       room.value = value
-      if (value) [value.meta.hostUid, value.guestUid].forEach(loadName)
+      if (!value) entry.value = 'invalid'
     })
-    return
+    if (entry.value === 'lobby') presence.start(id)
+    getProfile(uid).then((profile) => {
+      if (!inactive()) myPoints.value = profile.points
+    }).catch(() => {})
   }
+  enter()
+}, { immediate: true })
 
-  entry.value = 'lobby'
-  stopListening = listenRoom(props.id, (value) => (room.value = value))
-  presence.start(props.id)
-  getProfile(uid)
-    .then((profile) => (myPoints.value = profile.points))
-    .catch(() => {})
-}
-
-watch(() => props.id, enter)
 // Pilihan suara Check-In per perangkat, sama dengan Belajar Mandiri
 const sound = ref(readSoundPreference(true))
 watch(sound, saveSoundPreference)
@@ -254,27 +284,23 @@ function onFirstTouch() {
 }
 
 onMounted(() => {
-  enter()
   document.addEventListener('pointerdown', onFirstTouch)
 })
 onBeforeUnmount(() => {
-  clearTimeout(retryTimer)
-  stopListening?.()
   document.removeEventListener('pointerdown', onFirstTouch)
 })
 
 watch([room, status], ([value, currentStatus]) => {
-  if (entry.value !== 'lobby') return
+  if (entry.value !== 'lobby' || authStore.user?.uid !== uid) return
   if (!value || currentStatus === ROOM_STATUS.EXPIRED) {
     entry.value = 'invalid'
-    presence.stop()
     return
   }
   loadName(value.meta.hostUid)
   loadName(value.guestUid)
 
   if (value.battle) {
-    router.replace({ name: 'arena', params: { id: props.id }, query: queryKeep.value })
+    router.replace({ name: value.result ? 'result' : 'arena', params: { id: props.id }, query: queryKeep.value })
     return
   }
   // Host menulis battle begitu kedua pemain menekan "Aku siap" (langkah 9)
@@ -319,7 +345,7 @@ const fullDescription = computed(() => {
     <header class="lobby__app-header only-desktop">
       <BrandLogo class="heading-24" />
       <p class="lobby__app-header-right caption-13-regular lobby__muted">
-        <span class="body-14-semibold lobby__player-name">{{ authStore.user.name }}</span>
+        <span class="body-14-semibold lobby__player-name">{{ authStore.user?.name }}</span>
         <span aria-hidden="true">·</span>
         <span>{{ myPoints }} poin</span>
       </p>

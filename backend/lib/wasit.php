@@ -1,6 +1,6 @@
 <?php
 // Wasit di server. Port dari evaluateBattle dan findLoss di src/domain/referee.js
-// (sama dengan privat.nilai_battle versi Supabase). Klien boleh menebak hasil, yang menulis hasil hanya server.
+// Klien boleh menebak hasil, yang menulis hasil hanya server.
 
 function aturan_room(array $room): array
 {
@@ -31,13 +31,13 @@ function adalah_peserta(string $id, string $uid): bool
 }
 
 // Kapan $uid kalah menurut data saat ini. Null bila belum ada alasan.
-function kekalahan(string $id, string $uid, array $a, int $now): ?array
+function kekalahan(string $id, string $uid, array $a, int $now, int $mulai): ?array
 {
     $lostAt = null;
     $disconnectAt = null;
     $k = q('SELECT online, terakhir FROM kehadiran WHERE id_room = ? AND uid = ?', [$id, $uid])->fetch();
     if ($k && (!$k['online'] || $now - ke_ms($k['terakhir']) > $a['staleMs'])) {
-        $lostAt = ke_ms($k['terakhir']);
+        $lostAt = max($mulai, ke_ms($k['terakhir']));
         $disconnectAt = $lostAt + $a['disconnectToleranceMs'];
     }
 
@@ -71,7 +71,7 @@ function kekalahan(string $id, string $uid, array $a, int $now): ?array
 }
 
 // Keputusan wasit pada $now. Null bila battle masih berjalan.
-// `at` = kapan hasil itu pasti (kalah, atau timer habis), bukan kapan dinilai. Dipakai untuk menghitung poin.
+// Poin dihitung sampai batas waktu (`at`), meski putusan baru boleh dibuat sesudahnya.
 function nilai_battle(string $id, int $now): ?array
 {
     $r = ambil_room_baris($id);
@@ -80,18 +80,19 @@ function nilai_battle(string $id, int $now): ?array
         return null;
     }
     $a = aturan_room($r);
-    $akhir = ke_ms($r['waktu_mulai']) + $r['durasi_menit'] * 60000;
+    $mulai = ke_ms($r['waktu_mulai']);
+    $akhir = $mulai + $r['durasi_menit'] * 60000;
     $batas = min($now, $akhir);
 
-    $kalahHost = kekalahan($id, $r['uid_pembuat'], $a, $now);
+    $kalahHost = kekalahan($id, $r['uid_pembuat'], $a, $now, $mulai);
     if ($kalahHost) {
         $kalahHost['uid'] = $r['uid_pembuat'];
     }
-    $kalahTamu = kekalahan($id, $tamu, $a, $now);
+    $kalahTamu = kekalahan($id, $tamu, $a, $now, $mulai);
     if ($kalahTamu) {
         $kalahTamu['uid'] = $tamu;
     }
-    $putus = array_values(array_filter([$kalahHost, $kalahTamu], fn ($x) => $x && $x['at'] <= $batas));
+    $putus = array_values(array_filter([$kalahHost, $kalahTamu], fn ($x) => $x && $x['at'] < $batas));
 
     if (count($putus) === 0) {
         return $now >= $akhir ? ['outcome' => 'draw', 'reason' => 'timeup', 'at' => $akhir] : null;
@@ -119,7 +120,7 @@ function nilai_battle(string $id, int $now): ?array
         $kalah = $putus[0];
         $lain = $kalah['uid'] === $r['uid_pembuat'] ? $kalahTamu : $kalahHost;
         // Lawan juga belum menjawab Check-In yang sama dan masih punya waktu: tunggu, hasilnya bisa seri
-        if ($kalah['index'] !== null && $lain && $lain['index'] === $kalah['index'] && $lain['at'] > $batas) {
+        if ($now < $akhir && $kalah['index'] !== null && $lain && $lain['index'] === $kalah['index'] && $lain['at'] >= $batas) {
             return null;
         }
     }
@@ -169,13 +170,14 @@ function tulis_hasil(string $id, array $hasil): void
     }
 }
 
-// Menilai dan menulis hasil bila wasit sudah memutuskan. true bila hasil baru saja ditulis.
-function selesaikan(string $id): bool
+// Pemanggil sudah mengunci room dengan FOR UPDATE. true bila hasil baru saja ditulis.
+function selesaikan(array $room, int $now): bool
 {
-    if (!q("SELECT 1 FROM room WHERE id_room = ? AND status = 'berjalan' FOR UPDATE", [$id])->fetch()) {
+    if ($room['status'] !== 'berjalan') {
         return false;
     }
-    $keputusan = nilai_battle($id, sekarang_ms());
+    $id = $room['id_room'];
+    $keputusan = nilai_battle($id, $now);
     if ($keputusan === null) {
         return false;
     }

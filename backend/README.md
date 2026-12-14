@@ -21,7 +21,9 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 Nama aksi dan parameternya sama dengan fungsi SQL versi Supabase (`docs/backend-supabase.md` bagian 5), jadi tabel di sana tetap berlaku. Bedanya:
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
-- **Real-time:** klien membaca ulang room setiap 1 detik (polling). Wasit tetap di server: setiap `ambil_room` menilai battle dan menulis hasil bila sudah bisa diputus.
+- **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
+- **Batas waktu.** Toleransi putus dihitung paling awal sejak Arena dimulai. Jeda tepat 10.000 ms masih aman dan jawaban tepat 20.000 ms setelah Check-In dibuka masih sah. Putusan kalah baru berlaku setelah batas terlewati. Poin dihitung sampai batas tersebut meski server baru membaca room jauh setelahnya. Jika batas toleransi bertepatan dengan akhir timer dan tidak ada pelanggaran lain, hasilnya seri karena waktu habis.
+- **Riwayat.** Khusus transaksi `riwayat_saya`, server memakai `READ COMMITTED` agar pembacaan setelah mendapat kunci room melihat jawaban yang baru tersimpan. Transaksi lain tetap memakai isolasi bawaan.
 - **Keamanan:** klien tidak menulis tabel langsung. Semua query memakai prepared statement, setiap aksi berjalan dalam satu transaksi dan mengunci baris room (`FOR UPDATE`).
 - **Login:** 5 kali salah sandi per akun dalam 5 menit menghasilkan `429 auth/too-many-requests` (dicatat di berkas sementara container). Cookie session `Secure` bila diakses lewat HTTPS, dan API menolak permintaan yang bukan `Content-Type: application/json`.
 - **Jam:** semua waktu memakai jam server PHP (`waktu_server`), disimpan UTC di kolom `DATETIME(3)`.
@@ -80,8 +82,10 @@ Menjalankannya dua kali menghasilkan galat `Duplicate check constraint name` dan
 
 ## Uji
 
+Gunakan database uji terpisah. Uji API membuka dua koneksi PDO dan menyimpan jawaban pada batas Check-In tepat sebelum pembaca mengunci room. Uji ini memeriksa `ambil_room` dan `riwayat_saya`. Uji kesetaraan membandingkan putusan PHP dan JavaScript beserta waktu selesai yang menentukan poin.
+
 ```bash
-php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, 20 uji, data uji dihapus lagi
+php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, data uji dihapus lagi
 node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json # wasit PHP = referee.js
 php backend/tests/uji_google.php                       # masuk Google, 10 uji tanpa internet (token ditandatangani kunci uji), perlu kolom google_sub
 npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan tiga uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati

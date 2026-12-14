@@ -1,49 +1,56 @@
 import { reactive } from 'vue'
 
-// Sesi Belajar Mandiri yang sedang berjalan. Disimpan di localStorage supaya refresh atau tab yang
-// tertutup tidak menghapus menit fokus yang sudah dijalani. Baru masuk database saat sesi berakhir.
-const KEY = 'fokusbareng:solo-session'
-// Rangkuman sesi terakhir: { summary, status: 'saving' | 'saved' | 'failed' }. Disimpan supaya
-// refresh di Rangkuman tidak kehilangan menit fokus yang belum tersimpan.
-const RESULT_KEY = 'fokusbareng:solo-result'
-const hasBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined'
+// Kunci lama tanpa UID tidak dibaca karena pemiliknya tidak dapat dipastikan.
+export const soloStore = reactive({ owner: null, session: null, result: null })
 
-// Penanda tab ini. Sesi hanya dijalankan oleh satu tab: tab yang terakhir membukanya (session.tabId).
+// Sesi dijalankan oleh tab yang terakhir membukanya.
 export const TAB_ID = Math.random().toString(36).slice(2, 10)
 
-function read(key = KEY) {
-  if (!hasBrowser) return null
+function key(field) {
+  return `fokusbareng:solo-${field}:${soloStore.owner}`
+}
+
+function read(field) {
+  if (!soloStore.owner) return null
   try {
-    return JSON.parse(localStorage.getItem(key))
+    return JSON.parse(localStorage.getItem(key(field)))
   } catch {
     return null
   }
 }
 
-function write(key, value) {
-  if (!hasBrowser) return
-  if (value) localStorage.setItem(key, JSON.stringify(value))
-  else localStorage.removeItem(key)
+export function selectSoloOwner(source, uid) {
+  const owner = uid ? `${source}:${uid}` : null
+  if (owner === soloStore.owner) return
+  soloStore.owner = owner
+  soloStore.session = read('session')
+  soloStore.result = read('result')
 }
 
-export const soloStore = reactive({
-  session: read(),
-  result: read(RESULT_KEY),
-})
-
-export function setSoloSession(session) {
-  soloStore.session = session
-  write(KEY, session)
+function write(field, value, owner) {
+  if (!owner || owner !== soloStore.owner) return
+  soloStore[field] = value
+  try {
+    if (value) localStorage.setItem(key(field), JSON.stringify(value))
+    else localStorage.removeItem(key(field))
+  } catch {
+    // Penyimpanan peramban diblokir atau penuh. Sesi tetap ada di tab ini.
+  }
 }
 
-export function setSoloResult(result) {
-  soloStore.result = result
-  write(RESULT_KEY, result)
+export function setSoloSession(session, owner) {
+  write('session', session, owner)
 }
 
-// Perubahan dari tab lain ikut masuk ke store
-if (hasBrowser) {
+export function setSoloResult(result, owner) {
+  write('result', result, owner)
+}
+
+if (typeof window !== 'undefined') {
   window.addEventListener('storage', (event) => {
-    if (event.key === KEY) soloStore.session = read()
+    if (!soloStore.owner) return
+    for (const field of ['session', 'result']) {
+      if (event.key === null || event.key === key(field)) soloStore[field] = read(field)
+    }
   })
 }

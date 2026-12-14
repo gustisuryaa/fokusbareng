@@ -65,7 +65,7 @@ try {
     }
 
     $pakaiTransaksi = !in_array($aksi, AKSI_TANPA_TRANSAKSI, true);
-    if ($pakaiTransaksi) db()->beginTransaction();
+    if ($pakaiTransaksi) mulai_transaksi($aksi);
     $data = ('aksi_' . $aksi)($input);
     if ($pakaiTransaksi) db()->commit();
     kirim(200, ['data' => $data]);

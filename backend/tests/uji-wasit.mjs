@@ -2,7 +2,7 @@
 // pada kasus yang ditulis backend/tests/uji_api.php. Dijalankan juga oleh tests/phpApi.test.js bila PHP dan MySQL tersedia.
 import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { evaluateBattle } from '../../src/domain/referee.js'
+import { evaluateBattleResult } from '../../src/domain/referee.js'
 import { NORMAL_RULES } from '../../src/config/gameRules.js'
 
 const file = process.argv[2] ?? '/tmp/kasus-wasit.json'
@@ -18,13 +18,10 @@ function effective(room, now) {
   return { ...room, presence }
 }
 
-// `at` (kapan hasil pasti) hanya dihitung server untuk poin; referee.js tidak punya padanannya
-const tanpaAt = ({ at, ...sisa }) => sisa
-
 let decided = 0
 for (const { room, now, php } of cases) {
-  const js = evaluateBattle(effective(room, now), now)
-  assert.deepEqual(php && tanpaAt(php), js, `room ${JSON.stringify(room)} now ${now}`)
+  const js = evaluateBattleResult(effective(room, now), now)
+  assert.deepEqual(php, js, `room ${JSON.stringify(room)} now ${now}`)
   if (php) assert.ok(Number.isInteger(php.at) && php.at <= now, `at ${php.at} harus bilangan bulat dan tidak melewati now ${now}`)
   if (js) decided++
 }

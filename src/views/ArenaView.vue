@@ -190,7 +190,7 @@ let claiming = false
 let nextClaimAt = 0
 watch(now, async (time) => {
   const current = room.value
-  if (!current?.battle || current.result || claiming || time < nextClaimAt) return
+  if (authStore.user?.uid !== uid || !current?.battle || current.result || claiming || time < nextClaimAt) return
   const verdict = evaluateBattle(current, time)
   if (!verdict) return
   claiming = true
@@ -207,7 +207,9 @@ watch(now, async (time) => {
 watch(
   () => room.value?.result,
   (result) => {
-    if (!result) return
+    if (!result || authStore.user?.uid !== uid) return
+    stopListening?.()
+    presence.stop()
     if (soundOn) playFinishChime()
     // Kamu sendiri yang melewatkan Check-In: tampilkan "Waktu habis" dulu (M14)
     if (result.reason === 'missed_checkin' && result.loserUid === uid) {
@@ -227,13 +229,13 @@ async function confirmForfeit() {
 }
 
 onBeforeRouteLeave(() => {
-  if (leaving.value || !room.value?.battle || room.value.result) return true
+  if (authStore.user?.uid !== uid || leaving.value || !room.value?.battle || room.value.result) return true
   exitOpen.value = true
   return false
 })
 
 function onBeforeUnload(event) {
-  if (room.value?.battle && !room.value.result) {
+  if (authStore.user?.uid === uid && room.value?.battle && !room.value.result) {
     event.preventDefault()
     event.returnValue = ''
   }
@@ -260,13 +262,22 @@ function onVisibility() {
 let stopListening = null
 onMounted(() => {
   stopListening = listenRoom(props.id, (value) => {
+    if (authStore.user?.uid !== uid) return
+    if (!value?.battle) {
+      room.value = null
+      return router.replace({ name: 'lobby', params: { id: props.id }, query: queryKeep.value })
+    }
+    // Saat kembali dari Masuk, hasil yang sudah final langsung dibuka.
+    if (!room.value && value.result) {
+      stopListening?.()
+      presence.stop()
+      return goToResult()
+    }
     room.value = value
-    if (!value) return router.replace({ name: 'lobby', params: { id: props.id }, query: queryKeep.value })
-    if (!value.battle) return router.replace({ name: 'lobby', params: { id: props.id }, query: queryKeep.value })
     loadName(value.meta.hostUid)
     loadName(value.guestUid)
   })
-  presence.start(props.id)
+  if (!leaving.value) presence.start(props.id)
   window.addEventListener('beforeunload', onBeforeUnload)
   document.addEventListener('visibilitychange', onVisibility)
   // Setelah refresh, bunyi baru diizinkan peramban setelah sentuhan pertama

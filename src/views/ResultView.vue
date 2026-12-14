@@ -4,6 +4,7 @@ import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Popup Notes pemenang M15n·D10n·M19·D14·M25n·D25n; teks tambahan di keputusan-aturan.md bagian 10.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import RoomStatusScreen from '@/components/lobby/RoomStatusScreen.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
@@ -13,7 +14,7 @@ import { usePlayerNames } from '@/composables/usePlayerNames'
 import { showToast } from '@/composables/useToast'
 import { canReadNotes, getBattleEnd, getCheckInWindows, getOpponentUid, getOutcomeFor, getRoomRules, isPlayer } from '@/domain/referee'
 import { roomTag } from '@/lib/roomLabel'
-import { ERROR_CODES, applyPoints, createRoom, getProfile, listenRoom } from '@/services'
+import { ERROR_CODES, applyPoints, createRoom, getProfile, readRoom } from '@/services'
 import { authStore } from '@/stores/authStore'
 
 const props = defineProps({
@@ -91,16 +92,19 @@ const pointsNote = computed(() => {
 })
 
 // Poin dicatat sekali per room. Bila sudah tercatat (refresh), ambil dari profil.
-async function recordPoints() {
+async function recordPoints(id) {
   if (!awardsPoints.value) return
   try {
-    const entry = await applyPoints(props.id)
+    const entry = await applyPoints(id)
+    if (inactive(id)) return
     delta.value = entry?.delta ?? 0
   } catch (error) {
+    if (inactive(id)) return
     if (error.code !== ERROR_CODES.ALREADY_EXISTS) showToast('Poin belum tercatat. Buka Dasbor untuk memuat ulang.')
   }
   try {
     const profile = await getProfile(uid)
+    if (inactive(id)) return
     pointsAfter.value = profile.points
     if (!delta.value) delta.value = profile.lastMatch?.roomId === props.id ? profile.lastMatch.delta : 0
   } catch {
@@ -122,22 +126,53 @@ async function createAgain() {
   }
 }
 
-let stopListening = null
-let initialized = false
-onMounted(() => {
-  stopListening = listenRoom(props.id, (value) => {
-    room.value = value
-    if (!value || !isPlayer(value, uid)) return router.replace({ name: 'dashboard' })
-    if (!value.result) return router.replace({ name: 'arena', params: { id: props.id }, query: route.query })
-    loadName(value.meta.hostUid)
-    loadName(value.guestUid)
-    if (!initialized) {
-      initialized = true
-      recordPoints()
+// Hasil sudah final. Baca sekali dan ulangi hanya jika koneksi gagal.
+const problem = ref(null)
+const reading = ref(false)
+const controller = new AbortController()
+const inactive = (id) => controller.signal.aborted || id !== props.id || authStore.user?.uid !== uid
+let retryTimer
+
+async function loadResult() {
+  clearTimeout(retryTimer)
+  const id = props.id
+  if (inactive(id) || reading.value) return
+  reading.value = true
+  let value
+  try {
+    value = await readRoom(id, controller.signal)
+  } catch (error) {
+    if (inactive(id) || error.code === ERROR_CODES.NOT_SIGNED_IN) return
+    if (error.code === ERROR_CODES.NOT_FOUND || error.code === ERROR_CODES.PERMISSION_DENIED) {
+      problem.value = error.code
+      return
     }
-  })
+    problem.value = 'unavailable'
+    retryTimer = setTimeout(loadResult, 3000)
+    return
+  } finally {
+    reading.value = false
+  }
+  if (inactive(id)) return
+  if (!value || !isPlayer(value, uid)) {
+    problem.value = value ? ERROR_CODES.PERMISSION_DENIED : ERROR_CODES.NOT_FOUND
+    return
+  }
+  if (!value.result) {
+    return router.replace({ name: value.battle ? 'arena' : 'lobby', params: { id }, query: route.query })
+  }
+  problem.value = null
+  room.value = value
+  loadName(value.meta.hostUid)
+  loadName(value.guestUid)
+  recordPoints(id)
+}
+
+onMounted(loadResult)
+onBeforeUnmount(() => {
+  controller.abort()
+  clearTimeout(retryTimer)
 })
-onBeforeUnmount(() => stopListening?.())
 
 // Popup Notes pemenang muncul sekali saat hasil kalah dibuka
 watch(winnerNotes, (text, previous) => {
@@ -232,6 +267,21 @@ watch(winnerNotes, (text, previous) => {
     </SheetDialog>
   </div>
 
+  <RoomStatusScreen
+    v-else-if="problem === 'unavailable'"
+    label="Hasil battle"
+    title="Hasil belum bisa dimuat"
+    description="Periksa koneksimu. Kami akan mencoba lagi secara otomatis."
+    :busy="reading"
+    :primary-label="reading ? 'Memuat hasil…' : 'Coba lagi'"
+    @primary="loadResult"
+  />
+  <RoomStatusScreen
+    v-else-if="problem"
+    label="Hasil battle"
+    :title="problem === ERROR_CODES.NOT_FOUND ? 'Room tidak ditemukan' : 'Kamu tidak punya akses'"
+    :description="problem === ERROR_CODES.NOT_FOUND ? 'Periksa kembali tautan room.' : 'Hasil hanya bisa dilihat oleh kedua pemain.'"
+  />
   <div v-else class="result result--loading" aria-busy="true">
     <p class="body-16-regular result__muted">Memuat hasil…</p>
   </div>

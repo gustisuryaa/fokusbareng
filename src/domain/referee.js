@@ -1,5 +1,5 @@
 // Wasit murni tanpa database, Vue, atau Date.now(); semua waktu yang masuk adalah waktu server (ms).
-// Aturan dari keputusan-aturan.md bagian 4, angka dari gameRules.js. privat.nilai_battle di supabase/migrations memutus hal yang sama.
+// Aturan dari keputusan-aturan.md bagian 4, angka dari gameRules.js.
 
 import { getRules } from '../config/gameRules.js'
 
@@ -162,10 +162,10 @@ export function canAnswerCheckIn(room, uid, index, now) {
 }
 
 // Kapan pemain uid kalah menurut data saat ini, atau null bila belum ada alasan.
-// Mengembalikan { at, reason, index? } dengan at = waktu kondisi kalah terpenuhi.
+// Mengembalikan { at, reason, index? }. Pemain baru kalah setelah melewati at.
 function findLoss(room, uid, rules) {
   const presence = room.presence?.[uid]
-  const lostAt = presence && presence.online === false ? presence.lastSeen : null
+  const lostAt = presence?.online === false ? Math.max(room.battle.startedAt, presence.lastSeen) : null
   const disconnectAt = lostAt === null ? null : lostAt + rules.disconnectToleranceMs
 
   let missed = null
@@ -190,19 +190,28 @@ function findLoss(room, uid, rules) {
   return candidates[0]
 }
 
-function draw(reason, index) {
-  return index === undefined ? { outcome: 'draw', reason } : { outcome: 'draw', reason, checkInIndex: index }
+function draw(reason, at, index) {
+  const result = { outcome: 'draw', reason, at }
+  if (index !== undefined) result.checkInIndex = index
+  return result
 }
 
 function win(winnerUid, loss) {
-  const result = { outcome: 'win', reason: loss.reason, winnerUid, loserUid: loss.uid }
+  const result = { outcome: 'win', reason: loss.reason, winnerUid, loserUid: loss.uid, at: loss.at }
   if (loss.reason === 'missed_checkin') result.checkInIndex = loss.index
   return result
 }
 
-// Inti wasit: hasil battle pada waktu now, atau null bila battle masih berjalan
-// (atau belum/sudah tidak bisa dinilai). Tidak menyertakan `at`; penulis hasil memakai waktu server.
+// Klaim dari klien tidak menentukan waktu selesai.
 export function evaluateBattle(room, now) {
+  const result = evaluateBattleResult(room, now)
+  if (!result) return null
+  const { at, ...claim } = result
+  return claim
+}
+
+// Waktu selesai untuk poin mengikuti batas wasit, walau hasil baru dibaca belakangan.
+export function evaluateBattleResult(room, now) {
   if (!room?.battle || room.result || !room.guestUid) return null
   const rules = getRoomRules(room)
   const end = getBattleEnd(room)
@@ -212,17 +221,18 @@ export function evaluateBattle(room, now) {
     const loss = findLoss(room, uid, rules)
     return loss ? { ...loss, uid } : null
   })
-  const decided = losses.filter((loss) => loss && loss.at <= cutoff)
+  const decided = losses.filter((loss) => loss && loss.at < cutoff)
 
   if (decided.length === 0) {
-    return now >= end ? draw('timeup') : null
+    return now >= end ? draw('timeup', end) : null
   }
 
   if (decided.length === 2) {
     const [a, b] = decided
-    if (a.reason === 'disconnect' && b.reason === 'disconnect') return draw('disconnect')
-    if (a.index !== undefined && a.index === b.index) return draw('missed_checkin', a.index)
-    if (a.at === b.at) return draw(a.reason, a.reason === 'missed_checkin' ? a.index : undefined)
+    const at = Math.max(a.at, b.at)
+    if (a.reason === 'disconnect' && b.reason === 'disconnect') return draw('disconnect', at)
+    if (a.index !== undefined && a.index === b.index) return draw('missed_checkin', at, a.index)
+    if (a.at === b.at) return draw(a.reason, at, a.reason === 'missed_checkin' ? a.index : undefined)
     const loser = a.at < b.at ? a : b
     return win(getOpponentUid(room, loser.uid), loser)
   }
@@ -231,7 +241,7 @@ export function evaluateBattle(room, now) {
   // masih punya waktu (sedang terputus), tunggu: hasilnya bisa seri.
   const [loser] = decided
   const other = losses.find((loss) => loss && loss.uid !== loser.uid)
-  if (loser.index !== undefined && other?.index === loser.index && other.at > cutoff) return null
+  if (now < end && loser.index !== undefined && other?.index === loser.index && other.at >= cutoff) return null
 
   return win(getOpponentUid(room, loser.uid), loser)
 }
