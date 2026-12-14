@@ -97,7 +97,7 @@ docker compose --profile tunnel up -d web db tunnel
 - [ ] Banyak ponsel sekaligus lewat satu IP (jumlahnya ditentukan kelompok)
 - [ ] Uji dosen: `docker compose stop db`, lalu `stop web`, nyalakan lagi, catat tampilannya (`docs/uji-alpha-uat.md` bagian 3)
 - [ ] Perintah reset sandi (bagian 8) lewat `docker compose exec`. Isi perintahnya (PHP dan SQL) sudah diuji di luar Docker dengan jalur berkas disesuaikan (13 Des 2026). Belum dijalankan di dalam container.
-- [ ] Login Google (bagian 9) di perangkat sungguhan: Client ID sudah dibuat dan dipasang (13 Des 2026). Tombol tampil di situs hidup dan pengambilan kunci Google dari container berhasil, tetapi login Google asli belum pernah diuji.
+- [ ] Login Google (bagian 9) di perangkat sungguhan: Client ID sudah dibuat dan dipasang (13 Des 2026). Tombol tampil di situs hidup dan pengambilan kunci Google dari container berhasil, satu login Google asli berhasil di Chrome Mac (13 Des 2026 malam, dari foto). Masuk ulang, uji penolakan, dan perangkat lain belum diuji.
 - [ ] Seluruh bagian 6
 
 ## 8. Lupa sandi dan akun demo
