@@ -1,7 +1,7 @@
 <script setup>
 // Tombol "Masuk dengan Google" dengan pemisah "atau". Hilang seluruhnya bila Client ID kosong, sumber data
 // bukan PHP, atau skrip Google gagal dimuat, sehingga form email dan kata sandi tetap jalan.
-// [USULAN] Belum ada frame Figma. Isi tombol dibuat Google; yang bisa diatur hanya tema, bentuk, dan lebar.
+// [USULAN] Belum ada frame Figma. Isi tombol dibuat Google; yang bisa diatur hanya tema, bentuk, lebar, teks, dan bahasa.
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { setupGoogleIdentity } from '@/lib/googleIdentity'
 import { DATA_SOURCE } from '@/services'
@@ -31,6 +31,8 @@ function renderButton() {
     size: 'large',
     shape: 'pill',
     text: props.text,
+    // hl=id di URL skrip saja belum cukup di peramban berbahasa Inggris
+    locale: 'id',
     width: String(Math.min(MAX_WIDTH, Math.round(buttonHost.value.getBoundingClientRect().width))),
   })
 }

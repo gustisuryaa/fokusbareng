@@ -14,8 +14,9 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
   - Chrome Mac, akun Google kedua milik Gusti: masuk lewat Google sampai Dasbor (nama tampil dari akun Google, 0 poin, 0 menang, 0 kalah, 0 seri). Setelah keluar, `/masuk` menampilkan tombol personal ("Sign in as <nama>", berbahasa Inggris). Menurut dokumen Google, tombol personal hanya tampil untuk akun yang sudah pernah masuk ke situs lewat Google, jadi ini bukti kedua bahwa login terjadi.
   - Android, data seluler 4G+: `/daftar` terbuka di domain publik. Tombol personal tampil (juga berbahasa Inggris), catatan Google dan catatan data tampil, tidak terlihat meluap. Klik di Android belum dilaporkan. Peramban tidak terlihat di foto.
   - GitHub `main` sama dengan lokal (`5882b6d`), pohon kerja bersih (dicek 13 Des 2026 malam).
-  - **Belum:** angka database (perintah di bagian "Uji"), masuk ulang dengan akun yang sama (tidak boleh membuat akun kedua), uji penolakan (`auth/use-google` dan `auth/account-exists-with-different-credential`), apakah akun penguji ada di Test users, foto layar Google saat klik pertama, Safari iPhone, peramban dalam aplikasi, aturan rate limit Cloudflare ("berisi" `aksi=masuk`).
+  - **Belum:** semuanya ada di bagian D di bawah (D1 sampai D11), dengan cara uji dan hasil yang benar.
   - Gusti mematikan Docker 13 Des 2026 sekitar 19.17 (keluar rumah). Cek `docker compose --profile tunnel ps` sebelum menguji, lalu nyalakan lagi dengan runbook bagian 2.
+- **Diperbarui 14 Des 2026:** butir 8 dipasang: `locale: 'id'` di `src/components/auth/GoogleSignInButton.vue` (belum di-commit). `npm test` 109 lolos dan 3 dilewati (PHP). Dua build lolos, dan opsi `locale` masuk bundel hanya bila Client ID terisi. Jalur galat penolakan dilacak di kode (D5 dan D6). Uji nyata yang tersisa butuh Docker, akun, dan perangkat Gusti: lihat bagian D.
 
 ## Tujuan
 
@@ -47,7 +48,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 | Daftar akun demo | Tanpa sandi di repo | Repo bisa dilihat orang lain. Sandi dicatat di kertas atau catatan pribadi. |
 | Cabang | `google-login`, dibuat Gusti sebelum commit pertama Google. Digabung ke `main` lewat PR #1 (13 Des 2026, 14.27) | Gusti memutuskan progres dijadikan ke `main` (13 Des 2026, 18.31). Usulan tanggal batas 28 Des 2026 tidak berlaku lagi. Bila Google gagal diuji, matikan dengan mengosongkan `GOOGLE_CLIENT_ID`. |
 | Kunci publik Google | Sertifikat dari `https://www.googleapis.com/oauth2/v1/certs`, cache satu jam di berkas sementara. `kid` yang belum dikenal memicu ambil ulang, paling cepat tiap 60 detik. Google tidak terjangkau: cache lama dipakai. | Format sudah dicek (objek `kid` ke sertifikat PEM). Tanpa pustaka. |
-| Bahasa tombol | `hl=id` di URL skrip | Dokumen Google: bahasa diatur lewat `hl` dan `locale`. Teramati 13 Des 2026 malam: `hl` saja belum cukup (tombol berbahasa Inggris di peramban berbahasa Inggris). Usulan `locale: 'id'` ada di butir 8 keputusan. Dokumen yang sama bilang ukuran tombol bisa berbeda tiap bahasa. |
+| Bahasa tombol | `hl=id` di URL skrip dan `locale: 'id'` di `renderButton` | Dokumen Google: bahasa diatur lewat `hl` dan `locale`. Teramati 13 Des 2026 malam: `hl` saja belum cukup (tombol berbahasa Inggris di peramban berbahasa Inggris). `locale` dipasang 14 Des 2026 (butir 8). Dokumen yang sama bilang ukuran tombol bisa berbeda tiap bahasa. Lebar tombol sudah kita tetapkan lewat `width`. |
 | Penjaga skema | `CHECK chk_pengguna_masuk`: akun harus punya sandi atau `google_sub` | Mencegah baris tanpa cara masuk. |
 | Kode galat baru | `auth/account-exists-with-different-credential`, `auth/use-google`, `auth/invalid-google-token`, `auth/google-unavailable` | Ada di `backend/lib/` dan `ERROR_CODES` (`src/services/errors.js`). |
 
@@ -60,7 +61,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 5. **Teks di halaman Landing bagian `#data`** (daftar data yang disimpan). Akun Google menyimpan juga ID akun Google. Teks itu dari Figma, jadi belum diubah. Halaman Daftar sudah punya catatan [USULAN] sendiri di bawah tombol Google.
 6. **Aturan 11 CLAUDE.md.** Catatan pengecualian sementara sudah ditambahkan di laptop ini. Setelah kelompok setuju, ubah aturannya dengan benar atau hapus catatannya.
 7. **Publish app (status Google Auth Platform).** Saat ini Testing. Dokumen Google: aplikasi Testing yang hanya meminta scope dasar (`openid`, `email`, `profile`) bisa dimasuki siapa saja, tetapi pengguna melihat layar peringatan bahwa aplikasi sedang diuji. Aplikasi Published tanpa verifikasi merek: siapa saja bisa masuk, nama dan logo tidak tampil, dan peringatan serta batas 100 pengguna berlaku untuk scope sensitif atau terbatas. Kita tidak memakai scope itu, tetapi itu kesimpulan dari tabel Google, belum diuji. Usulan: Publish setelah uji dengan akun penguji lolos. Isi homepage `https://fokusbareng.my.id` dan privacy `https://fokusbareng.my.id/#data` (belum pasti diterima Console), tambahkan `fokusbareng.my.id` di Authorized domains bila diminta, lalu uji sekali dengan akun di luar daftar Test users. Verifikasi merek (2 sampai 3 hari kerja) opsional dan memunculkan nama dan logo.
-8. **Bahasa tombol Google.** `hl=id` di URL skrip belum cukup: tombol tampil berbahasa Inggris di peramban berbahasa Inggris (teramati 13 Des 2026 malam, Mac dan Android). Dokumen Google meminta `locale` di `renderButton` juga. Usulan: tambah `locale: 'id',` di `src/components/auth/GoogleSignInButton.vue` (objek `gsi.renderButton`, di bawah `text: props.text,`) dan perbaiki komentar di atas berkas itu (tertulis hanya tema, bentuk, dan lebar yang bisa diatur). Tidak ada tes yang menyentuh opsi ini. Perlu build ulang image `web`. Belum dipasang, menunggu persetujuan Gusti. Belum terbukti bahwa tombol personal ikut jadi Indonesia.
+8. **Bahasa tombol Google.** Dipasang 14 Des 2026 (belum di-commit). `hl=id` di URL skrip belum cukup: tombol tampil berbahasa Inggris di peramban berbahasa Inggris (teramati 13 Des 2026 malam, Mac dan Android). Dokumen Google menyebut `locale` sebagai opsi `renderButton`, jadi `locale: 'id',` sekarang ada di objek `gsi.renderButton` di `src/components/auth/GoogleSignInButton.vue` (di bawah `text: props.text,`), dan komentar di atas berkas itu dibetulkan. Tidak ada tes baru: ini opsi konfigurasi, dan uji komponen butuh dependensi baru yang belum disetujui. Dicek lewat bundel: opsi ada di build dengan Client ID dan tidak ada di build tanpa Client ID. Perlu build ulang image `web` (D1). **Belum terbukti** bahwa tombol personal ikut jadi Indonesia: lihat D3.
 
 ## Daftar tugas
 
@@ -83,17 +84,37 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 - [x] B9. `Dockerfile` (ARG `VITE_GOOGLE_CLIENT_ID`), `docker-compose.yml` (build arg dan `GOOGLE_CLIENT_ID` ke `web`; YAML dicek), `.env.example`, `backend/.env.example`.
 - [x] B10. `docs/runbook-expo.md` bagian 9, `backend/README.md` (bagian Login Google dan uji), catatan di CLAUDE.md (hanya lokal).
 - [x] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Selesai 13 Des 2026 (sore) di situs hidup dengan Client ID asli, tema gelap, tanpa klik Google. Hasil: satu tombol, tinggi terlihat **40 px** (iframe 44 px), lebar 350 px di layar 390 dan 400 px di layar 1440, tanpa kotak putih, tidak meluap (lebar dokumen sama dengan lebar layar), konsol kosong. Fokus keyboard (diperiksa di layar 390, halaman Daftar): Tab dari kolom sandi sampai ke tombol Google dalam 3 langkah, dan cincin fokus biru terlihat. Teks tombol: "Login dengan Google" di tab Masuk, "Daftar dengan Google" di tab Daftar. Belum diperiksa: galat dari server di `formError` (butuh klik Google asli).
+- [x] B12. Butir 8: `locale: 'id'` di `renderButton` (14 Des 2026, belum di-commit). Uji: `npm test` (109 lolos, 3 dilewati karena tanpa PHP), `npm run build` tanpa dan dengan Client ID, dan isi bundel (opsi ada hanya di build dengan Client ID). Tidak ada tes komponen: dependensi baru belum disetujui. Hasil di peramban berbahasa Inggris: D3.
 
 ### C. Selesai
 
 - [x] Rencana ini ditulis (13 Des 2026).
 - [x] A1 sampai B10 dikerjakan dan diuji (13 Des 2026).
 
+### D. Uji nyata (Gusti, di akun dan perangkat sendiri)
+
+Claude tidak bisa mengerjakan D1 sampai D11: VM Claude tidak punya Docker, PHP, atau MySQL, dan uji ini butuh akun Google dan perangkat Gusti. Jalur galat untuk D5 dan D6 sudah dilacak di kode (14 Des 2026): `aksi_masuk` membalas `auth/use-google`, `aksi_masuk_google` membalas `auth/account-exists-with-different-credential`, klien meneruskan `code` apa adanya, dan `AuthView.vue` mengubahnya jadi pesan di bawah. `backend/tests/uji_google.php` sudah menguji kedua kode itu di sisi server. Yang belum terlihat: pesan itu di layar asli.
+
+Cara membaca angka database (`akun / akun_google / tanpa_sandi`): akun sandi baru menambah 1 ke `akun`. Akun Google baru menambah 1 ke ketiganya. Masuk ulang dan semua penolakan tidak mengubah angka.
+
+- [ ] D1. Nyalakan Docker dan bangun ulang image `web`. Cara: `open -a Docker`, tunggu siap, lalu di folder proyek `docker compose --profile tunnel up -d --build web db tunnel` dan `docker compose --profile tunnel ps`. Jangan pakai `-v` (menghapus database). Benar bila: tiga container jalan dan `https://fokusbareng.my.id` terbuka.
+- [ ] D2. Angka database awal. Cara: perintah di bagian "Uji". Benar bila: `4 / 1 / 1` (3 akun sandi dari pukul 17.17 ditambah akun Google dari uji 13 Des malam), kalau tidak ada akun lain sejak itu. Catat angkanya, lalu bandingkan sesudah tiap uji di bawah.
+- [ ] D3. Bahasa tombol (butir 8). Cara: Chrome Mac berbahasa Inggris, dengan sesi Google akun kedua (yang sudah pernah masuk), buka `https://fokusbareng.my.id/masuk`. Benar bila: teks tombol personal berbahasa Indonesia. Bila masih Inggris: foto layarnya dan catat di sini. Jangan tambah opsi lain tanpa dokumen Google yang mendukung.
+- [ ] D4. Masuk ulang dengan akun yang sama. Cara: dari D3, ketuk tombol personal. Benar bila: masuk ke Dasbor dengan nama dan statistik yang sama, dan angka tidak berubah.
+- [ ] D5. Penolakan `auth/use-google`. Cara: keluar, tab Masuk, isi email akun Google tadi dan sandi apa saja (minimal 6 karakter). Benar bila: muncul "Email ini terdaftar lewat Google. Masuk dengan tombol Google." Angka tidak berubah.
+- [ ] D6. Penolakan `auth/account-exists-with-different-credential`. Cara: pilih akun Google yang belum pernah masuk ke situs, tetapi emailnya sudah terdaftar dengan sandi. Boleh memakai salah satu akun sandi lama, atau daftar dulu dengan sandi memakai email itu lalu keluar. Lalu ketuk Google dan pilih akun itu. Benar bila: muncul "Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi." Angka: tidak berubah, atau `akun` +1 bila kamu mendaftar dulu.
+- [ ] D7. Test users. Cara: Google Cloud Console, project `fokusbareng`, Google Auth Platform, Audience. Catat: status (Testing atau In production), dan apakah email akun kedua ada di daftar Test users.
+- [ ] D8. Layar Google saat klik pertama (keputusan 7). Cara: jendela Tamu Chrome, akun Google yang belum pernah masuk ke situs (lebih baik yang tidak ada di Test users). Foto layar tiap langkah sampai Dasbor. Benar bila: masuk berhasil. Catat apakah ada layar peringatan "aplikasi belum diverifikasi". Angka: ketiga kolom +1.
+- [ ] D9. Safari iPhone, data seluler. Cara: buka `/masuk`, ketuk Google. Benar bila: masuk ke Dasbor. Catat bila popup diblokir. Bila akunnya baru, ketiga kolom +1.
+- [ ] D10. Peramban dalam aplikasi. Cara: kirim tautan situs ke dirimu lewat WhatsApp atau Instagram, lalu buka dari sana. Benar bila: form email dan sandi tetap bisa dipakai, walau tombol Google gagal atau Google menolak. Foto layarnya.
+- [ ] D11. Aturan rate limit Cloudflare. Cara: dashboard Cloudflare, Security, WAF, Rate limiting rules, buka aturannya. Benar bila: kondisinya "URI Query String **berisi** `aksi=masuk`" (bukan "sama dengan"). Dengan "berisi", `aksi=masuk_google` sudah ikut.
+
 ## Berkas yang berubah (sudah di-commit dan digabung ke `main`)
 
 Baru: `backend/lib/google.php`, `backend/tests/uji_google.php`, `database/migrasi-google-login.sql`, `src/lib/googleIdentity.js`, `src/components/auth/GoogleSignInButton.vue`, `tests/googleIdentity.test.js`, `docs/rencana-google-login.md`.
 Diubah: `backend/api/index.php`, `backend/config.php`, `backend/lib/auth.php`, `backend/.env.example`, `backend/README.md`, `database/fokusbareng.sql`, `docs/runbook-expo.md`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`, `src/services/errors.js`, `src/services/index.js`, `src/services/php/index.js`, `src/views/AuthView.vue`, `tests/phpApi.test.js`.
 Hanya lokal (tidak ikut Git): `CLAUDE.md`.
+Belum di-commit (14 Des 2026): `src/components/auth/GoogleSignInButton.vue` (butir 8) dan `docs/rencana-google-login.md`.
 
 ## Bagian Gusti (Claude tidak bisa mengerjakan)
 
@@ -101,7 +122,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 2. Google Cloud: **sudah** (13 Des 2026). Project `fokusbareng`, Branding (nama FokusBareng, domain `fokusbareng.my.id`), Audience External dengan status **Testing**, client Web application `FokusBareng Web`. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Sisa: tombol **Publish app** terkunci sampai URL homepage dan URL privacy policy diisi di Branding. Dokumen Google berbeda soal apakah Testing sudah cukup, jadi uji dulu dengan akun yang bukan pemilik project (runbook bagian 9). Publish hanya bila uji gagal atau peringatannya mengganggu. Google bisa butuh 5 menit sampai beberapa jam untuk menerima origin baru.
 3. Isi `.env` milikmu sendiri: `GOOGLE_CLIENT_ID=<Client ID>`. Client ID bukan rahasia. Tidak ada secret yang dipakai.
 4. Uji manual di 4 browser: Chrome desktop, Safari iPhone, Chrome Android, dan satu browser dalam aplikasi (misalnya dari WhatsApp atau Instagram).
-5. Tambah `aksi=masuk_google` ke aturan rate limit Cloudflare.
+5. Cek aturan rate limit Cloudflare memakai "berisi `aksi=masuk`" (D11). Dengan "berisi", `aksi=masuk_google` sudah ikut, jadi tidak perlu menambah aturan.
 6. Bila CSP ditambah nanti: izinkan domain Google, atau tombol hilang diam-diam.
 
 ## Urutan deploy (setelah semua tugas B selesai)
@@ -112,7 +133,7 @@ Hanya lokal (tidak ikut Git): `CLAUDE.md`.
 4. Isi `GOOGLE_CLIENT_ID` di `.env`.
 5. `docker compose --profile tunnel up -d --build web db tunnel`.
 6. Uji di 4 browser.
-7. Tambah `aksi=masuk_google` ke aturan Cloudflare.
+7. Cek aturan Cloudflare memakai "berisi `aksi=masuk`". Bila ya, `aksi=masuk_google` sudah ikut.
 8. Bila ada masalah: kosongkan `GOOGLE_CLIENT_ID` dan build ulang. Tombol hilang, jalur sandi tetap jalan.
 
 ## Sinkron dokumen setelah gabung ke `main`
@@ -142,8 +163,9 @@ Bila Google dibatalkan (kodenya sudah di `main`): tulis di butir 9 bahwa fitur d
 - Kunci publik Google diambil dari container lewat HTTPS keluar. Bila gagal, `masuk_google` menolak. Jalur sandi tetap jalan.
 - Kebijakan B: akun sandi lama tidak pulih lewat Google. Hanya reset oleh pengelola.
 - Email di jalur sandi tidak diverifikasi. Orang yang mendaftar dengan email milik orang lain (belum terdaftar) membuat pemilik aslinya ditolak saat menekan Google (`account-exists-with-different-credential`). Itu gangguan, bukan pembajakan. Pengelola bisa mereset atau menghapus akunnya.
+- Bila email sebuah akun Google dipakai ulang oleh akun Google lain (`sub` berbeda), `masuk_google` menolaknya dengan `auth/account-exists-with-different-credential` (sudah diuji di `uji_google.php`), tetapi pesan di layar menyebut "kata sandi", padahal akun itu tidak punya sandi. Jarang terjadi dan tidak membuka celah keamanan. Betulkan teksnya bila terjadi.
 - Plan C (Vercel + Supabase) tidak punya Google.
-- Tampilan tombol dilihat 13 Des 2026 di situs hidup (hasil di B11) dan lewat satu login asli di Chrome Mac (lihat Status). Yang belum terverifikasi: ada tidaknya layar peringatan Testing (tidak ada fotonya), waktu tombol muncul di jaringan biasa, Safari iPhone, dan klik di Chrome Android. Bahasa tombol mengikuti peramban pengunjung (teramati: Inggris) sampai `locale` dipasang (butir 8).
+- Tampilan tombol dilihat 13 Des 2026 di situs hidup (hasil di B11) dan lewat satu login asli di Chrome Mac (lihat Status). Yang belum terverifikasi: ada tidaknya layar peringatan Testing (tidak ada fotonya), waktu tombol muncul di jaringan biasa, Safari iPhone, dan klik di Chrome Android. `locale: 'id'` dipasang 14 Des 2026 (butir 8). Hasilnya di peramban berbahasa Inggris belum dilihat (D3).
 - Tombol personal menampilkan nama dan email pemilik sesi Google di peramban itu. Di expo, laptop demo yang masuk ke akun Google pribadi menampilkannya ke pengunjung. Pakai profil Chrome khusus demo atau jendela Tamu.
 - Di ponsel, jarak baris paragraf kedua di halaman Daftar lebih longgar karena `.auth__data-link` memakai `min-height: var(--tap-min)` (aturan 13). Bukan bug Google. Cocokkan dengan Figma bila mengganggu.
 - Lebar tombol dihitung sekali saat digambar (`shortcut:` di komponen). Memutar layar di ponsel tidak menggambar ulang.
