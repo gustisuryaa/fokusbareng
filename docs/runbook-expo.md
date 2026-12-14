@@ -39,7 +39,7 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 | Satu pengunjung saja yang galat koneksi | Sinyal ponsel pengunjung | Minta muat ulang halaman. Aplikasi mencoba lagi sendiri. |
 | Pengguna mendapat 429 saat masuk | 5 kali salah sandi per akun dalam 5 menit | Tunggu 5 menit. Jangan membuat ulang container saat expo ramai: semua sesi login ikut hilang. |
 | Pengunjung lupa sandi | Aplikasi tidak punya fitur lupa sandi | Reset sandinya (bagian 8), atau minta daftar lagi dengan email lain. |
-| Halaman blokir sementara dari Cloudflare (10 detik) | Aturan rate limit mengenai IP bersama | Tunggu 10 detik. Bila sering, naikkan batasnya (bagian 6). |
+| Daftar, masuk, atau buat room gagal sebentar dengan pesan galat koneksi | Aturan rate limit Cloudflare: lebih dari 60 permintaan aksi itu dari satu IP dalam 10 detik (Cloudflare menjawab 429 dengan halaman HTML, bukan JSON) | Tunggu 10 detik. Bila sering, naikkan angka 60 di aturan 2 (bagian 6). |
 | Battle yang berjalan berhenti saat laptop tidur | Laptop masuk mode tidur | Bangunkan laptop. Pemain yang putus lebih dari 10 detik dinilai sesuai aturan putus. |
 
 ## 4. Rencana cadangan
@@ -86,7 +86,7 @@ docker compose --profile tunnel up -d web db tunnel
 - [ ] DNS: kedua nama memakai CNAME ke tunnel dengan proxy menyala.
 - [ ] SSL/TLS: **Always Use HTTPS** menyala. Wake Lock layar Arena butuh HTTPS.
 - [ ] Aturan redirect `www.fokusbareng.my.id` ke `fokusbareng.my.id`. Cookie login berlaku per alamat. Tanpa redirect, pengunjung yang masuk lewat `www` tampak belum masuk di alamat tanpa `www`.
-- [ ] Satu aturan **rate limiting** (paket Free hanya boleh satu): URI Query String berisi `aksi=daftar`, `aksi=masuk`, atau `aksi=buat_room`; karakteristik IP; periode 10 detik; sekitar 30 permintaan; aksi Block 10 detik. **Jangan** masukkan `ambil_room` atau `detak_kehadiran`: pengunjung expo berbagi satu IP, dan polling tiap detik akan memblokir semua orang.
+- [ ] **Rate limiting: dua aturan, sudah dibuat dan diuji 14 Des 2026 (rinciannya di D11 `docs/rencana-google-login.md`).** Cek: Security rules menampilkan Rate limiting rules 1 dari 1, dan Rules menampilkan 1 URL Rewrite aktif. Paket Free hanya boleh memakai Path di aturan rate limit, jadi ada dua aturan. Aturan 1 (Rules, Transform Rules, URL Rewrite, `Cap rl untuk aksi sensitif`) menulis ulang path `/api/index.php` menjadi `/api/index.php/rl` bila `aksi` adalah `daftar`, `masuk`, `masuk_google`, atau `buat_room`. Bila aturannya dibuat ulang: di kolom path isi `api/index.php/rl` tanpa garis miring awal, karena kolomnya sudah menampilkan `/`. Aturan 2 (Security rules, `Batas laju aksi sensitif`): Path `/api/index.php/rl`, karakteristik IP, periode 10 detik, 60 permintaan, aksi Block 10 detik. **Jangan** buat aturan rate limit untuk seluruh `/api/index.php`: polling `ambil_room` dan `detak_kehadiran` memblokir semua pengunjung yang berbagi satu IP. Aturan 1 bergantung pada Apache yang menerima path tambahan setelah `index.php`. Bila daftar atau masuk gagal sesudah `docker/apache.conf` diubah, hapus aturan 1 (aturan 2 sendirian tidak berbuat apa-apa).
 - [ ] **Bot Fight Mode**: bila menyala, uji daftar dan buat room dari ponsel di data seluler. Bila gagal, matikan.
 - [ ] Hostinger: domain aktif, masa berlaku melewati 7 Jan 2027, nameserver mengarah ke Cloudflare.
 - [ ] Setelah expo: lepaskan `fokusbareng.my.id` dari proyek Vercel.
@@ -152,7 +152,7 @@ docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("http
 ```
 
 6. Uji di empat tempat: Chrome desktop, Safari iPhone, Chrome Android, dan jendela private. Daftar lewat Google dengan akun yang bukan pemilik project, keluar, masuk lagi lewat Google. Lalu tekan Google dengan email yang sudah terdaftar memakai sandi: pesan penolakan harus muncul.
-7. Aturan rate limit Cloudflare (bagian 6) memakai "berisi `aksi=masuk`", jadi `aksi=masuk_google` sudah ikut. Cek bahwa aturanmu memang memakai "berisi", bukan "sama dengan".
+7. Aturan rate limit Cloudflare (bagian 6): sudah dibuat dan diuji 14 Des 2026. `masuk_google` ikut aturan 1. Tidak ada yang perlu dikerjakan di sini.
 
 **Perlu diketahui:**
 
