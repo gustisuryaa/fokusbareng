@@ -1,4 +1,5 @@
 <script setup>
+import { authStore } from '@/stores/authStore'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
@@ -13,7 +14,7 @@ import { reloadFromTop } from '@/lib/reloadPage'
     <BrandLogo class="heading-24" />
     <p class="gate__message body-16-regular" role="alert">
       <AppIcon name="alert" />
-      <span>Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.</span>
+      <span>{{ authStore.issue || 'Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.' }}</span>
     </p>
     <AppButton @click="reloadFromTop">Coba lagi</AppButton>
   </main>

@@ -27,7 +27,7 @@ Mengikuti Figma (page User Flow).
 6. Setelah tamu ada dan Notes 2/2, host menekan **"Mulai Adu Fokus"**. Ini menulis `startRequested = true`.
 7. Kedua pemain melihat **Konfirmasi Kefokusan** (WBS 2.3.4; M20 host, M20g tamu). Masing-masing menekan **"Aku siap"**, yang menulis `ready/{uid} = true`.
 8. **Batal** di Konfirmasi oleh siapa pun: `startRequested = false` dan kedua `ready` dihapus. Keduanya kembali ke Lobi.
-9. Setelah kedua `ready` bernilai true, host menulis data battle: waktu mulai dari server dan jadwal Check-In. Sejak itu durasi dan Notes terkunci.
+9. Setelah kedua `ready` bernilai true, server PHP memulai battle dan menyimpan waktu mulai serta jadwal Check-In. Sejak itu durasi dan Notes terkunci.
 10. Arena berjalan. Check-In muncul **bersamaan** untuk kedua pemain.
 11. Battle berakhir dengan satu hasil: menang/kalah atau seri.
 12. Layar Hasil. Yang kalah melihat popup Notes pemenang. Kalau seri, Notes tidak ditampilkan ke siapa pun.
@@ -92,15 +92,12 @@ Sejak 4 Des 2026 wasit berjalan di PHP (`backend/lib/wasit.php`). Sebelumnya di 
 - Jadwal Check-In dibuat server saat kedua pemain siap (`konfirmasi_siap`). Waktu mulai memakai jam server.
 - Jawaban Check-In dicatat dengan jam server (`jawab_check_in`). Jawaban di luar jendela 20 detik ditolak.
 - Kehadiran memakai detak tiap 2 detik (`detak_kehadiran`); detak yang lebih lama dari 6 detik berarti terputus. Page Visibility API dan Screen Wake Lock tetap dipakai di klien.
-- Setiap kali room dibaca (`ambil_room`, `buka_room`) atau diklaim (`klaim_hasil`), server menilai kondisi dan menulis hasil bila sudah ada keputusan. Hasil hanya ditulis sekali karena baris room dikunci.
+- Saat peserta membaca room (`ambil_room`, `buka_room`) atau meminta penilaian (`klaim_hasil`), server menilai kondisi dan menulis hasil bila sudah ada keputusan. Hasil hanya ditulis sekali karena baris room dikunci.
 - Poin ditulis server bersama hasil (`tulis_hasil`, di Supabase `privat.tulis_hasil`); klien hanya membacanya.
 - Notes lawan hanya terbaca bila hasil menyatakan lawan itu pemenang. Isinya disimpan di tabel `notes_peserta`, terpisah dari room.
 - Logika wasit yang sama ditulis sebagai fungsi murni di `src/domain/referee.js`, dipakai mock dan untuk tampilan klien. `backend/tests/uji-wasit.mjs` (PHP) dan `supabase/tests/uji-wasit.mjs` (SQL) memastikan keputusan server sama dengan `referee.js`.
 
-**Celah yang tidak bisa ditutup server (diputuskan: opsi A, Gusti 23 Nov; kabarkan ke Naufal):** jadwal Check-In terbaca klien sejak battle mulai (bisa dilihat lewat DevTools). `referee.js` membaca jadwal hanya lewat `getCheckInWindows()`, jadi pindah ke opsi B cukup mengganti fungsi itu.
-- **Opsi A:** terima sebagai batasan MVP. Klaimnya menjadi "mencegah curang kasual". *Rekomendasi untuk expo.*
-- **Opsi B:** Check-In dipicu klien lawan secara live. Struktur `battle/checkIns` berubah, perlu Catatan Perubahan.
-- **Opsi C:** Cloud Functions. Butuh paket Blaze, di luar anggaran. (Tidak relevan lagi sejak pindah ke Supabase.)
+**Jadwal pada versi PHP.** Server menyimpan jadwal lengkap. API hanya mengirim Check-In yang sudah dibuka. Server memeriksa waktu jawaban dan menetapkan hasil. Gangguan layanan tidak mengubah rumus poin atau toleransi putus yang berlaku.
 
 Jadwal dibuat server, jadi jarak 4 sampai 8 menit antar Check-In tidak bisa diubah klien.
 
@@ -138,7 +135,7 @@ Berlaku untuk `tests/referee.test.js` (fungsi murni), `backend/tests/uji-wasit.m
 | Tamu yang sudah tercatat | menunggu / siap | Lobi tamu |
 | Host atau tamu | berjalan | Arena (dipulihkan dari waktu server) |
 | Host atau tamu | selesai | Hasil |
-| Orang lain | sudah ada tamu | M27 room penuh |
+| Orang lain | sudah ada tamu | M27 room penuh tanpa nama dan UID peserta |
 | Siapa pun | kedaluwarsa, tidak ada, atau salah | M26 tautan tidak berlaku |
 
 - **Room kedaluwarsa saat host menunggu:** Lobi host berganti ke M26, dengan tombol "Buat room baru".

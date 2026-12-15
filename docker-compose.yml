@@ -4,8 +4,20 @@
 # Port 8080/3307/8081 dipilih supaya tidak bentrok dengan MAMP (80/3306).
 # Sandi database wajib diisi di .env (DB_PASSWORD, DB_ROOT_PASSWORD), tidak ada sandi bawaan.
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   web:
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/api/health') === false ? 1 : 0);"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
     build:
       context: .
       args:
@@ -29,6 +41,7 @@ services:
     restart: unless-stopped
 
   db:
+    logging: *logging
     image: mysql:8.4
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Isi DB_PASSWORD dan DB_ROOT_PASSWORD di .env (lihat .env.example)}
@@ -43,13 +56,14 @@ services:
       # Skema hanya diimpor saat volume masih kosong (pertama kali)
       - ./database/fokusbareng.sql:/docker-entrypoint-initdb.d/01-skema.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -e "SELECT 1 FROM pengguna LIMIT 0"']
       interval: 5s
       timeout: 3s
       retries: 20
     restart: unless-stopped
 
   phpmyadmin:
+    logging: *logging
     image: phpmyadmin:5
     ports:
       - "127.0.0.1:8081:80"
@@ -62,12 +76,14 @@ services:
   # Hanya jalan dengan: docker compose --profile tunnel up -d   (token di .env: CLOUDFLARE_TUNNEL_TOKEN)
   # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/runbook-expo.md).
   tunnel:
+    logging: *logging
     image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate run
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
     depends_on:
-      - web
+      web:
+        condition: service_healthy
     restart: unless-stopped
     profiles: ["tunnel"]
 

@@ -200,7 +200,7 @@ const refereeRules = [
   { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
 
-const pointsText = `Battle penuh: menang dapat ${rules.points.win} poin, seri ${rules.points.draw}, kalah ${rules.points.lose}. Bila battle berakhir lebih cepat, poinnya sebanding dengan menit yang berjalan. Belajar mandiri dapat 1 poin tiap ${SOLO_RULES.minutesPerPoint} menit.`
+const pointsText = `Battle penuh: menang dapat ${rules.points.win} poin, seri ${rules.points.draw}, kalah ${rules.points.lose}. Bila battle berakhir lebih cepat, poinnya sebanding dengan menit yang berjalan. Duel yang berakhir sebelum Check-In pertama tidak mendapat poin. Dengan Check-In aktif, Belajar Mandiri memberi 1 poin tiap ${SOLO_RULES.minutesPerPoint} menit.`
 
 const MINUTE = 60_000
 function rhythmOf(technique) {
@@ -420,7 +420,7 @@ function tierBadgeSize(tierId) {
         <div class="landing__wrap landing__stack">
           <div class="landing__heading landing__tiers-head">
             <h2 id="tiers-title" class="heading-28 d-heading-40">
-              <span class="landing__setup">Poin terkumpul tiap battle.</span> <br class="only-desktop" />Gelar naik sendiri.
+              <span class="landing__setup">Kumpulkan poin.</span> <br class="only-desktop" />Gelar naik sendiri.
             </h2>
             <p class="body-14-regular d-body-16-regular landing__muted">{{ pointsText }}</p>
           </div>

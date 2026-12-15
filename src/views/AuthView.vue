@@ -64,7 +64,6 @@ const MESSAGES = {
 const GOOGLE_ERRORS = {
   [ERROR_CODES.ACCOUNT_EXISTS_OTHER_CREDENTIAL]: MESSAGES.emailHasPassword,
   [ERROR_CODES.GOOGLE_UNAVAILABLE]: MESSAGES.googleUnavailable,
-  unavailable: MESSAGES.network,
 }
 
 function validate() {
@@ -105,6 +104,8 @@ async function submit() {
       // Format lolos di klien, tetapi domainnya ditolak Supabase Auth
       errors.email = MESSAGES.email
       nextTick(() => emailField.value?.focus())
+    } else if (error.code === ERROR_CODES.INVALID_ARGUMENT) {
+      formError.value = error.message
     } else if (error.code === ERROR_CODES.INVALID_CREDENTIAL) {
       formError.value = MESSAGES.wrongCredential
     } else if (error.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
@@ -112,7 +113,7 @@ async function submit() {
     } else if (error.code === ERROR_CODES.USE_GOOGLE) {
       formError.value = MESSAGES.useGoogle
     } else {
-      formError.value = MESSAGES.network
+      formError.value = ['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code) ? error.message : MESSAGES.network
     }
   } finally {
     submitting.value = false
@@ -128,7 +129,9 @@ async function submitGoogle(credential) {
     await signInWithGoogle({ credential })
     await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
-    formError.value = GOOGLE_ERRORS[error.code] ?? MESSAGES.googleFailed
+    formError.value = ['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code)
+      ? error.message
+      : GOOGLE_ERRORS[error.code] ?? MESSAGES.googleFailed
   } finally {
     submitting.value = false
   }

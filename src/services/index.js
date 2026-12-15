@@ -1,14 +1,12 @@
 // Pintu masuk services. Komponen dan store hanya mengimpor dari file ini,
 // tidak pernah langsung dari mock/ atau supabase/.
 // Dimuat dinamis: hanya sumber yang dipakai yang diunduh peramban (Supabase tidak ikut di build PHP)
-const SOURCES = {
-  mock: () => import('./mock/index.js'),
-  supabase: () => import('./supabase/index.js'),
-  php: () => import('./php/index.js'),
-}
-export const DATA_SOURCE = SOURCES[import.meta.env.VITE_DATA_SOURCE] ? import.meta.env.VITE_DATA_SOURCE : 'mock'
-
-const services = await SOURCES[DATA_SOURCE]()
+export const DATA_SOURCE = import.meta.env.VITE_DATA_SOURCE || 'php'
+const services = DATA_SOURCE === 'supabase'
+  ? await import('./supabase/index.js')
+  : DATA_SOURCE === 'mock'
+    ? await import('./mock/index.js')
+    : await import('./php/index.js')
 
 export const {
   signUp,
@@ -17,6 +15,7 @@ export const {
   signOut,
   onAuthChange,
   getProfile,
+  getPlayerName,
   createRoom,
   openRoom,
   readRoom,

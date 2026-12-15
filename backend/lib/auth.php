@@ -18,8 +18,10 @@ function data_akun(string $uid): ?array
 
 function simpan_sesi_login(string $uid): void
 {
-    session_regenerate_id(true);
-    $_SESSION['uid'] = $uid;
+    if (!session_regenerate_id(true)) {
+        gagal('unavailable', 'Sesi belum bisa disimpan. Coba lagi.', 503);
+    }
+    $_SESSION = ['uid' => $uid];
 }
 
 function aksi_daftar(array $in): array
@@ -34,8 +36,11 @@ function aksi_daftar(array $in): array
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
         gagal('auth/invalid-email', 'Email tidak valid.');
     }
-    if (strlen($sandi) < 6) {
+    if (mb_strlen($sandi) < 6) {
         gagal('invalid-argument', 'Kata sandi terlalu pendek.');
+    }
+    if (str_contains($sandi, "\0") || strlen($sandi) > 72) {
+        gagal('invalid-argument', 'Kata sandi tidak valid atau melebihi 72 byte.');
     }
     $ada = q('SELECT kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
     if ($ada) {
@@ -49,12 +54,11 @@ function aksi_daftar(array $in): array
     $uid = id_acak(28);
     q('INSERT INTO pengguna (uid, nama, email, kata_sandi, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
         [$uid, $nama, $email, password_hash($sandi, PASSWORD_DEFAULT), ke_waktu(sekarang_ms())]);
-    simpan_sesi_login($uid);
     return data_akun($uid);
 }
 
 // Batas percobaan masuk: 5 kali salah per akun dalam 5 menit, lalu ditolak sampai jendela habis.
-// shortcut: dicatat di berkas sementara container web, hilang saat container dimulai ulang;
+// Dicatat di berkas sementara container web, hilang saat container dibuat ulang;
 // pindah ke tabel database bila web dijalankan lebih dari satu container.
 const MASUK_MAKS_GAGAL = 5;
 const MASUK_JENDELA_DETIK = 300;
@@ -64,46 +68,47 @@ function berkas_percobaan(string $email): string
     return sys_get_temp_dir() . '/fokusbareng-masuk-' . sha1($email);
 }
 
-function jumlah_gagal_masuk(string $email): int
+// Kunci satu akun selama pemeriksaan dan pencatatan. Jangan unlink berkas yang sedang
+// dikunci karena proses berikutnya bisa mendapat berkas baru dengan kunci berbeda.
+function periksa_sandi(string $email, string $sandi, string $hash): void
 {
-    $isi = @file_get_contents(berkas_percobaan($email));
-    $data = $isi === false ? null : json_decode($isi, true);
-    return is_array($data) && time() - $data['mulai'] <= MASUK_JENDELA_DETIK ? (int) $data['jumlah'] : 0;
-}
-
-function catat_gagal_masuk(string $email): void
-{
-    $berkas = berkas_percobaan($email);
-    $isi = @file_get_contents($berkas);
-    $data = $isi === false ? null : json_decode($isi, true);
-    if (!is_array($data) || time() - $data['mulai'] > MASUK_JENDELA_DETIK) {
-        $data = ['mulai' => time(), 'jumlah' => 0];
+    $file = fopen(berkas_percobaan($email), 'c+');
+    if (!$file) {
+        gagal('unavailable', 'Pemeriksaan masuk belum tersedia.', 503);
     }
-    $data['jumlah']++;
-    file_put_contents($berkas, json_encode($data), LOCK_EX);
+    try {
+        if (!flock($file, LOCK_EX)) gagal('unavailable', 'Pemeriksaan masuk belum tersedia.', 503);
+        $data = json_decode(stream_get_contents($file), true);
+        $now = time();
+        if (!isset($data['mulai'], $data['jumlah']) || $now - $data['mulai'] >= MASUK_JENDELA_DETIK) {
+            $data = ['mulai' => $now, 'jumlah' => 0];
+        }
+        if ($data['jumlah'] >= MASUK_MAKS_GAGAL) {
+            if (!headers_sent()) header('Retry-After: ' . ($data['mulai'] + MASUK_JENDELA_DETIK - $now));
+            gagal('auth/too-many-requests', 'Terlalu banyak percobaan masuk. Tunggu beberapa menit.', 429);
+        }
+        $benar = !str_contains($sandi, "\0") && password_verify($sandi, $hash);
+        $data['jumlah']++;
+        $isi = $benar ? '' : json_encode($data);
+        if (!rewind($file) || !ftruncate($file, 0) || fwrite($file, $isi) !== strlen($isi) || !fflush($file)) {
+            gagal('unavailable', 'Pemeriksaan masuk belum tersedia.', 503);
+        }
+        if (!$benar) gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
+    } finally {
+        fclose($file);
+    }
 }
 
 function aksi_masuk(array $in): array
 {
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     $sandi = (string) param($in, 'password', 'string');
-    if (jumlah_gagal_masuk($email) >= MASUK_MAKS_GAGAL) {
-        gagal('auth/too-many-requests', 'Terlalu banyak percobaan masuk. Tunggu beberapa menit.', 429);
-    }
-    $baris = q('SELECT uid, kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
-    // Akun buatan Google tidak punya sandi
-    if ($baris && $baris['kata_sandi'] === null) {
+    $baris = q('SELECT uid, email, kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
+    if (!$baris) gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
+    if ($baris['kata_sandi'] === null) {
         gagal('auth/use-google', 'Akun ini masuk lewat Google.');
     }
-    if (!$baris || !password_verify($sandi, $baris['kata_sandi'])) {
-        // Hanya akun yang ada yang dicatat, supaya email acak tidak memenuhi disk
-        if ($baris) {
-            catat_gagal_masuk($email);
-        }
-        gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
-    }
-    @unlink(berkas_percobaan($email));
-    simpan_sesi_login($baris['uid']);
+    periksa_sandi($baris['email'], $sandi, $baris['kata_sandi']);
     return data_akun($baris['uid']);
 }
 
@@ -116,7 +121,11 @@ function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
         gagal('auth/google-unavailable', 'Masuk dengan Google belum diaktifkan.', 503);
     }
     $klaim = verifikasi_token_google((string) param($in, 'credential', 'string'), google_client_id(), $ambilKunci);
-    $baris = q('SELECT uid FROM pengguna WHERE google_sub = ?', [$klaim['sub']])->fetch();
+    $baris = q('SELECT uid, google_sub FROM pengguna WHERE google_sub = ?', [$klaim['sub']])->fetch();
+    // Kolasi tabel MySQL bisa menyamakan dua teks yang berbeda. Identitas Google harus persis.
+    if ($baris && $baris['google_sub'] !== $klaim['sub']) {
+        gagal('auth/account-exists-with-different-credential', 'Identitas Google tidak sesuai.');
+    }
     if (!$baris) {
         if (q('SELECT 1 FROM pengguna WHERE email = ?', [$klaim['email']])->fetch()) {
             gagal('auth/account-exists-with-different-credential', 'Email ini sudah terdaftar dengan cara masuk lain.');
@@ -125,14 +134,18 @@ function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
         q('INSERT INTO pengguna (uid, nama, email, google_sub, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
             [$baris['uid'], $klaim['name'], $klaim['email'], $klaim['sub'], ke_waktu(sekarang_ms())]);
     }
-    simpan_sesi_login($baris['uid']);
     return data_akun($baris['uid']);
 }
 
 function aksi_keluar(array $in): void
 {
     $_SESSION = [];
-    session_destroy();
+    if (session_status() === PHP_SESSION_ACTIVE && !session_destroy()) {
+        gagal('unavailable', 'Belum bisa keluar. Coba lagi.', 503);
+    }
+    $params = session_get_cookie_params();
+    unset($params['lifetime']);
+    setcookie(session_name(), '', ['expires' => 1] + $params);
 }
 
 // Pengguna yang sedang masuk, atau null
@@ -143,10 +156,15 @@ function aksi_sesi(array $in): ?array
 
 function aksi_nama_pengguna(array $in): string
 {
-    uid_wajib();
-    $baris = q('SELECT nama FROM pengguna WHERE uid = ?', [(string) param($in, 'p_uid', 'string')])->fetch();
+    $saya = uid_wajib();
+    $target = (string) param($in, 'p_uid', 'string');
+    // Nama sendiri atau lawan yang berbagi room, termasuk untuk layar Hasil.
+    $baris = q('SELECT u.nama FROM pengguna u WHERE u.uid = ? AND (u.uid = ? OR EXISTS (
+        SELECT 1 FROM peserta_room saya JOIN peserta_room lawan ON lawan.id_room = saya.id_room
+        WHERE saya.uid = ? AND lawan.uid = u.uid
+    ))', [$target, $saya, $saya])->fetch();
     if (!$baris) {
-        gagal('not-found', 'Profil tidak ditemukan.');
+        gagal('not-found', 'Profil tidak ditemukan.', 404);
     }
     return $baris['nama'];
 }

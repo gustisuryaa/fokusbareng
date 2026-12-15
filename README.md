@@ -67,9 +67,12 @@ Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadang
 Login Google (opsional, mati selama `GOOGLE_CLIENT_ID` kosong): `backend/README.md` bagian Login Google dan `docs/runbook-expo.md` bagian 9.
 
 ```bash
-npm run build   # build produksi
-npm test        # tes
+VITE_DATA_SOURCE=php npm run build   # pilih sumber secara eksplisit
+npm test        # tes tanpa database
+sh scripts/gladi.sh  # integrasi MySQL 8.4 di Docker terpisah, lihat docs/runbook-expo.md bagian 5
 ```
+
+Hasil pengujian lokal dan batas cakupannya ada di [hasil gladi Docker](docs/hasil-gladi-docker.md). GitHub Actions menjalankan build dan gladi pada push dan pull request setelah workflow masuk ke GitHub.
 
 ## Tim E-Duel
 

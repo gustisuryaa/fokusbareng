@@ -10,7 +10,7 @@ function room_peserta(string $id, string $uid): array
         gagal('not-found', 'Room tidak ditemukan.');
     }
     if (!adalah_peserta($id, $uid)) {
-        gagal('permission-denied', 'Kamu bukan peserta room ini.');
+        gagal('permission-denied', 'Kamu bukan peserta room ini.', 403);
     }
     return $r;
 }
@@ -25,7 +25,7 @@ function wajib_lobi(array $r): void
 function wajib_host(array $r, string $uid): void
 {
     if ($r['uid_pembuat'] !== $uid) {
-        gagal('permission-denied', 'Hanya host yang bisa melakukan ini.');
+        gagal('permission-denied', 'Hanya host yang bisa melakukan ini.', 403);
     }
 }
 
@@ -68,14 +68,11 @@ function aksi_buka_room(array $in): string
     if (!$r) {
         return 'invalid';
     }
-    if (selesaikan($r, sekarang_ms())) {
-        $r = ambil_room_baris($id);
-    }
     if ($r['status'] === 'menunggu' && sekarang_ms() > ke_ms($r['kedaluwarsa_pada'])) {
         return 'invalid';
     }
     if (adalah_peserta($id, $saya)) {
-        if ($r['status'] === 'selesai') return 'result';
+        if ($r['status'] === 'selesai' || selesaikan($r, sekarang_ms())) return 'result';
         if ($r['status'] === 'berjalan') return 'arena';
         return $r['uid_pembuat'] === $saya ? 'host_lobby' : 'guest_lobby';
     }
@@ -86,7 +83,7 @@ function aksi_buka_room(array $in): string
     return 'full';
 }
 
-// Dibaca berkala oleh klien. Hasil yang sudah bisa diputus langsung ditulis, siapa pun yang membaca.
+// Hanya peserta boleh membaca detail dan meminta penilaian.
 function aksi_ambil_room(array $in): ?array
 {
     $saya = uid_wajib();
@@ -94,10 +91,18 @@ function aksi_ambil_room(array $in): ?array
     // Kunci sebelum SELECT biasa agar jawaban yang baru selesai ditulis ikut terbaca.
     $r = ambil_room_baris($id, true);
     if (!$r) return null;
-    if ($r['status'] === 'berjalan' && adalah_peserta($id, $saya)) {
-        selesaikan($r, sekarang_ms());
+    if (!adalah_peserta($id, $saya)) {
+        gagal('permission-denied', 'Kamu bukan peserta room ini.', 403);
     }
-    return bentuk_room($id, $saya);
+    $data = null;
+    if ($r['status'] === 'berjalan') {
+        $now = sekarang_ms();
+        $data = data_battle($id);
+        if (selesaikan($r, $now, $data)) {
+            $r = ambil_room_baris($id);
+        }
+    }
+    return bentuk_room($id, $saya, $r, $data);
 }
 
 function aksi_atur_durasi(array $in): void
@@ -198,7 +203,9 @@ function aksi_detak_kehadiran(array $in): void
 {
     $saya = uid_wajib();
     $r = room_peserta(id_room($in), $saya);
-    $online = param($in, 'p_online', 'bool') ?? false;
+    $online = param($in, 'p_online', 'bool');
+    if ($online === null) gagal('invalid-argument', 'Status kehadiran wajib diisi.');
+    if ($r['status'] === 'menunggu') wajib_lobi($r);
     $now = sekarang_ms();
     if ($r['status'] === 'selesai' || selesaikan($r, $now)) {
         return;
@@ -266,14 +273,17 @@ function aksi_klaim_hasil(array $in): void
 }
 
 // Riwayat battle milik pemanggil dalam bentuk users/{uid}/history (struktur-data.md), room demo tidak dihitung
-function riwayat(string $saya): array
+function riwayat(string $saya, ?string $id = null, bool $terakhir = false): array
 {
+    $filter = $id === null ? '' : ' AND r.id_room = ?';
+    if ($terakhir) $filter .= ' ORDER BY r.waktu_selesai DESC, r.id_room DESC LIMIT 1';
     $baris = q("SELECT r.id_room, r.waktu_mulai, r.waktu_selesai, r.durasi_menit, p.hasil, p.poin_didapat, lawan.nama AS nama_lawan
         FROM peserta_room p
         JOIN room r ON r.id_room = p.id_room
         LEFT JOIN peserta_room pl ON pl.id_room = p.id_room AND pl.uid <> p.uid
         LEFT JOIN pengguna lawan ON lawan.uid = pl.uid
-        WHERE p.uid = ? AND r.status = 'selesai' AND r.mode = 'normal'", [$saya])->fetchAll();
+        WHERE p.uid = ? AND r.status = 'selesai' AND r.mode = 'normal' $filter",
+        $id === null ? [$saya] : [$saya, $id])->fetchAll();
     $hasil = [];
     foreach ($baris as $b) {
         $mulai = ke_ms($b['waktu_mulai']);
@@ -289,9 +299,8 @@ function riwayat(string $saya): array
     return $hasil;
 }
 
-function aksi_riwayat_saya(array $in): object
+function selesaikan_tertunda(string $saya): void
 {
-    $saya = uid_wajib();
     // Battle yang ditinggal kedua pemain tidak pernah dinilai karena tidak ada yang membuka room; nilai sekarang
     $berjalan = q("SELECT r.id_room FROM room r JOIN peserta_room p ON p.id_room = r.id_room
         WHERE p.uid = ? AND r.status = 'berjalan' ORDER BY r.id_room", [$saya])->fetchAll();
@@ -299,7 +308,33 @@ function aksi_riwayat_saya(array $in): object
         $r = ambil_room_baris($b['id_room'], true);
         if ($r) selesaikan($r, sekarang_ms());
     }
+}
+
+function aksi_riwayat_saya(array $in): object
+{
+    $saya = uid_wajib();
+    selesaikan_tertunda($saya);
     return (object) riwayat($saya);
+}
+
+// Satu respons berukuran tetap, termasuk ketika riwayat sudah panjang.
+function aksi_profil_saya(array $in): array
+{
+    $uid = uid_wajib();
+    selesaikan_tertunda($uid);
+    $duel = q("SELECT SUM(p.poin_didapat) AS duelPoints,
+        SUM(LEAST(r.durasi_menit, TIMESTAMPDIFF(MINUTE, r.waktu_mulai, r.waktu_selesai))) AS duelFocusMin,
+        SUM(p.hasil = 'menang') AS wins, SUM(p.hasil = 'kalah') AS losses, SUM(p.hasil = 'seri') AS draws
+        FROM peserta_room p JOIN room r ON r.id_room = p.id_room
+        WHERE p.uid = ? AND r.status = 'selesai' AND r.mode = 'normal'", [$uid])->fetch();
+    $solo = q('SELECT SUM(poin_didapat) AS soloPoints, SUM(menit_fokus) AS soloFocusMin
+        FROM sesi_mandiri WHERE uid = ?', [$uid])->fetch();
+    $last = riwayat($uid, null, true);
+    $roomId = array_key_first($last);
+    return array_map('intval', $duel + $solo) + [
+        'name' => data_akun($uid)['name'],
+        'lastMatch' => $roomId === null ? null : ['roomId' => $roomId] + $last[$roomId],
+    ];
 }
 
 // Poin pemanggil untuk room ini (ditulis server saat hasil). Null untuk room demo.
@@ -307,8 +342,9 @@ function aksi_poin_room(array $in): ?array
 {
     $saya = uid_wajib();
     $id = id_room($in);
-    if (!q("SELECT 1 FROM room WHERE id_room = ? AND status = 'selesai'", [$id])->fetch()) {
+    $r = room_peserta($id, $saya);
+    if ($r['status'] !== 'selesai') {
         gagal('permission-denied', 'Battle belum selesai.');
     }
-    return riwayat($saya)[$id] ?? null;
+    return riwayat($saya, $id)[$id] ?? null;
 }

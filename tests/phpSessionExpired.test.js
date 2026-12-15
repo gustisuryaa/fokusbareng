@@ -94,3 +94,27 @@ describe('pemulihan layanan PHP', () => {
     unsubscribe()
   })
 })
+
+it('permintaan membawa UID tab dan membuang data lama setelah ganti akun', async () => {
+  const delayed = Promise.withResolvers()
+  const fetchData = vi.fn()
+    .mockResolvedValueOnce(Response.json({ data: { uid: 'a' } }))
+    .mockReturnValueOnce(delayed.promise)
+    .mockResolvedValueOnce(Response.json({ data: { uid: 'b' } }))
+    .mockResolvedValueOnce(Response.json({ data: null }))
+  vi.stubGlobal('fetch', fetchData)
+  try {
+    const php = await import('../src/services/php/index.js')
+    await php.signIn({ email: 'a@example.test', password: 'contoh' })
+    const read = php.readRoom('r1')
+    expect(fetchData.mock.calls[1][1].headers['X-FokusBareng-Uid']).toBe('a')
+    await php.signIn({ email: 'b@example.test', password: 'contoh' })
+    delayed.resolve(Response.json({ data: { notes: { a: 'Catatan A' } } }))
+    await expect(read).rejects.toMatchObject({ code: 'auth/not-signed-in' })
+    await php.signOut()
+    expect(fetchData.mock.calls[3][1].headers['X-FokusBareng-Uid']).toBe('b')
+  } finally {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  }
+})

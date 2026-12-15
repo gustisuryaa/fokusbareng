@@ -1,15 +1,15 @@
 <?php
 // Uji back-end PHP langsung ke database (tanpa HTTP): alur aksi API, lalu room acak untuk uji kesetaraan wasit.
 // Jalankan dari folder proyek (data uji dihapus lagi di akhir):
-//   php backend/tests/uji_api.php /tmp/kasus-wasit.json
+//   FB_TEST_DB=1 php backend/tests/uji_api.php /tmp/kasus-wasit.json
 //   node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json
 // Di MAMP pakai PHP bawaan MAMP, misalnya /Applications/MAMP/bin/php/php8.2.0/bin/php.
-// Menulis dan menghapus data di database asli: tolak bila dibuka lewat peramban
+// Menulis dan menghapus data di database uji: tolak bila dibuka lewat peramban
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit;
 }
-require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/database_uji.php';
 require_once __DIR__ . '/../lib/auth.php';
 require_once __DIR__ . '/../lib/wasit.php';
 require_once __DIR__ . '/../lib/room.php';
@@ -119,10 +119,15 @@ try {
     $_SESSION = [];
     harus_gagal('auth/invalid-email', fn () => aksi_daftar(['name' => 'X', 'email' => 'bukan-email', 'password' => 'rahasia']));
     harus_gagal('invalid-argument', fn () => aksi_daftar(['name' => 'X', 'email' => 'x@uji.test', 'password' => '123']));
+    foreach (["abc\0def", 'ééé', str_repeat('a', 73)] as $sandi) {
+        harus_gagal('invalid-argument', fn () => aksi_daftar(['name' => 'X', 'email' => 'x@uji.test', 'password' => $sandi]));
+    }
     harus_gagal('auth/email-already-in-use', fn () => aksi_daftar(['name' => 'X', 'email' => "$A@uji.test", 'password' => 'rahasia']));
     harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$A@uji.test", 'password' => 'salah']));
     harus_gagal('auth/not-signed-in', fn () => sebagai(null, 'buat_room'));
-    sama(sebagai($A, 'nama_pengguna', ['p_uid' => $B]), 'Naufal'); ok('akun: validasi, sandi salah, wajib masuk');
+    sama(sebagai($A, 'nama_pengguna', ['p_uid' => $A]), 'Gusti');
+    harus_gagal('not-found', fn () => sebagai($A, 'nama_pengguna', ['p_uid' => $B]));
+    ok('akun: validasi, sandi salah, wajib masuk');
 
     // 5 kali salah, lalu sandi yang benar pun ditolak sampai jendela habis
     for ($i = 0; $i < MASUK_MAKS_GAGAL; $i++) {
@@ -141,9 +146,11 @@ try {
     sama(sebagai($A, 'buka_room', ['p_id' => $id]), 'host_lobby');
     sama(sebagai($C, 'buka_room', ['p_id' => $id]), 'full'); ok('tamu bergabung, orang ketiga penuh');
     sama(sebagai($C, 'buka_room', ['p_id' => 'tidakada']), 'invalid');
-    $sebagian = sebagai($C, 'ambil_room', ['p_id' => $id]);
-    $kunci = array_keys($sebagian); sort($kunci);
-    sama($kunci, ['guestUid', 'meta']); ok('bukan peserta hanya meta dan guestUid');
+    sama(sebagai($A, 'nama_pengguna', ['p_uid' => $B]), 'Naufal');
+    harus_gagal('permission-denied', fn () => sebagai($C, 'ambil_room', ['p_id' => $id]));
+    harus_gagal('permission-denied', fn () => bentuk_room($id, $C));
+    harus_gagal('not-found', fn () => sebagai($C, 'nama_pengguna', ['p_uid' => $A]));
+    ok('detail room dan nama lawan hanya untuk peserta');
 
     harus_gagal('permission-denied', fn () => sebagai($B, 'atur_durasi', ['p_id' => $id, 'p_durasi' => 45]));
     sebagai($A, 'atur_durasi', ['p_id' => $id, 'p_durasi' => 15]);
@@ -203,6 +210,7 @@ try {
     $roomB = sebagai($B, 'ambil_room', ['p_id' => $id]);
     sama($roomB['notes'][$A], 'Traktir es teh.', 'yang kalah membaca Notes pemenang');
     cek(!isset($roomA['notes'][$B]), 'pemenang tidak membaca Notes yang kalah'); ok('keluar = kalah, Notes pemenang terbuka');
+    harus_gagal('permission-denied', fn () => sebagai($C, 'poin_room', ['p_id' => $id]));
     $pa = sebagai($A, 'poin_room', ['p_id' => $id]); $pb = sebagai($B, 'poin_room', ['p_id' => $id]);
     sama([$pa['delta'], $pa['outcome'], $pa['opponentName']], [intdiv(30 * 6, 15), 'win', 'Naufal']);
     sama([$pb['delta'], $pb['outcome']], [intdiv(5 * 6, 15), 'loss']);
@@ -231,6 +239,9 @@ try {
     sebagai($C, 'konfirmasi_siap', ['p_id' => $tinggal]);
     mundur('room', 'waktu_mulai', 20 * 60000, 'id_room = ?', [$tinggal]);
     sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'berjalan');
+    sama(sebagai($B, 'buka_room', ['p_id' => $tinggal]), 'full');
+    harus_gagal('permission-denied', fn () => sebagai($B, 'ambil_room', ['p_id' => $tinggal]));
+    sama(ambil_room_baris($tinggal)['status'], 'berjalan', 'orang ketiga tidak memicu wasit');
     sama(count(sebagai($A, 'riwayat_saya')), $sebelum + 1);
     sama(q('SELECT status FROM room WHERE id_room = ?', [$tinggal])->fetch()['status'], 'selesai'); ok('battle ditinggal ditutup saat riwayat dibuka');
 
@@ -334,6 +345,7 @@ try {
     harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 31, $now, false, 'manual'));
     harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 20, $now + 60 * $MIN, false, 'manual'));
     harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 20, $now, true, 'manual'));
+    harus_gagal('invalid-argument', fn () => $simpan($B, $s1['id'], 27, $now, false, 'keluar_tab'));
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']);
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']); // simpan ulang aman
     harus_gagal('invalid-argument', fn () => $simpan($B, $s1['id'], 1, $now, false, 'manual'));
@@ -351,6 +363,15 @@ try {
     $alasan = array_column($sesi, 'endReason'); sort($alasan);
     sama([count($sesi), $poin, $alasan], [2, [0, 5], ['completed', 'left_tab']]);
     sama(sebagai($B, 'daftar_sesi_mandiri'), []); ok('sesi mandiri: mulai dari server, tidak paralel, poin dari server');
+
+    $profil = sebagai($A, 'profil_saya');
+    $history = sebagai($A, 'riwayat_saya');
+    sama($profil['duelPoints'], array_sum(array_column($history, 'delta')));
+    sama($profil['duelFocusMin'], array_sum(array_column($history, 'focusMin')));
+    sama($profil['wins'] + $profil['draws'] + $profil['losses'], count($history));
+    sama([$profil['soloPoints'], $profil['soloFocusMin']], [5, 47]);
+    sama($profil['lastMatch']['at'], max(array_column($history, 'at')));
+    ok('agregat profil cocok dengan riwayat dan melewatkan demo');
 
     // ---------- Room acak untuk uji kesetaraan wasit (dibandingkan dengan referee.js oleh uji-wasit.mjs) ----------
     $kasus = [];
@@ -383,6 +404,7 @@ try {
 } finally {
     // Bersihkan data uji (room ikut terhapus lewat CASCADE pada tabel anak)
     $uids = [$A, $B, $C];
+    foreach ($uids as $u) @unlink(berkas_percobaan("$u@uji.test"));
     q('DELETE FROM room WHERE uid_pembuat IN (?, ?, ?)', $uids);
     q('DELETE FROM pengguna WHERE uid IN (?, ?, ?)', $uids);
 }

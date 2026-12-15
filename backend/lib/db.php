@@ -22,6 +22,7 @@ function db(): PDO
     if ($pdo === null) {
         $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
         $pdo = new PDO($dsn, DB_USER, DB_PASS, [
+            PDO::ATTR_TIMEOUT => 2,
             PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES => false,
@@ -35,7 +36,7 @@ function mulai_transaksi(string $aksi): void
 {
     // Riwayat membaca daftar sebelum mengunci tiap room. Baca jawaban terbaru setelah
     // menunggu kunci, tanpa mengubah isolasi untuk transaksi lain.
-    if ($aksi === 'riwayat_saya') {
+    if (in_array($aksi, ['riwayat_saya', 'profil_saya'], true)) {
         db()->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     }
     db()->beginTransaction();

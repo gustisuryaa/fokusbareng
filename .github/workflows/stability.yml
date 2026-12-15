@@ -1,0 +1,23 @@
+name: Stabilitas FokusBareng
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  gladi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+          coverage: none
+      - run: npm ci
+      - run: find backend -name '*.php' -exec php -l {} +
+      - run: VITE_DATA_SOURCE=php VITE_GOOGLE_CLIENT_ID=ci.apps.googleusercontent.com npm run build
+      - run: sh scripts/gladi.sh

@@ -18,13 +18,13 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | `lib/solo.php` | Belajar Mandiri |
 | `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
-Nama aksi dan parameternya sama dengan fungsi SQL versi Supabase (`docs/backend-supabase.md` bagian 5), jadi tabel di sana tetap berlaku. Bedanya:
+Lihat [matriks 26 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran.
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
 - **Batas waktu.** Toleransi putus dihitung paling awal sejak Arena dimulai. Jeda tepat 10.000 ms masih aman dan jawaban tepat 20.000 ms setelah Check-In dibuka masih sah. Putusan kalah baru berlaku setelah batas terlewati. Poin dihitung sampai batas tersebut meski server baru membaca room jauh setelahnya. Jika batas toleransi bertepatan dengan akhir timer dan tidak ada pelanggaran lain, hasilnya seri karena waktu habis.
-- **Riwayat.** Khusus transaksi `riwayat_saya`, server memakai `READ COMMITTED` agar pembacaan setelah mendapat kunci room melihat jawaban yang baru tersimpan. Transaksi lain tetap memakai isolasi bawaan.
-- **Keamanan:** klien tidak menulis tabel langsung. Semua query memakai prepared statement, setiap aksi berjalan dalam satu transaksi dan mengunci baris room (`FOR UPDATE`).
+- **Riwayat.** Khusus transaksi `riwayat_saya` dan `profil_saya`, server memakai `READ COMMITTED` agar pembacaan setelah mendapat kunci room melihat jawaban yang baru tersimpan. Transaksi lain tetap memakai isolasi bawaan.
+- **Keamanan:** klien tidak menulis tabel langsung. Server memeriksa sesi sebelum mengakses data privat. Aksi yang mengubah room mengunci barisnya dengan `FOR UPDATE` di dalam transaksi.
 - **Login:** 5 kali salah sandi per akun dalam 5 menit menghasilkan `429 auth/too-many-requests` (dicatat di berkas sementara container). Cookie session `Secure` bila diakses lewat HTTPS, dan API menolak permintaan yang bukan `Content-Type: application/json`.
 - **Jam:** semua waktu memakai jam server PHP (`waktu_server`), disimpan UTC di kolom `DATETIME(3)`.
 
@@ -44,7 +44,7 @@ Port atau sandi MySQL berbeda: ubah `backend/.env`. Di Docker, nilainya datang d
 
 Cek keamanan setelah symlink: `http://localhost/fokusbareng/.env`, `/config.php`, `/lib/db.php`, dan `/tests/uji_api.php` harus membalas **403 Forbidden**.
 
-Bila database mati, API membalas `503` dengan kode `unavailable`, dan aplikasi menampilkan galat koneksi.
+Bila database mati, API membalas `503` dengan kode `database-unavailable`, dan aplikasi menampilkan galat koneksi.
 
 ## Docker (draf, menunggu teknik dari dosen)
 
@@ -52,7 +52,7 @@ Empat container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil bui
 
 Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`), bukan di Wi-Fi. Pengunjung expo masuk lewat tunnel. Untuk uji dari ponsel lewat Wi-Fi, ubah `127.0.0.1:8080:80` menjadi `8080:80` di `docker-compose.yml` untuk sementara. Panduan hari H, cadangan data, dan rencana cadangan: `../docs/runbook-expo.md`.
 
-Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; setelah sandi diganti, jalankan `docker compose down -v` (menghapus data).
+Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; untuk perubahan berikutnya, sesuaikan sandi akun MySQL dan konfigurasi aplikasi tanpa menghapus volume.
 
 ```bash
 docker compose up -d --build                         # http://localhost:8080, phpMyAdmin http://localhost:8081
@@ -60,7 +60,6 @@ docker compose --profile tunnel up -d web db tunnel  # web, db, dan tunnel ke in
 docker compose stop db                               # login, room, riwayat gagal (API 503)
 docker compose stop web                              # situs tidak bisa dibuka
 docker compose --profile tunnel down                 # berhenti, data tetap ada
-docker compose --profile tunnel down -v              # hapus semua termasuk data (volume)
 ```
 
 Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose --profile tunnel down -v` lalu `up` lagi (menghapus data).
@@ -82,13 +81,20 @@ Menjalankannya dua kali menghasilkan galat `Duplicate check constraint name` dan
 
 ## Uji
 
-Gunakan database uji terpisah. Uji API membuka dua koneksi PDO dan menyimpan jawaban pada batas Check-In tepat sebelum pembaca mengunci room. Uji ini memeriksa `ambil_room` dan `riwayat_saya`. Uji kesetaraan membandingkan putusan PHP dan JavaScript beserta waktu selesai yang menentukan poin.
+Utamakan `sh scripts/gladi.sh`. Untuk menjalankan skrip PHP langsung, ekspor DB_HOST, DB_PORT, DB_NAME, DB_USER dan DB_PASS khusus database uji yang sudah memiliki skema dan belum memiliki akun. Skrip menolak berjalan bila variabel belum lengkap atau tabel pengguna sudah berisi data. Uji API membuka dua koneksi PDO dan menyimpan jawaban pada batas Check-In tepat sebelum pembaca mengunci room. Uji ini memeriksa `ambil_room` dan `riwayat_saya`. Uji kesetaraan membandingkan putusan PHP dan JavaScript beserta waktu selesai yang menentukan poin.
 
 ```bash
-php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, data uji dihapus lagi
+FB_TEST_DB=1 php backend/tests/uji_api.php /tmp/kasus-wasit.json   # alur API, data uji dihapus lagi
 node backend/tests/uji-wasit.mjs /tmp/kasus-wasit.json # wasit PHP = referee.js
-php backend/tests/uji_google.php                       # masuk Google, 10 uji tanpa internet (token ditandatangani kunci uji), perlu kolom google_sub
-npm test                                               # termasuk tests/phpRules.test.js; tests/phpApi.test.js menjalankan tiga uji di atas bila PHP dan MySQL tersedia (data uji dihapus lagi), kalau tidak dilewati
+FB_TEST_DB=1 php backend/tests/uji_google.php                       # masuk Google, 10 uji tanpa internet (token ditandatangani kunci uji), perlu kolom google_sub
+npm test  # tanpa database
+sh scripts/gladi.sh  # termasuk tiga tes PHP di database Docker sementara
 ```
 
 Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin/php`, dan isi `DB_PORT` bila port MySQL bukan 3306. Hasil 13 Des 2026 (PHP 8.3, MySQL 8.0): 20 uji lolos, wasit sama di 2400 titik waktu, 10 uji masuk Google lolos.
+
+## Pemantauan Docker
+
+`GET /api/health` memeriksa Apache dan PHP tanpa sesi. `GET /api/ready` memeriksa koneksi dan akses tabel, termasuk kolom google_sub. Jika pemeriksaan database gagal, ready mengembalikan HTTP 503. Kedua rute dipasang lewat konfigurasi Apache Docker.
+
+`profil_saya` menghitung poin duel normal, menang, seri, kalah, waktu fokus, sesi mandiri dan duel terakhir untuk pemilik sesi. Layar room mengambil nama pemain melalui `nama_pengguna`. Lobi kosong dibaca tiap 2,5 detik. Lobi berdua dan duel aktif dibaca setiap detik selama server merespons tepat waktu. Gunakan `FB_TEST_DB=1` hanya dengan DB_HOST, DB_PORT, DB_NAME, DB_USER dan DB_PASS yang diarahkan ke database uji kosong. Koneksi gagal akan menggagalkan rangkaian tes.

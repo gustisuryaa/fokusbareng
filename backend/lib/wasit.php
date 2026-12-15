@@ -30,28 +30,37 @@ function adalah_peserta(string $id, string $uid): bool
     return (bool) q('SELECT 1 FROM peserta_room WHERE id_room = ? AND uid = ?', [$id, $uid])->fetch();
 }
 
+// Baca sekali per penilaian. Kedua pemain dan layar memakai data yang sama.
+// Pemanggil yang menulis hasil sudah mengunci room sebelum pembacaan ini.
+function data_battle(string $id): array
+{
+    $jadwal = q('SELECT urutan, waktu_jadwal FROM check_in WHERE id_room = ? ORDER BY waktu_jadwal, urutan', [$id])->fetchAll();
+    $hadir = q('SELECT uid, online, terakhir FROM kehadiran WHERE id_room = ?', [$id])->fetchAll();
+    $respons = [];
+    foreach (q('SELECT uid, urutan, waktu_respons FROM respons_check_in WHERE id_room = ?', [$id]) as $row) {
+        $respons[$row['uid']][$row['urutan'] - 1] = ke_ms($row['waktu_respons']);
+    }
+    return ['jadwal' => $jadwal, 'hadir' => array_column($hadir, null, 'uid'), 'respons' => $respons];
+}
+
 // Kapan $uid kalah menurut data saat ini. Null bila belum ada alasan.
-function kekalahan(string $id, string $uid, array $a, int $now, int $mulai): ?array
+function kekalahan(array $data, string $uid, array $a, int $now, int $mulai): ?array
 {
     $lostAt = null;
     $disconnectAt = null;
-    $k = q('SELECT online, terakhir FROM kehadiran WHERE id_room = ? AND uid = ?', [$id, $uid])->fetch();
+    $k = $data['hadir'][$uid] ?? null;
     if ($k && (!$k['online'] || $now - ke_ms($k['terakhir']) > $a['staleMs'])) {
         $lostAt = max($mulai, ke_ms($k['terakhir']));
         $disconnectAt = $lostAt + $a['disconnectToleranceMs'];
     }
 
-    $respons = [];
-    foreach (q('SELECT urutan, waktu_respons FROM respons_check_in WHERE id_room = ? AND uid = ?', [$id, $uid]) as $r) {
-        $respons[(int) $r['urutan']] = ke_ms($r['waktu_respons']);
-    }
-
+    $respons = $data['respons'][$uid] ?? [];
     $missedAt = null;
     $missedIdx = null;
-    foreach (q('SELECT urutan, waktu_jadwal FROM check_in WHERE id_room = ? ORDER BY waktu_jadwal, urutan', [$id]) as $c) {
+    foreach ($data['jadwal'] as $c) {
         $buka = ke_ms($c['waktu_jadwal']);
         $batas = $buka + $a['responseWindowMs'];
-        $jawab = $respons[(int) $c['urutan']] ?? null;
+        $jawab = $respons[$c['urutan'] - 1] ?? null;
         if ($jawab !== null && $jawab >= $buka && $jawab <= $batas) {
             continue;
         }
@@ -72,9 +81,9 @@ function kekalahan(string $id, string $uid, array $a, int $now, int $mulai): ?ar
 
 // Keputusan wasit pada $now. Null bila battle masih berjalan.
 // Poin dihitung sampai batas waktu (`at`), meski putusan baru boleh dibuat sesudahnya.
-function nilai_battle(string $id, int $now): ?array
+function nilai_battle(string $id, int $now, ?array $r = null, ?array $data = null): ?array
 {
-    $r = ambil_room_baris($id);
+    $r ??= ambil_room_baris($id);
     $tamu = $r ? tamu($r) : null;
     if (!$r || $r['status'] !== 'berjalan' || $tamu === null) {
         return null;
@@ -84,11 +93,12 @@ function nilai_battle(string $id, int $now): ?array
     $akhir = $mulai + $r['durasi_menit'] * 60000;
     $batas = min($now, $akhir);
 
-    $kalahHost = kekalahan($id, $r['uid_pembuat'], $a, $now, $mulai);
+    $data ??= data_battle($id);
+    $kalahHost = kekalahan($data, $r['uid_pembuat'], $a, $now, $mulai);
     if ($kalahHost) {
         $kalahHost['uid'] = $r['uid_pembuat'];
     }
-    $kalahTamu = kekalahan($id, $tamu, $a, $now, $mulai);
+    $kalahTamu = kekalahan($data, $tamu, $a, $now, $mulai);
     if ($kalahTamu) {
         $kalahTamu['uid'] = $tamu;
     }
@@ -171,13 +181,13 @@ function tulis_hasil(string $id, array $hasil): void
 }
 
 // Pemanggil sudah mengunci room dengan FOR UPDATE. true bila hasil baru saja ditulis.
-function selesaikan(array $room, int $now): bool
+function selesaikan(array $room, int $now, ?array $data = null): bool
 {
     if ($room['status'] !== 'berjalan') {
         return false;
     }
     $id = $room['id_room'];
-    $keputusan = nilai_battle($id, $now);
+    $keputusan = nilai_battle($id, $now, $room, $data);
     if ($keputusan === null) {
         return false;
     }
@@ -209,14 +219,17 @@ function objek(array $map): ?object
 }
 
 // Room dalam bentuk yang sama dengan struktur-data.md bagian 1, dilihat dari $uid.
-// Bukan peserta hanya menerima meta dan guestUid (layar room penuh).
-function bentuk_room(string $id, string $uid): ?array
+function bentuk_room(string $id, string $uid, ?array $r = null, ?array $data = null): ?array
 {
-    $r = ambil_room_baris($id);
+    $r ??= ambil_room_baris($id);
     if (!$r) {
         return null;
     }
-    $tamu = tamu($r);
+    $peserta = q('SELECT uid, siap, hasil FROM peserta_room WHERE id_room = ?', [$id])->fetchAll();
+    if (!in_array($uid, array_column($peserta, 'uid'), true)) {
+        gagal('permission-denied', 'Kamu bukan peserta room ini.', 403);
+    }
+    $tamu = null;
     $meta = [
         'hostUid' => $r['uid_pembuat'],
         'durationMin' => (int) $r['durasi_menit'],
@@ -226,15 +239,11 @@ function bentuk_room(string $id, string $uid): ?array
     if ($r['mode'] === 'demo') {
         $meta['mode'] = 'demo';
     }
-    if (!adalah_peserta($id, $uid)) {
-        return array_filter(['meta' => $meta, 'guestUid' => $tamu], fn ($v) => $v !== null);
-    }
-
-    $peserta = q('SELECT uid, siap, hasil FROM peserta_room WHERE id_room = ?', [$id])->fetchAll();
     $menang = null;
     $kalah = null;
     $siap = [];
     foreach ($peserta as $p) {
+        if ($p['uid'] !== $r['uid_pembuat']) $tamu = $p['uid'];
         if ($p['siap']) {
             $siap[$p['uid']] = true;
         }
@@ -257,12 +266,13 @@ function bentuk_room(string $id, string $uid): ?array
         ], fn ($v) => $v !== null);
     }
 
+    $data ??= data_battle($id);
     $battle = null;
     if ($r['waktu_mulai'] !== null) {
         $mulai = ke_ms($r['waktu_mulai']);
         $checkIns = [];
         $now = sekarang_ms();
-        foreach (q('SELECT urutan, waktu_jadwal FROM check_in WHERE id_room = ?', [$id]) as $c) {
+        foreach ($data['jadwal'] as $c) {
             // Jadwal Check-In yang belum dibuka tidak dikirim, supaya tidak bisa diintip lewat DevTools
             if ($r['status'] === 'berjalan' && ke_ms($c['waktu_jadwal']) > $now) {
                 continue;
@@ -282,13 +292,9 @@ function bentuk_room(string $id, string $uid): ?array
         }
     }
 
-    $responses = [];
-    foreach (q('SELECT uid, urutan, waktu_respons FROM respons_check_in WHERE id_room = ?', [$id]) as $x) {
-        $responses[$x['uid']][$x['urutan'] - 1] = ke_ms($x['waktu_respons']);
-    }
-
+    $responses = $data['respons'];
     $presence = [];
-    foreach (q('SELECT uid, online, terakhir FROM kehadiran WHERE id_room = ?', [$id]) as $k) {
+    foreach ($data['hadir'] as $k) {
         $presence[$k['uid']] = ['online' => (bool) $k['online'], 'lastSeen' => ke_ms($k['terakhir'])];
     }
 

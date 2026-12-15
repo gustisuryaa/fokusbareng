@@ -1,15 +1,15 @@
-import { execFileSync, spawnSync } from 'node:child_process'
+import { execFileSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, it } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { afterAll, describe, it } from 'vitest'
 
-// Uji ini menulis ke database asli (data uji dihapus lagi di akhir uji_api.php dan uji_google.php).
-// Dilewati bila PHP tidak terpasang atau MySQL tidak bisa dihubungi (MAMP mati).
+// Hanya untuk database uji terpisah. Kegagalan koneksi harus menggagalkan CI.
+const siap = process.env.FB_TEST_DB === '1'
 const php = process.env.PHP_BIN || 'php'
-const kasus = join(tmpdir(), 'kasus-wasit-vitest.json')
-const cek = spawnSync(php, ['-r', "require 'backend/lib/db.php'; db();"], { encoding: 'utf8' })
-const siap = cek.status === 0
-if (!siap) console.warn(`[phpApi] dilewati: ${cek.error?.message ?? (cek.stdout + cek.stderr).trim()}`)
+const dir = mkdtempSync(join(tmpdir(), 'fb-wasit-'))
+const kasus = join(dir, 'kasus.json')
+afterAll(() => rmSync(dir, { recursive: true, force: true }))
 
 describe.skipIf(!siap)('back-end PHP', () => {
   it('alur API lolos', () => {

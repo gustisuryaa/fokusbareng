@@ -12,21 +12,29 @@ export function useServerClock() {
   let timer = null
   let offsetTimer = null
   let unmounted = false
+  let syncing = false
 
   const read = () => Date.now() + offset.value
 
   async function refreshOffset() {
+    if (syncing) return
+    syncing = true
     try {
-      offset.value = await getServerOffset()
+      const next = await getServerOffset()
+      if (!unmounted && Number.isFinite(next)) {
+        offset.value = next
+        now.value = read()
+      }
     } catch {
       // Tetap memakai selisih terakhir
+    } finally {
+      syncing = false
     }
   }
 
-  onMounted(async () => {
-    await refreshOffset()
-    // Komponen bisa dilepas selama menunggu selisih pertama
-    if (unmounted) return
+  onMounted(() => {
+    // Timer tetap berjalan selama sinkronisasi pertama.
+    refreshOffset()
     now.value = read()
     timer = setInterval(() => (now.value = read()), TICK_MS)
     offsetTimer = setInterval(refreshOffset, OFFSET_REFRESH_MS)

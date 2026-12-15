@@ -33,13 +33,13 @@ import {
 } from '@/domain/referee'
 import { roomTag } from '@/lib/roomLabel'
 import {
+  ERROR_CODES,
   cancelStart,
   confirmReady,
   createRoom,
   getProfile,
   listenRoom,
   openRoom,
-  readRoom,
   requestStart,
   setDuration,
   setNotes,
@@ -62,7 +62,7 @@ const uid = authStore.user.uid
 // 'loading' | 'lobby' | 'full' | 'invalid'
 const entry = ref('loading')
 const room = ref(null)
-const myPoints = ref(0)
+const myPoints = ref(null)
 const busy = ref(false)
 
 const status = computed(() => (room.value ? getRoomStatus(room.value, now.value) : null))
@@ -145,23 +145,38 @@ const notesDraft = ref('')
 const notesDraftValid = computed(() => validateNotes(notesDraft.value, rules.value))
 
 function openNotesSheet() {
-  notesDraft.value = myNotes.value
+  if (failedDraft.value !== notesDraft.value) notesDraft.value = myNotes.value
   notesSheetOpen.value = true
 }
 
-async function saveNotesFromSheet() {
-  if (!notesDraftValid.value) return
-  if (await run(() => setNotes(props.id, notesDraft.value), 'Notes gagal disimpan.')) notesSheetOpen.value = false
+const savingNotes = ref(false)
+const failedDraft = ref(null)
+const roomIssue = ref('')
+
+async function saveDraft() {
+  if (busy.value || !notesDraftValid.value) return false
+  const id = props.id
+  const draft = notesDraft.value
+  if (draft === myNotes.value) return true
+  savingNotes.value = true
+  const saved = await run(() => setNotes(id, draft), 'Notes gagal disimpan.')
+  savingNotes.value = false
+  if (id !== props.id) return false
+  failedDraft.value = saved ? null : draft
+  if (saved && room.value) room.value.notes = { ...room.value.notes, [uid]: draft }
+  return saved
 }
 
-async function saveNotesInline() {
-  if (notesDraft.value === myNotes.value || !notesDraftValid.value) return
-  await run(() => setNotes(props.id, notesDraft.value), 'Notes gagal disimpan.')
+async function saveNotesFromSheet() {
+  if (await saveDraft()) notesSheetOpen.value = false
 }
-// Desktop: status simpan tampil di bawah kotak Notes, bukan toast (audit-010 no. 5)
+
 const notesInlineHint = computed(() => {
+  if (savingNotes.value) return 'Menyimpan…'
   if (!notesDraft.value) return ''
-  return notesDraft.value === myNotes.value ? 'Tersimpan' : 'Tersimpan otomatis saat kamu keluar dari kotak ini.'
+  if (notesDraft.value === myNotes.value) return 'Tersimpan'
+  if (failedDraft.value === notesDraft.value) return 'Belum tersimpan. Coba simpan lagi.'
+  return 'Disimpan otomatis saat kamu keluar dari kotak ini.'
 })
 
 // Durasi: sheet di ponsel, segmented langsung di desktop (host saja)
@@ -229,6 +244,9 @@ watch(() => props.id, (id, previous, onCleanup) => {
   room.value = null
   notesSheetOpen.value = durationSheetOpen.value = false
   notesDraft.value = ''
+  failedDraft.value = null
+  myPoints.value = null
+  roomIssue.value = ''
 
   async function enter() {
     if (inactive()) return
@@ -237,9 +255,9 @@ watch(() => props.id, (id, previous, onCleanup) => {
       target = await openRoom(id, controller.signal)
     } catch (error) {
       if (inactive()) return
-      if (error.code === 'unavailable') {
-        showToast(error.message)
-        retryTimer = setTimeout(enter, ENTRY_RETRY_MS)
+      if (error.code === 'unavailable' || error.code === ERROR_CODES.RATE_LIMITED) {
+        roomIssue.value = error.message
+        retryTimer = setTimeout(enter, error.retryMs ?? ENTRY_RETRY_MS)
         return
       }
       target = ROOM_ROUTE.INVALID
@@ -251,13 +269,6 @@ watch(() => props.id, (id, previous, onCleanup) => {
     }
     if (target === ROOM_ROUTE.INVALID || target === ROOM_ROUTE.FULL) {
       entry.value = target
-      if (target === ROOM_ROUTE.FULL) {
-        const value = await readRoom(id, controller.signal).catch(() => null)
-        if (inactive() || !value) return
-        room.value = value
-        loadName(value.meta.hostUid)
-        loadName(value.guestUid)
-      }
       return
     }
 
@@ -266,6 +277,8 @@ watch(() => props.id, (id, previous, onCleanup) => {
       if (inactive()) return
       room.value = value
       if (!value) entry.value = 'invalid'
+    }, (error) => {
+      if (!inactive()) roomIssue.value = error?.message || ''
     })
     if (entry.value === 'lobby') presence.start(id)
     getProfile(uid).then((profile) => {
@@ -309,16 +322,10 @@ watch([room, status], ([value, currentStatus]) => {
   }
 })
 
-watch(myNotes, (saved) => {
-  if (!notesSheetOpen.value) notesDraft.value = saved
+watch(myNotes, (saved, previous) => {
+  if (!notesSheetOpen.value && (!notesDraft.value || notesDraft.value === previous || notesDraft.value === saved)) notesDraft.value = saved
 }, { immediate: true })
 
-const fullDescription = computed(() => {
-  const host = names[room.value?.meta.hostUid]
-  const guest = names[room.value?.guestUid]
-  const who = host && guest ? `${host} dan ${guest} sudah ada di room ini.` : 'Dua pemain sudah ada di room ini.'
-  return `${who} Satu room hanya untuk 2 orang.`
-})
 </script>
 
 <template>
@@ -335,7 +342,7 @@ const fullDescription = computed(() => {
     v-else-if="entry === 'full'"
     :label="`Room ${tag}`"
     title="Room sudah penuh"
-    :description="fullDescription"
+    description="Dua pemain sudah bergabung. Buat room sendiri untuk mengajak teman bermain."
     primary-label="Buat room sendiri"
     :busy="busy"
     @primary="createOwnRoom"
@@ -347,7 +354,7 @@ const fullDescription = computed(() => {
       <p class="lobby__app-header-right caption-13-regular lobby__muted">
         <span class="body-14-semibold lobby__player-name">{{ authStore.user?.name }}</span>
         <span aria-hidden="true">·</span>
-        <span>{{ myPoints }} poin</span>
+        <span>{{ myPoints ?? '–' }} poin</span>
       </p>
     </header>
 
@@ -359,6 +366,7 @@ const fullDescription = computed(() => {
       <p class="lobby__chip caption-12-semibold" :aria-label="`Room ${tag}`">{{ tag }}</p>
     </header>
 
+    <p v-if="roomIssue" role="status" class="body-14-regular lobby__muted">{{ roomIssue }}</p>
     <main class="lobby__body">
       <!-- Panel versus: di ponsel menjadi bagian kolom tunggal -->
       <section class="lobby__versus-panel" aria-label="Pemain">
@@ -457,8 +465,14 @@ const fullDescription = computed(() => {
             labelledby="notes-label-d"
             :disabled="busy"
             :hint="notesInlineHint"
-            @blur="saveNotesInline"
+            @blur="saveDraft"
           />
+          <AppButton
+            v-if="isDesktop && failedDraft === notesDraft && notesDraft !== myNotes"
+            variant="secondary"
+            :disabled="busy"
+            @click="saveDraft"
+          >Coba simpan lagi</AppButton>
         </div>
 
         <div class="lobby__field lobby__sound">
@@ -487,11 +501,12 @@ const fullDescription = computed(() => {
           id="notes-sheet"
           v-model="notesDraft"
           labelledby="notes-sheet-title"
-          hint="Lawan baru bisa membaca setelah hasil keluar."
+          :disabled="savingNotes"
+          :hint="failedDraft === notesDraft ? 'Belum tersimpan. Coba simpan lagi.' : 'Lawan baru bisa membaca setelah hasil keluar.'"
           data-autofocus
         />
         <AppButton block class="lobby__sheet-action" :disabled="!notesDraftValid || busy" @click="saveNotesFromSheet">
-          Simpan Notes
+          {{ savingNotes ? 'Menyimpan…' : 'Simpan Notes' }}
         </AppButton>
       </div>
     </SheetDialog>
@@ -517,7 +532,7 @@ const fullDescription = computed(() => {
   </div>
 
   <div v-else class="lobby lobby--loading" aria-busy="true">
-    <p class="body-16-regular lobby__muted">Membuka room…</p>
+    <p class="body-16-regular lobby__muted">{{ roomIssue || 'Membuka room…' }}</p>
   </div>
 </template>
 

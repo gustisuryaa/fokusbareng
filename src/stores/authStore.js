@@ -9,6 +9,7 @@ export const authStore = reactive({
   ready: false,
   // true saat server tidak bisa dihubungi; layar galat hanya tampil selama ready masih false
   offline: false,
+  issue: '',
 })
 
 export function isSignedIn() {
@@ -29,7 +30,8 @@ export function waitForAuth() {
 // Dipanggil sekali di main.js sebelum router dipasang
 export function initAuth() {
   if (unsubscribe) return
-  onConnectionChange((online) => {
+  onConnectionChange((online, message) => {
+    authStore.issue = message || ''
     authStore.offline = !online
   })
   unsubscribe = onAuthChange((user) => {

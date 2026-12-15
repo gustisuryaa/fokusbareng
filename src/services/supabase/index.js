@@ -73,6 +73,8 @@ export function onAuthChange(callback) {
 
 // Profil
 
+export const getPlayerName = (uid) => rpc('nama_pengguna', { p_uid: uid })
+
 export async function getProfile(uid) {
   const name = await rpc('nama_pengguna', { p_uid: uid })
   // Riwayat hanya bisa dibaca pemiliknya; untuk lawan cukup nama
@@ -168,7 +170,7 @@ export const listSoloSessions = () => rpc('daftar_sesi_mandiri')
 
 // Room dikirim ulang setiap ada perubahan di tabel room (Realtime), ditambah polling cadangan.
 // Presence dihitung ulang tiap detik karena detak yang berhenti tidak memicu perubahan apa pun.
-export function listenRoom(roomId, callback) {
+export function listenRoom(roomId, callback, onRead) {
   let active = true
   let latest
   let lastKey = ''
@@ -191,7 +193,9 @@ export function listenRoom(roomId, callback) {
     try {
       latest = await rpc('ambil_room', { p_id: roomId })
       emit()
+      if (active) onRead?.(null)
     } catch (error) {
+      if (active) onRead?.(error)
       // Koneksi gagal: pertahankan data dan tunggu polling berikutnya.
       if (active && ['not-found', 'permission-denied'].includes(error.code)) callback(null)
     } finally {

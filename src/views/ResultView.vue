@@ -28,7 +28,9 @@ const { names, load: loadName } = usePlayerNames()
 const uid = authStore.user.uid
 const room = ref(null)
 const pointsAfter = ref(null)
-const delta = ref(0)
+const delta = ref(null)
+const loadingPoints = ref(false)
+const issue = ref('')
 const notesOpen = ref(false)
 const creating = ref(false)
 
@@ -68,7 +70,6 @@ const winnerNotes = computed(() => {
   return canReadNotes(room.value, uid, result.value.winnerUid) ? room.value.notes?.[result.value.winnerUid] ?? '' : ''
 })
 
-const pointsBefore = computed(() => (pointsAfter.value === null ? null : pointsAfter.value - delta.value))
 const tier = useTierProgress(computed(() => pointsAfter.value ?? 0))
 
 const summary = computed(() => {
@@ -93,22 +94,18 @@ const pointsNote = computed(() => {
 
 // Poin dicatat sekali per room. Bila sudah tercatat (refresh), ambil dari profil.
 async function recordPoints(id) {
-  if (!awardsPoints.value) return
+  if (!awardsPoints.value || loadingPoints.value || inactive(id)) return
+  loadingPoints.value = true
   try {
-    const entry = await applyPoints(id)
+    const [entry, profile] = await Promise.all([
+      applyPoints(id).catch(() => null),
+      getProfile(uid).catch(() => null),
+    ])
     if (inactive(id)) return
-    delta.value = entry?.delta ?? 0
-  } catch (error) {
-    if (inactive(id)) return
-    if (error.code !== ERROR_CODES.ALREADY_EXISTS) showToast('Poin belum tercatat. Buka Dasbor untuk memuat ulang.')
-  }
-  try {
-    const profile = await getProfile(uid)
-    if (inactive(id)) return
-    pointsAfter.value = profile.points
-    if (!delta.value) delta.value = profile.lastMatch?.roomId === props.id ? profile.lastMatch.delta : 0
-  } catch {
-    // Profil gagal dimuat: kartu gelar tidak ditampilkan
+    if (profile) pointsAfter.value = profile.points
+    delta.value = entry?.delta ?? (profile?.lastMatch?.roomId === id ? profile.lastMatch.delta : null)
+  } finally {
+    loadingPoints.value = false
   }
 }
 
@@ -148,7 +145,8 @@ async function loadResult() {
       return
     }
     problem.value = 'unavailable'
-    retryTimer = setTimeout(loadResult, 3000)
+    issue.value = error.message
+    retryTimer = setTimeout(loadResult, error.retryMs ?? 3000)
     return
   } finally {
     reading.value = false
@@ -196,8 +194,9 @@ watch(winnerNotes, (text, previous) => {
 
         <div class="result__points">
           <template v-if="awardsPoints">
-            <p class="angka-hero-m d-angka-hero-l result__points-value">{{ delta > 0 ? `+${delta}` : '0' }}</p>
-            <p class="caption-12-semibold result__muted">Poin didapat</p>
+            <p class="angka-hero-m d-angka-hero-l result__points-value">{{ delta === null ? '…' : delta > 0 ? `+${delta}` : '0' }}</p>
+            <p class="caption-12-semibold result__muted">{{ delta !== null ? 'Poin didapat' : loadingPoints ? 'Memuat poin…' : 'Poin belum bisa dimuat' }}</p>
+            <AppButton v-if="delta === null && !loadingPoints" variant="secondary" @click="recordPoints(id)">Muat ulang poin</AppButton>
             <p v-if="pointsNote" class="caption-13-regular result__muted result__points-note">{{ pointsNote }}</p>
           </template>
           <!-- Mode demo tanpa poin: angka utama diganti Check-In yang dijawab supaya layar tetap punya fokus -->
@@ -211,13 +210,13 @@ watch(winnerNotes, (text, previous) => {
 
       <div class="result__side">
         <section v-if="awardsPoints && pointsAfter !== null" class="result__card" aria-labelledby="tier-label">
-          <p id="tier-label" class="caption-12-semibold result__muted">Gelar</p>
+          <p id="tier-label" class="caption-12-semibold result__muted">Gelar saat ini</p>
           <div class="result__tier-row">
             <TierBadge :tier="tier.current.id" :size="20" class="only-mobile" />
             <TierBadge :tier="tier.current.id" :size="28" class="only-desktop" />
             <span class="title-20 d-heading-28 result__tier-name">{{ tier.current.name }}</span>
             <span class="body-16-semibold d-title-20">
-              {{ pointsBefore }} → {{ pointsAfter }}<span class="only-desktop"> poin</span>
+              {{ pointsAfter }}<span class="only-desktop"> poin</span>
             </span>
           </div>
           <div class="result__progress" role="progressbar" :aria-valuenow="Math.round(tier.progress * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`Progres menuju ${tier.next?.name ?? 'gelar tertinggi'}`">
@@ -271,7 +270,7 @@ watch(winnerNotes, (text, previous) => {
     v-else-if="problem === 'unavailable'"
     label="Hasil battle"
     title="Hasil belum bisa dimuat"
-    description="Periksa koneksimu. Kami akan mencoba lagi secara otomatis."
+    :description="(issue || 'Koneksi bermasalah.') + ' Kami akan mencoba lagi secara otomatis.'"
     :busy="reading"
     :primary-label="reading ? 'Memuat hasil…' : 'Coba lagi'"
     @primary="loadResult"

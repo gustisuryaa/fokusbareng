@@ -10,7 +10,8 @@ import TimerRing from '@/components/arena/TimerRing.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, playFinishChime, unlockSound } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime } from '@/composables/useCheckInSound'
+import { useSessionScreen } from '@/composables/useSessionScreen'
 import { useServerClock } from '@/composables/useServerClock'
 import { showToast } from '@/composables/useToast'
 import {
@@ -241,22 +242,7 @@ function onReturn() {
   )
 }
 
-let wakeLock = null
-async function requestWakeLock() {
-  try {
-    wakeLock = await navigator.wakeLock?.request('screen')
-  } catch {
-    // Ditolak peramban: sesi tetap jalan
-  }
-}
-function onVisibility() {
-  if (document.visibilityState === 'hidden') {
-    onHide()
-    return
-  }
-  onReturn()
-  if (wakeLock?.released !== false) requestWakeLock()
-}
+useSessionScreen({ soundOn, onHide, onReturn })
 
 // Peramban hanya menampilkan peringatan bawaan; teks kustom diabaikan
 function onBeforeUnload(event) {
@@ -273,20 +259,13 @@ onMounted(() => {
   // Tab yang terakhir membuka sesi menjadi pemiliknya; tab lama pindah ke Dasbor.
   // hiddenAt dari tab sebelumnya dinilai di detak pertama.
   update({ ...session.value, tabId: TAB_ID })
-  requestWakeLock()
-  // Setelah refresh, bunyi baru diizinkan peramban setelah sentuhan atau klik pertama
-  if (soundOn.value) document.addEventListener('pointerdown', unlockSound, { once: true })
-  document.addEventListener('visibilitychange', onVisibility)
   window.addEventListener('pagehide', onHide)
   window.addEventListener('beforeunload', onBeforeUnload)
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('visibilitychange', onVisibility)
-  document.removeEventListener('pointerdown', unlockSound)
   window.removeEventListener('pagehide', onHide)
   window.removeEventListener('beforeunload', onBeforeUnload)
-  wakeLock?.release?.().catch(() => {})
 })
 </script>
 

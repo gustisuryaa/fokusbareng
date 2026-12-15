@@ -18,12 +18,14 @@ const DAFTAR_AKSI = [
     'daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'nama_pengguna', 'waktu_server',
     'buat_room', 'buka_room', 'ambil_room', 'atur_durasi', 'simpan_notes', 'minta_mulai', 'batal_mulai',
     'konfirmasi_siap', 'mulai_battle', 'detak_kehadiran', 'jawab_check_in', 'keluar_battle', 'klaim_hasil',
-    'riwayat_saya', 'poin_room', 'mulai_sesi_mandiri', 'simpan_sesi_mandiri', 'daftar_sesi_mandiri',
+    'riwayat_saya', 'profil_saya', 'poin_room', 'mulai_sesi_mandiri', 'simpan_sesi_mandiri', 'daftar_sesi_mandiri',
 ];
 // Hanya aksi ini yang mengubah session login
 const AKSI_AKUN = ['daftar', 'masuk', 'masuk_google', 'keluar'];
-// Aksi tanpa tulis ke database: tetap menjawab saat database mati, supaya klien bisa membedakan
-// "belum masuk" dari "database tidak bisa dihubungi"
+// Selain daftar ini, akses wajib memakai sesi yang sudah masuk.
+const AKSI_PUBLIK = ['daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'waktu_server'];
+const MAKS_JSON = 16384;
+// sesi tetap perlu database bila ada UID untuk dibaca.
 const AKSI_TANPA_TRANSAKSI = ['sesi', 'waktu_server', 'keluar'];
 
 function kirim(int $status, array $isi): void
@@ -40,14 +42,8 @@ $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER
 // Strict mode: ID sesi yang tidak dikenal server tidak dipakai (cegah session fixation).
 ini_set('session.gc_maxlifetime', '28800');
 ini_set('session.use_strict_mode', '1');
+ini_set('session.use_only_cookies', '1');
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax', 'path' => '/', 'secure' => $https]);
-session_start();
-$GLOBALS['uid'] = $_SESSION['uid'] ?? null;
-// Lepas kunci file session supaya detak dan polling dari tab yang sama tidak saling menunggu
-if (!in_array($aksi, AKSI_AKUN, true)) {
-    session_write_close();
-}
-
 try {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         gagal('invalid-argument', 'Gunakan metode POST.', 405);
@@ -55,25 +51,56 @@ try {
     if (!in_array($aksi, DAFTAR_AKSI, true)) {
         gagal('not-found', 'Aksi tidak dikenal.', 404);
     }
-    // Form lintas situs hanya bisa mengirim text/plain, jadi tolak selain JSON
-    if (stripos($_SERVER['CONTENT_TYPE'] ?? '', 'application/json') !== 0) {
+    // API satu asal. Klien tanpa header browser tetap wajib mengirim objek JSON.
+    $asal = ($https ? 'https://' : 'http://') . ($_SERVER['HTTP_HOST'] ?? '');
+    if ((isset($_SERVER['HTTP_ORIGIN']) && strcasecmp($_SERVER['HTTP_ORIGIN'], $asal) !== 0)
+        || (isset($_SERVER['HTTP_SEC_FETCH_SITE']) && $_SERVER['HTTP_SEC_FETCH_SITE'] !== 'same-origin')) {
+        gagal('permission-denied', 'Asal permintaan tidak diizinkan.', 403);
+    }
+    $tipe = trim(explode(';', $_SERVER['CONTENT_TYPE'] ?? '', 2)[0]);
+    if (strcasecmp($tipe, 'application/json') !== 0) {
         gagal('invalid-argument', 'Gunakan Content-Type application/json.', 415);
     }
-    $input = json_decode(file_get_contents('php://input') ?: '{}', true);
-    if (!is_array($input)) {
-        gagal('invalid-argument', 'Data tidak valid.');
+    $body = file_get_contents('php://input', false, null, 0, MAKS_JSON + 1);
+    if (strlen($body) > MAKS_JSON || (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > MAKS_JSON) {
+        gagal('invalid-argument', 'Permintaan terlalu besar.', 413);
+    }
+    $objek = json_decode($body, false, 8);
+    if (!is_object($objek)) gagal('invalid-argument', 'Data tidak valid.');
+    $input = (array) $objek;
+
+    $login = in_array($aksi, AKSI_AKUN, true) && $aksi !== 'keluar';
+    $GLOBALS['uid'] = null;
+    if ($login || ($aksi !== 'waktu_server' && isset($_COOKIE[session_name()]))) {
+        if (!session_start()) gagal('unavailable', 'Sesi tidak tersedia.', 503);
+        $GLOBALS['uid'] = $_SESSION['uid'] ?? null;
+        if (!in_array($aksi, AKSI_AKUN, true)) {
+            session_write_close();
+            // Polling dengan cookie yang sudah dicabut tidak boleh mengganti cookie login baru.
+            header_remove('Set-Cookie');
+        }
+    }
+    if (!in_array($aksi, AKSI_PUBLIK, true)) uid_wajib();
+    // Penanda tab hanya bisa menolak permintaan. Identitas tetap berasal dari sesi PHP.
+    $uidTab = $_SERVER['HTTP_X_FOKUSBARENG_UID'] ?? null;
+    if ($uidTab !== null && $uidTab !== $GLOBALS['uid'] && !$login && $aksi !== 'waktu_server') {
+        gagal('auth/not-signed-in', 'Akun berubah. Muat ulang halaman.', 401);
     }
 
     $pakaiTransaksi = !in_array($aksi, AKSI_TANPA_TRANSAKSI, true);
-    if ($pakaiTransaksi) mulai_transaksi($aksi);
+    if ($pakaiTransaksi) {
+        $pdo = db();
+        mulai_transaksi($aksi);
+    }
     $data = ('aksi_' . $aksi)($input);
-    if ($pakaiTransaksi) db()->commit();
+    if ($pakaiTransaksi) $pdo->commit();
+    if ($login) simpan_sesi_login($data['uid']);
     kirim(200, ['data' => $data]);
 } catch (GalatApi $e) {
-    if (db_terbuka()) db()->rollBack();
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     kirim($e->status, ['error' => ['code' => $e->kode, 'message' => $e->getMessage()]]);
 } catch (PDOException $e) {
-    if (db_terbuka()) db()->rollBack();
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     $sqlState = (string) $e->getCode();
     if ($sqlState === '45000') {
         // Trigger trg_peserta_maks_dua
@@ -86,18 +113,9 @@ try {
     }
     error_log($e);
     // Termasuk saat server database dimatikan
-    kirim(503, ['error' => ['code' => 'unavailable', 'message' => 'Database tidak bisa dihubungi. Coba lagi.']]);
+    kirim(503, ['error' => ['code' => 'database-unavailable', 'message' => 'Database tidak bisa dihubungi. Coba lagi.']]);
 } catch (Throwable $e) {
-    if (db_terbuka()) db()->rollBack();
+    if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
     error_log($e);
     kirim(500, ['error' => ['code' => 'internal', 'message' => 'Terjadi galat di server.']]);
-}
-
-function db_terbuka(): bool
-{
-    try {
-        return db()->inTransaction();
-    } catch (Throwable $e) {
-        return false;
-    }
 }

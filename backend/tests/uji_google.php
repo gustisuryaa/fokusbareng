@@ -1,8 +1,8 @@
 <?php
 // Uji masuk dengan Google ke database langsung (tanpa HTTP dan tanpa internet). Token ditandatangani kunci uji,
 // kunci publiknya diberikan lewat closure, jadi tidak ada panggilan ke Google. Jalankan dari folder proyek:
-//   php backend/tests/uji_google.php
-// Menulis dan menghapus data di database asli (hanya akun @uji-google.test): tolak bila dibuka lewat peramban
+//   FB_TEST_DB=1 php backend/tests/uji_google.php
+// Menulis dan menghapus data di database uji (hanya akun @uji-google.test): tolak bila dibuka lewat peramban
 if (PHP_SAPI !== 'cli') {
     http_response_code(403);
     exit;
@@ -19,7 +19,7 @@ ini_set('session.use_cookies', '0');
 session_cache_limiter('');
 session_start();
 
-require_once __DIR__ . '/../lib/db.php';
+require_once __DIR__ . '/database_uji.php';
 require_once __DIR__ . '/../lib/auth.php';
 
 $lolos = 0;
@@ -42,9 +42,10 @@ function transaksi(callable $fn)
     try {
         $hasil = $fn();
         db()->commit();
+        simpan_sesi_login($hasil['uid']);
         return $hasil;
     } catch (Throwable $e) {
-        db()->rollBack();
+        if (db()->inTransaction()) db()->rollBack();
         throw $e;
     }
 }
@@ -108,6 +109,8 @@ try {
     $lagi = masuk_google(token(klaim($email), $kunciPrivat));
     sama($lagi['uid'], $akun['uid'], 'uid berbeda');
     sama(hitung(), 1, 'akun ganda');
+    $subLain = klaim($email, ['sub' => strtoupper('sub-' . $email)]);
+    harus_gagal('auth/account-exists-with-different-credential', fn () => masuk_google(token($subLain, $kunciPrivat)));
     $ganti = masuk_google(token(klaim('ganti' . DOMAIN_UJI, ['sub' => 'sub-' . $email]), $kunciPrivat));
     sama([$ganti['uid'], $ganti['email']], [$akun['uid'], $email], 'sub yang dikenal harus tetap ke akun lama');
     ok('masuk berikutnya memakai sub, walau email di Google berubah');

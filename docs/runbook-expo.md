@@ -10,7 +10,7 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 
 - [ ] `docker compose --profile tunnel pull`. Versi `cloudflared` dipatok di `docker-compose.yml`. Bila tag-nya tidak ada, perintah ini gagal sekarang, bukan di hari expo.
 - [ ] `docker compose --profile tunnel up -d --build web db tunnel`
-- [ ] `docker compose ps`: `db` berstatus `Up ... (healthy)`, `web` dan `tunnel` berstatus `Up`.
+- [ ] `docker compose --profile tunnel ps -a`: `db` berstatus `Up ... (healthy)`, `web` dan `tunnel` berstatus `Up`.
 - [ ] Dari ponsel di **data seluler** (bukan Wi-Fi rumah): buka `https://fokusbareng.my.id`, daftar, buat room, ajak ponsel kedua lewat tautan, main satu battle demo.
 - [ ] Buat cadangan (bagian 5). Simpan di luar folder proyek.
 - [ ] Setelah uji terakhir, jangan pasang pembaruan macOS, Docker Desktop, atau `cloudflared` sampai expo selesai.
@@ -20,22 +20,22 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 
 1. Colok charger. Sambungkan laptop ke Wi-Fi tempat expo (atau hotspot ponsel, bagian 4).
 2. `open -a Docker`. Tunggu sampai Docker Desktop berstatus running.
-3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel up -d web db tunnel`
-4. `docker compose ps`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
+3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel up -d --wait web db tunnel`
+4. `docker compose --profile tunnel ps -a`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
 5. Di tab terminal lain: `caffeinate -dims`. Biarkan jalan sepanjang expo. Jangan tutup layar laptop: laptop tetap tidur bila layar ditutup.
 6. Dasbor Cloudflare, halaman Tunnels: `fokusbareng-expo` harus **Healthy**.
 
 ## 3. Selama expo
 
-- Tiap 30 menit: `docker compose ps` dan `docker compose logs --tail 30 tunnel web`.
+- Tiap 30 menit cek `docker compose --profile tunnel ps -a` dan `docker compose --profile tunnel logs --tail 30 tunnel web`.
 - Charger terpasang. Ventilasi laptop terbuka.
-- Selesai expo: buat cadangan, lalu `docker compose --profile tunnel down` (tanpa `-v`; data tetap ada di volume).
+- Selesai expo, buat cadangan dahulu dengan `sh scripts/backup.sh`. Hentikan semua layanan proyek dengan `docker compose --profile tunnel stop`.
 
 | Gejala | Kemungkinan sebab | Tindakan |
 |---|---|---|
-| Halaman error Cloudflare (misalnya 1033 atau 502) | Tunnel putus atau container `web` berhenti | `docker compose ps`. Bila ada yang `Exited`: `docker compose --profile tunnel up -d web db tunnel`. Lihat `docker compose logs --tail 50 tunnel`. |
+| Halaman error Cloudflare (misalnya 1033 atau 502) | Tunnel putus atau container `web` berhenti | `docker compose --profile tunnel ps -a`. Bila ada yang `Exited`: `docker compose --profile tunnel up -d --wait web db tunnel`. Lihat `docker compose --profile tunnel logs --tail 50 tunnel`. |
 | Log tunnel terus mencoba menyambung ulang | Wi-Fi tempat expo memblokir port 7844 | Pindah ke hotspot ponsel (bagian 4). |
-| Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose ps`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
+| Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose --profile tunnel ps -a`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
 | Satu pengunjung saja yang galat koneksi | Sinyal ponsel pengunjung | Minta muat ulang halaman. Aplikasi mencoba lagi sendiri. |
 | Pengguna mendapat 429 saat masuk | 5 kali salah sandi per akun dalam 5 menit | Tunggu 5 menit. Jangan membuat ulang container saat expo ramai: semua sesi login ikut hilang. |
 | Pengunjung lupa sandi | Aplikasi tidak punya fitur lupa sandi | Reset sandinya (bagian 8), atau minta daftar lagi dengan email lain. |
@@ -53,32 +53,49 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 
 Jangan hapus versi Vercel dan proyek Supabase sebelum expo selesai.
 
-## 5. Cadangan, pemulihan, dan reset data
+## 5. Gladi Docker dan cadangan
 
-**Cadangan.** Buat sebelum hari H, setelah uji, dan sesudah expo:
+### Sebelum membuka stan
 
-```bash
-docker compose exec -T db sh -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction fokusbareng' > ~/cadangan-fokusbareng-$(date +%F).sql
-```
-
-Berkas ini berisi akun dan hash sandi. Simpan di luar folder proyek dan jangan di-commit.
-
-**Pulihkan** dari cadangan (menimpa data sekarang):
+Setelah memperbarui kode, jalankan dari folder proyek. Container web yang dibuat ulang bisa mengakhiri sesi login. Selesaikan duel aktif sebelum melakukannya.
 
 ```bash
-docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < ~/cadangan-fokusbareng-2027-01-06.sql
+docker compose --profile tunnel up -d --build --wait web db tunnel
+docker compose --profile tunnel ps -a
+curl -i http://127.0.0.1:8080/api/health
+curl -i http://127.0.0.1:8080/api/ready
+docker compose --profile tunnel logs --tail 30 web db tunnel
+docker stats --no-stream
+sh scripts/backup.sh
 ```
 
-**Reset ke kosong** (hapus akun uji sebelum expo):
+**Cadangan** disimpan di `~/Cadangan-FokusBareng` dengan waktu pembuatan dan akhiran unik. Simpan berkas SQL secara privat karena berisi email dan hash sandi. Sebelum pemulihan, buat salinan baru dan periksa isi cadangan di database kosong terpisah. Jangan impor di atas data aktif.
 
-```bash
-docker compose --profile tunnel down -v
-docker compose --profile tunnel up -d web db tunnel
-```
+### Gladi terpisah
 
-`down -v` menghapus volume `db-data` dan **semua data**. Skema `database/fokusbareng.sql` dimuat ulang otomatis saat volume baru dibuat. Container web ikut dibuat ulang, jadi semua sesi login hilang. Jangan pakai `-v` untuk berhenti biasa.
+`sh scripts/gladi.sh` memakai proyek Compose acak, port lokal dinamis dan volume uji baru. Tunnel tidak dinyalakan. Siapkan Docker Desktop dengan Compose yang mendukung `!override`, PHP 8.3 dengan pdo_mysql dan mbstring, Node 24 dan paket dari `npm ci`. Skrip otomatis mencari PHP di MAMP bila perintah php tidak ditemukan.
 
-**Skema berubah** saat sudah ada data: `fokusbareng.sql` hanya dimuat saat volume kosong. Ubah tabel yang ada dengan `ALTER TABLE` (phpMyAdmin di `http://localhost:8081`), lalu samakan `fokusbareng.sql` supaya volume baru sama dengan yang lama. Migrasi login Google sudah disiapkan sebagai berkas: `database/migrasi-google-login.sql` (bagian 9).
+Skrip memeriksa [otorisasi 26 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Pastikan muncul `Otorisasi: 26 aksi, 20 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
+
+### Urutan uji di stan
+
+Selesaikan sesi terlebih dahulu. Aturan hasil dan poin tetap berlaku saat server terputus. Setelah setiap langkah periksa kedua alamat lokal di atas. Tunggu layanan siap sebelum langkah berikutnya.
+
+| Perintah | Bukti yang diharapkan |
+|---|---|
+| `docker compose stop db` | Health 200, ready 503. Web terbuka, aksi yang memerlukan database gagal. |
+| `docker compose start --wait db` | Keduanya 200. Muat kembali Dasbor. |
+| `docker compose stop web` | Kedua alamat lokal tidak bisa dihubungi. MySQL masih aktif. |
+| `docker compose start --wait web` | Keduanya 200. Cek akses dari jaringan seluler. |
+| `docker compose --profile tunnel stop tunnel` | Lokal tetap 200. Periksa domain lewat data seluler. |
+| `docker compose --profile tunnel start tunnel` | Cek kembali domain termasuk /api/ready. |
+| `docker compose --profile tunnel down` | Container dihapus. Volume tetap ada. Jangan tambahkan opsi `-v` karena menghapus data. |
+| `docker compose --profile tunnel up -d --wait web db tunnel` | Masuk kembali dengan akun uji lama dan periksa riwayat. |
+| `docker compose --profile tunnel stop` | Semua layanan proyek berhenti. Cek dengan `docker compose --profile tunnel ps -a`. |
+
+Bila lokal siap tetapi domain gagal, periksa log tunnel dan koneksi internet. Health menguji Apache dan PHP. Ready juga menguji akses tabel MySQL. Periksa login dan jaringan luar secara terpisah.
+
+Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. Periksa lebar 360, 390, 430, 768, 1024 dan 1440 piksel, keyboard seluler, tombol Notes, dialog Check-In dan penggantian akun. Catat waktu detak terakhir, durasi putus 8 dan 11 detik, hasil kedua perangkat serta poin setelah memuat ulang.
 
 ## 6. Daftar cek Cloudflare dan Hostinger (butuh login pemilik akun)
 

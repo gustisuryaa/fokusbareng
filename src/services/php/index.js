@@ -3,14 +3,15 @@
 // dan bentuk room yang dikirim ke layar sama dengan mock. Login memakai session PHP (cookie).
 
 import { NORMAL_RULES } from '../../config/gameRules.js'
-import { summarizeHistory } from '../../domain/profile.js'
-import { ServiceError } from '../errors.js'
+import { completeProfile } from '../../domain/profile.js'
+import { ERROR_CODES, ServiceError } from '../errors.js'
 import { END_REASON_SQL, presenceKey, withEffectivePresence } from '../supabase/mapping.js'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api/index.php'
 const { heartbeatMs, staleMs } = NORMAL_RULES.presence
 // Tanpa Realtime, room dibaca ulang berkala
 const POLL_MS = 1000
+const EMPTY_LOBBY_POLL_MS = 2500
 // Panggilan yang tidak dijawab dalam batas ini dianggap gagal (unavailable). Tanpa batas, satu poll yang
 // menggantung menahan poll berikutnya dan Check-In tidak muncul di layar.
 const RPC_TIMEOUT_MS = 5000
@@ -33,21 +34,48 @@ async function rpc(aksi, params = {}, signal) {
     const response = await fetch(`${API_URL}?aksi=${aksi}`, {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(userAtStart ? { 'X-FokusBareng-Uid': userAtStart.uid } : {}),
+      },
       body: JSON.stringify(params),
       signal: controller.signal,
     })
+    if (response.status === 429) {
+      const payload = await response.json().catch(() => null)
+      if (payload?.error?.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
+        throw new ServiceError(ERROR_CODES.TOO_MANY_ATTEMPTS, payload.error.message)
+      }
+      const wait = Number(response.headers?.get('Retry-After'))
+      const error = new ServiceError(ERROR_CODES.RATE_LIMITED, wait > 0
+        ? `Terlalu banyak permintaan. Coba lagi dalam ${wait} detik.`
+        : 'Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba lagi.')
+      error.retryMs = wait > 0 ? wait * 1000 : 10000
+      throw error
+    }
+    if (response.status >= 500) {
+      const details = await response.json().catch(() => null)
+      const message = details?.error?.code === 'database-unavailable'
+        ? 'Database belum siap. Coba lagi sebentar.'
+        : 'Server belum bisa melayani permintaan. Coba lagi sebentar.'
+      throw new ServiceError('unavailable', message)
+    }
     body = await response.json()
-  } catch {
+    if (!body || (!body.error && !Object.hasOwn(body, 'data'))) throw OFFLINE()
+  } catch (error) {
+    if (error instanceof ServiceError) throw error
     throw OFFLINE()
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', abort)
   }
   if (signal?.aborted || !body) throw OFFLINE()
+  if (currentUser !== userAtStart) {
+    throw new ServiceError(ERROR_CODES.NOT_SIGNED_IN, 'Akun berubah. Muat ulang halaman.')
+  }
   if (body.error) {
     // Sesi login habis di server (cookie kedaluwarsa): kosongkan pengguna, router mengembalikan ke Masuk
-    if (body.error.code === 'auth/not-signed-in' && currentUser && currentUser === userAtStart) setUser(null)
+    if (body.error.code === ERROR_CODES.NOT_SIGNED_IN && currentUser) setUser(null, false)
     throw new ServiceError(body.error.code, body.error.message)
   }
   return body.data
@@ -63,7 +91,7 @@ const AUTH_KEY = 'fokusbareng:php:account'
 
 function setUser(user, broadcast = true) {
   if (currentUser?.uid !== user?.uid) {
-    heartbeats.forEach((timer) => clearInterval(timer))
+    heartbeats.forEach((task) => task.stop())
     heartbeats.clear()
     if (broadcast) {
       try {
@@ -106,21 +134,24 @@ export function onAuthChange(callback) {
     if (event.key === AUTH_KEY && currentUser && event.newValue !== currentUser.uid) setUser(null, false)
   }
   if (typeof window !== 'undefined') window.addEventListener('storage', onStorage)
+  let retryTimer
   const read = () =>
     rpc('sesi')
       .then((user) => {
+        if (!authListeners.has(callback)) return
         currentUser = user ?? null
         reportConnection(true)
         if (authListeners.has(callback)) callback(currentUser)
       })
       .catch((error) => {
         if (!authListeners.has(callback)) return
-        if (error.code !== 'unavailable') return callback(currentUser)
-        reportConnection(false)
-        setTimeout(read, AUTH_RETRY_MS)
+        if (!['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code)) return callback(currentUser)
+        reportConnection(false, error.message)
+        retryTimer = setTimeout(read, error.retryMs ?? AUTH_RETRY_MS)
       })
   read()
   return () => {
+    clearTimeout(retryTimer)
     authListeners.delete(callback)
     if (typeof window !== 'undefined') window.removeEventListener('storage', onStorage)
   }
@@ -128,12 +159,11 @@ export function onAuthChange(callback) {
 
 // Profil
 
+export const getPlayerName = (uid) => rpc('nama_pengguna', { p_uid: uid })
+
 export async function getProfile(uid) {
-  const name = await rpc('nama_pengguna', { p_uid: uid })
-  // Riwayat hanya bisa dibaca pemiliknya; untuk lawan cukup nama
-  const isSelf = uid === currentUser?.uid
-  const [history, solo] = isSelf ? await Promise.all([rpc('riwayat_saya'), rpc('daftar_sesi_mandiri')]) : [{}, {}]
-  return { name, ...summarizeHistory(history, solo) }
+  if (uid !== currentUser?.uid) return { name: await getPlayerName(uid) }
+  return completeProfile(await rpc('profil_saya'))
 }
 
 // Room
@@ -162,30 +192,46 @@ const heartbeats = new Map()
 const connectionListeners = new Set()
 let connected = typeof navigator === 'undefined' ? true : navigator.onLine
 
-function reportConnection(online) {
-  if (connected === online) return
+function reportConnection(online, message = '') {
+  if (connected === online && !message) return
   connected = online
-  connectionListeners.forEach((listener) => listener(online))
-}
-
-async function beat(roomId, online) {
-  try {
-    await rpc('detak_kehadiran', { p_id: roomId, p_online: online })
-  } catch (error) {
-    if (error.code === 'unavailable') reportConnection(false)
-    throw error
-  }
-  reportConnection(true)
+  connectionListeners.forEach((listener) => listener(online, message))
 }
 
 export async function setPresence(roomId, online) {
-  clearInterval(heartbeats.get(roomId))
+  heartbeats.get(roomId)?.stop()
   heartbeats.delete(roomId)
   if (!currentUser) return
-  if (online) {
-    heartbeats.set(roomId, setInterval(() => beat(roomId, true).catch(() => {}), heartbeatMs))
+  const controller = new AbortController()
+  let timer
+  let sending = false
+  let retryAt = 0
+  const task = {
+    stop() {
+      clearInterval(timer)
+      controller.abort()
+    },
   }
-  await beat(roomId, online)
+  heartbeats.set(roomId, task)
+
+  async function beat() {
+    if (sending || controller.signal.aborted || Date.now() < retryAt) return
+    sending = true
+    try {
+      await rpc('detak_kehadiran', { p_id: roomId, p_online: online }, controller.signal)
+      if (online && !controller.signal.aborted) reportConnection(true)
+    } catch (error) {
+      if (error.retryMs) retryAt = Date.now() + error.retryMs
+      if (online && !controller.signal.aborted && error.code === 'unavailable') reportConnection(false, error.message)
+      throw error
+    } finally {
+      sending = false
+      if (!online && heartbeats.get(roomId) === task) heartbeats.delete(roomId)
+    }
+  }
+
+  if (online) timer = setInterval(() => beat().catch(() => {}), heartbeatMs)
+  await beat()
 }
 
 export function onConnectionChange(callback) {
@@ -225,12 +271,12 @@ export const listSoloSessions = () => rpc('daftar_sesi_mandiri')
 
 // Room dibaca ulang setiap POLL_MS. Presence dihitung ulang tiap detik karena detak yang berhenti
 // tidak mengubah apa pun di server.
-export function listenRoom(roomId, callback) {
+export function listenRoom(roomId, callback, onRead) {
   let active = true
   const controller = new AbortController()
   let latest
   let lastKey = ''
-  let fetching = false
+  let poll
 
   const emit = () => {
     if (!active || latest === undefined) return
@@ -240,29 +286,36 @@ export function listenRoom(roomId, callback) {
   }
 
   async function refresh() {
-    if (fetching) return
-    fetching = true
+    const started = Date.now()
+    let delay = POLL_MS
     try {
       latest = await readRoom(roomId, controller.signal)
-      emit()
     } catch (error) {
-      // Koneksi gagal: pertahankan data dan tunggu polling berikutnya.
-      if (active && ['not-found', 'permission-denied'].includes(error.code)) callback(null)
-    } finally {
-      fetching = false
+      if (!active) return
+      if (['not-found', 'permission-denied'].includes(error.code)) return callback(null)
+      if (error.code === ERROR_CODES.NOT_SIGNED_IN) return
+      onRead?.(error)
+      if (active) poll = setTimeout(refresh, error.retryMs ?? POLL_MS)
+      return
     }
+    if (!active) return
+    if (latest?.meta?.expiresAt && !latest.guestUid && !latest.battle) delay = EMPTY_LOBBY_POLL_MS
+    emit()
+    if (!active) return
+    onRead?.(null)
+    if (!latest || latest.result) return
+    poll = setTimeout(refresh, Math.max(100, delay - (Date.now() - started)))
   }
 
-  const poll = setInterval(refresh, POLL_MS)
   const tick = setInterval(() => {
-    if (latest && presenceKey(withEffectivePresence(latest, serverNow(), staleMs)) !== lastKey) emit()
+    if (latest && !latest.result && presenceKey(withEffectivePresence(latest, serverNow(), staleMs)) !== lastKey) emit()
   }, 1000)
   refresh()
 
   return () => {
     active = false
     controller.abort()
-    clearInterval(poll)
+    clearTimeout(poll)
     clearInterval(tick)
   }
 }

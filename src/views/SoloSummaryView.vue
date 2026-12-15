@@ -9,7 +9,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import { useTierProgress } from '@/composables/useTierProgress'
 import { SOLO_RULES } from '@/config/gameRules'
 import { CHECK_IN_STATUS, END_REASON } from '@/domain/solo'
-import { getProfile, listSoloSessions, saveSoloSession } from '@/services'
+import { ERROR_CODES, getProfile, listSoloSessions, saveSoloSession } from '@/services'
 import { authStore } from '@/stores/authStore'
 import { setSoloResult, soloStore } from '@/stores/soloStore'
 
@@ -53,7 +53,7 @@ const titleText = computed(() => {
 const descriptionText = computed(() => {
   const { round, roundCount, blockMin, missedNumber } = summary.value
   if (status.value === 'saving') return 'Tunggu sebentar. Waktu fokusmu sedang dicatat.'
-  if (status.value === 'failed') return 'Koneksimu terputus. Waktu fokusmu belum tercatat dan belum jadi poin.'
+  if (status.value === 'failed') return result.value.message || 'Waktu fokusmu belum tercatat. Periksa koneksi dan coba lagi.'
   switch (entry.value.endReason) {
     case END_REASON.COMPLETED:
       return blockMin === null ? 'Kamu menyelesaikan semua putaran fokus.' : 'Kamu menyelesaikan satu blok fokus.'
@@ -97,8 +97,6 @@ const pointsView = computed(() => {
   return { value: `+${points}`, note: null, muted: false, showTier: pointsAfter.value !== null }
 })
 
-const pointsBefore = computed(() => (pointsAfter.value === null ? null : pointsAfter.value - summary.value.points))
-
 async function loadPoints() {
   try {
     pointsAfter.value = (await getProfile(uid)).points
@@ -115,12 +113,15 @@ async function saveAndLoad() {
   const pending = soloStore.result
   try {
     await saveSoloSession(current)
-  } catch {
+  } catch (error) {
     if (pending !== soloStore.result) return
     const saved = await listSoloSessions().catch(() => ({}))
     if (pending !== soloStore.result) return
     if (!saved[current.id]) {
-      setSoloResult({ ...pending, status: 'failed' }, owner)
+      const invalid = error.code === ERROR_CODES.INVALID_ARGUMENT
+      const message = invalid || error.code === ERROR_CODES.RATE_LIMITED || error.code === 'unavailable'
+        ? error.message : 'Waktu fokusmu belum tercatat. Coba simpan lagi.'
+      setSoloResult({ ...pending, status: 'failed', invalid, message }, owner)
       return
     }
   }
@@ -149,7 +150,7 @@ onMounted(() => {
     if (summary.value.points > 0) loadPoints()
     return
   }
-  // Menyimpan (atau gagal sebelumnya lalu dibuka lagi): coba simpan sekarang
+  // Lanjutkan penyimpanan yang terputus saat halaman dimuat ulang.
   if (status.value === 'saving') saveAndLoad()
 })
 </script>
@@ -207,7 +208,7 @@ onMounted(() => {
           <template v-if="pointsView.showTier">
             <div class="summary__row">
               <p class="title-20">{{ tier.current.name }}</p>
-              <p class="body-16-semibold">{{ pointsBefore }} → {{ pointsAfter }}</p>
+              <p class="body-16-semibold">{{ pointsAfter }} poin saat ini</p>
             </div>
             <div
               class="summary__progress"
@@ -228,7 +229,7 @@ onMounted(() => {
 
         <div class="summary__actions">
           <template v-if="status === 'failed'">
-            <AppButton @click="saveAndLoad">Coba simpan lagi</AppButton>
+            <AppButton v-if="!result.invalid" @click="saveAndLoad">Coba simpan lagi</AppButton>
             <AppButton variant="secondary" @click="leave({ name: 'dashboard' })">Ke Dasbor tanpa menyimpan</AppButton>
           </template>
           <template v-else>

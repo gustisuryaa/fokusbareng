@@ -72,6 +72,8 @@ export function onAuthChange(callback) {
 
 // Profil
 
+export const getPlayerName = async (uid) => ops.getUserName(uid)
+
 export async function getProfile(uid) {
   return ops.getProfile(uid)
 }
@@ -139,8 +141,11 @@ export async function readRoom(roomId) {
   return viewRoom(roomId)
 }
 
-export function listenRoom(roomId, callback) {
-  const send = () => callback(viewRoom(roomId))
+export function listenRoom(roomId, callback, onRead) {
+  const send = () => {
+    callback(viewRoom(roomId))
+    onRead?.(null)
+  }
   send()
   return addRoomListener(roomId, send)
 }

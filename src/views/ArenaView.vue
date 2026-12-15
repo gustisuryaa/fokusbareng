@@ -10,7 +10,8 @@ import PresenceChip from '@/components/arena/PresenceChip.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, playFinishChime, readSoundPreference, unlockSound } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime, readSoundPreference } from '@/composables/useCheckInSound'
+import { useSessionScreen } from '@/composables/useSessionScreen'
 import { useConnection } from '@/composables/useConnection'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { usePresence } from '@/composables/usePresence'
@@ -64,7 +65,10 @@ const answeredBy = (playerUid) =>
   }).length
 
 const active = computed(() => (room.value ? getActiveCheckIn(room.value, now.value) : null))
-const iAnsweredActive = computed(() => active.value && room.value?.responses?.[uid]?.[active.value.index] !== undefined)
+const acceptedIndex = ref(null)
+const iAnsweredActive = computed(() => active.value && (
+  acceptedIndex.value === active.value.index || room.value?.responses?.[uid]?.[active.value.index] !== undefined
+))
 
 // Check-In yang sudah lewat batasnya, untuk Jejak
 const marks = computed(() =>
@@ -91,6 +95,8 @@ const trailSummary = computed(() => {
 
 // Koneksi sendiri dilihat dari sambungan ke database (bukan status jaringan peramban); lawan dari presence
 const selfOfflineSince = ref(null)
+const verifying = ref(false)
+const roomIssue = ref('')
 const selfReconnectedAt = ref(null)
 const opponentReconnectedAt = ref(null)
 const NOTICE_MS = 3000 // lama pesan "tersambung lagi" tampil
@@ -98,12 +104,27 @@ const NOTICE_MS = 3000 // lama pesan "tersambung lagi" tampil
 // Dicatat dengan jam yang sama (now) supaya hitung mundur ikut diperbarui tiap tick
 watch(connected, (online) => {
   if (!online) {
-    selfOfflineSince.value = now.value
+    selfOfflineSince.value = room.value?.presence?.[uid]?.lastSeen ?? now.value
+    selfReconnectedAt.value = null
+    verifying.value = false
+  } else if (selfOfflineSince.value !== null) {
+    verifying.value = true
+  }
+}, { flush: 'sync' })
+
+function onRoomRead(error) {
+  if (error) {
+    roomIssue.value = error.message || 'Status battle belum bisa diperiksa.'
     return
   }
-  if (selfOfflineSince.value !== null) selfReconnectedAt.value = now.value
-  selfOfflineSince.value = null
-})
+  roomIssue.value = ''
+  if (!connected.value || room.value?.result || !room.value?.battle) return
+  if (selfOfflineSince.value !== null && room.value.presence?.[uid]?.online !== false) {
+    selfOfflineSince.value = null
+    verifying.value = false
+    selfReconnectedAt.value = now.value
+  }
+}
 
 const selfSecondsLeft = computed(() =>
   selfOfflineSince.value === null ? 0 : Math.max(0, Math.ceil((selfOfflineSince.value + toleranceMs.value - now.value) / 1000)),
@@ -135,17 +156,19 @@ const responseSec = computed(() => rules.value.checkIn.responseWindowMs / 1000)
 const toleranceSec = computed(() => toleranceMs.value / 1000)
 
 const helper = computed(() => {
+  if (roomIssue.value) return { text: roomIssue.value, tone: 'warn' }
+  if (verifying.value) return { text: 'Memeriksa status battle…', tone: 'warn' }
   if (selfOfflineSince.value !== null) {
-    return { text: `Koneksi kamu terputus. Kamu kalah kalau belum tersambung dalam ${toleranceSec.value} detik.`, tone: 'warn' }
+    return { text: 'Koneksi terputus. Mencoba menyambungkan kembali…', tone: 'warn' }
   }
   if (selfReconnectedAt.value && now.value - selfReconnectedAt.value < NOTICE_MS) {
-    return { text: 'Tersambung lagi. Battle lanjut, tidak dihitung kalah.', tone: 'ok' }
+    return { text: 'Koneksi pulih. Battle dilanjutkan.', tone: 'ok' }
   }
   if (opponentOffline.value) {
     return { text: `Koneksi lawan terputus. Lawan kalah otomatis kalau belum kembali dalam ${toleranceSec.value} detik.`, tone: 'warn' }
   }
   if (opponentReconnectedAt.value && now.value - opponentReconnectedAt.value < NOTICE_MS) {
-    return { text: 'Lawan tersambung lagi. Battle lanjut, tidak ada yang kalah.', tone: 'ok' }
+    return { text: 'Lawan tersambung lagi.', tone: 'ok' }
   }
   return null
 })
@@ -166,10 +189,12 @@ const checkInOpen = computed(() => missedIndex.value !== null || Boolean(active.
 const checkInSeconds = computed(() => (active.value ? Math.max(0, Math.ceil((active.value.deadline - now.value) / 1000)) : 0))
 
 async function handleAnswer() {
-  if (!active.value || answering.value) return
+  if (!active.value || answering.value || iAnsweredActive.value) return
+  const index = active.value.index
   answering.value = true
   try {
-    await answerCheckIn(props.id, active.value.index)
+    await answerCheckIn(props.id, index)
+    acceptedIndex.value = index
   } catch (error) {
     showToast(error?.message || 'Jawaban tidak terkirim.')
   } finally {
@@ -190,7 +215,7 @@ let claiming = false
 let nextClaimAt = 0
 watch(now, async (time) => {
   const current = room.value
-  if (authStore.user?.uid !== uid || !current?.battle || current.result || claiming || time < nextClaimAt) return
+  if (roomIssue.value || verifying.value || !connected.value || authStore.user?.uid !== uid || !current?.battle || current.result || claiming || time < nextClaimAt) return
   const verdict = evaluateBattle(current, time)
   if (!verdict) return
   claiming = true
@@ -243,21 +268,10 @@ function onBeforeUnload(event) {
 
 // Layar tetap menyala
 
-let wakeLock = null
-async function requestWakeLock() {
-  if (!('wakeLock' in navigator)) {
-    showToast('Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama battle.')
-    return
-  }
-  try {
-    wakeLock = await navigator.wakeLock.request('screen')
-  } catch {
-    // Ditolak peramban (misalnya mode hemat daya): battle tetap jalan
-  }
-}
-function onVisibility() {
-  if (document.visibilityState === 'visible' && wakeLock?.released !== false) requestWakeLock()
-}
+useSessionScreen({
+  soundOn,
+  onUnsupported: () => showToast('Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama battle.'),
+})
 
 let stopListening = null
 onMounted(() => {
@@ -276,21 +290,14 @@ onMounted(() => {
     room.value = value
     loadName(value.meta.hostUid)
     loadName(value.guestUid)
-  })
+  }, onRoomRead)
   if (!leaving.value) presence.start(props.id)
   window.addEventListener('beforeunload', onBeforeUnload)
-  document.addEventListener('visibilitychange', onVisibility)
-  // Setelah refresh, bunyi baru diizinkan peramban setelah sentuhan pertama
-  if (soundOn) document.addEventListener('pointerdown', unlockSound, { once: true })
-  requestWakeLock()
 })
 
 onBeforeUnmount(() => {
   stopListening?.()
   window.removeEventListener('beforeunload', onBeforeUnload)
-  document.removeEventListener('visibilitychange', onVisibility)
-  document.removeEventListener('pointerdown', unlockSound)
-  wakeLock?.release?.().catch(() => {})
 })
 
 const initialOf = (playerUid) => (names[playerUid] || '?').charAt(0).toUpperCase()
@@ -389,7 +396,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   </div>
 
   <div v-else class="arena arena--loading" aria-busy="true">
-    <p class="body-16-regular arena__muted">Memuat Arena…</p>
+    <p class="body-16-regular arena__muted">{{ roomIssue || 'Memuat Arena…' }}</p>
   </div>
 </template>
 

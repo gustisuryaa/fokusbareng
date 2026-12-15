@@ -30,7 +30,7 @@ const { now } = useServerClock()
 
 const entries = ref({})
 const loading = ref(true)
-const loadError = ref(false)
+const loadError = ref('')
 const summary = computed(() => summarizeSolo(entries.value, now.value))
 
 const techniqueId = ref(SOLO_RULES.defaultTechniqueId)
@@ -93,8 +93,8 @@ async function startSession() {
       owner,
     )
     router.push({ name: 'solo-session' })
-  } catch {
-    showToast('Sesi gagal dimulai. Coba lagi.')
+  } catch (error) {
+    if (!disposed && owner === soloStore.owner) showToast(error.message || 'Sesi gagal dimulai. Coba lagi.')
   } finally {
     starting.value = false
   }
@@ -102,11 +102,11 @@ async function startSession() {
 
 async function loadHistory() {
   loading.value = true
-  loadError.value = false
+  loadError.value = ''
   try {
     entries.value = await listSoloSessions()
-  } catch {
-    loadError.value = true
+  } catch (error) {
+    loadError.value = ['unavailable', 'rate-limited'].includes(error.code) ? error.message : 'Riwayat gagal dimuat.'
   } finally {
     loading.value = false
   }
@@ -177,7 +177,7 @@ onMounted(() => {
           <h2 id="history-title" class="caption-12-semibold solo__muted">Riwayat</h2>
           <p v-if="loading" class="body-14-regular solo__muted" role="status">Memuat riwayat…</p>
           <div v-else-if="loadError" class="solo__error" role="alert">
-            <p class="body-16-semibold">Riwayat gagal dimuat.</p>
+            <p class="body-16-semibold">{{ loadError }}</p>
             <button type="button" class="solo__retry body-14-semibold" @click="loadHistory">Coba lagi</button>
           </div>
           <template v-else-if="historyRows.length === 0">

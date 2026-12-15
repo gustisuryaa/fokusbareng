@@ -1,0 +1,6 @@
+# Hanya untuk proyek sementara scripts/gladi.sh. Port dipilih Docker.
+services:
+  web:
+    ports: !override ["127.0.0.1::80"]
+  db:
+    ports: !override ["127.0.0.1::3306"]

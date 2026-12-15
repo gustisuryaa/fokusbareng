@@ -4,6 +4,7 @@ import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
 const props = defineProps({
+  busy: Boolean,
   name: { type: String, required: true },
   email: { type: String, default: '' },
 })
@@ -73,9 +74,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
           <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
         </span>
       </div>
-      <button ref="firstItem" type="button" role="menuitem" class="profile-menu__item body-16-semibold" @click="emit('sign-out')">
+      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" class="profile-menu__item body-16-semibold" @click="emit('sign-out')">
         <AppIcon name="out" />
-        Keluar
+        {{ busy ? 'Sedang keluar…' : 'Keluar' }}
       </button>
     </div>
   </div>

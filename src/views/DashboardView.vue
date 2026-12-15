@@ -26,13 +26,14 @@ const isDesktop = useIsDesktop()
 
 const profile = ref(null)
 const loading = ref(true)
-const loadError = ref(false)
+const loadError = ref('')
 const creating = ref(false)
+const signingOut = ref(false)
 const ladderOpen = ref(false)
 
 const tier = useTierProgress(computed(() => profile.value?.points ?? 0))
 const { points: POINTS } = NORMAL_RULES
-const pointsRule = `Menang +${POINTS.win} · Seri +${POINTS.draw} · Kalah +${POINTS.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
+const pointsRule = `Duel penuh: menang +${POINTS.win} · Seri +${POINTS.draw} · Kalah +${POINTS.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt dengan Check-In`
 
 const lastMatchText = computed(() => {
   const last = profile.value?.lastMatch
@@ -72,11 +73,11 @@ function statValue(value, suffix = '') {
 
 async function loadProfile() {
   loading.value = true
-  loadError.value = false
+  loadError.value = ''
   try {
     profile.value = await getProfile(authStore.user.uid)
-  } catch {
-    loadError.value = true
+  } catch (error) {
+    loadError.value = ['unavailable', 'rate-limited'].includes(error.code) ? error.message : 'Profil gagal dimuat.'
   } finally {
     loading.value = false
   }
@@ -92,16 +93,24 @@ async function handleCreateRoom() {
     const mode = resolveMode(route.query)
     const roomId = await createRoom({ durationMin: NORMAL_RULES.defaultDurationMin, mode })
     await router.push({ name: 'lobby', params: { id: roomId }, query: mode === 'demo' ? { mode } : {} })
-  } catch {
-    showToast('Room gagal dibuat. Coba lagi.')
+  } catch (error) {
+    showToast(error.message || 'Room gagal dibuat. Coba lagi.')
   } finally {
     creating.value = false
   }
 }
 
 async function handleSignOut() {
-  await signOut()
-  await router.replace({ name: 'login' })
+  if (signingOut.value) return
+  signingOut.value = true
+  try {
+    await signOut()
+    await router.replace({ name: 'login' })
+  } catch {
+    showToast('Belum berhasil keluar. Periksa koneksi lalu coba lagi.')
+  } finally {
+    signingOut.value = false
+  }
 }
 
 onMounted(() => {
@@ -122,12 +131,12 @@ onMounted(() => {
       </a>
       <div class="dashboard__header-actions">
         <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ statValue(tier.points, ' poin') }}</p>
-        <ProfileMenu :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
+        <ProfileMenu :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
       </div>
     </header>
 
     <p v-if="loadError" class="body-14-regular dashboard__error" role="alert">
-      Profil gagal dimuat.
+      {{ loadError }}
       <button type="button" class="dashboard__retry body-14-semibold" @click="loadProfile">Coba lagi</button>
     </p>
 

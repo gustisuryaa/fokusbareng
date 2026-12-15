@@ -8,3 +8,10 @@ Claude outputs
 docs
 anti-slop
 supabase
+.github
+scripts
+tests
+backend/tests
+*.md
+*.sql
+*.log

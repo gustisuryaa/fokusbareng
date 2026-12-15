@@ -25,13 +25,16 @@ vi.mock('@/services', async () => ({
   listenRoom: vi.fn(),
   readRoom: vi.fn(),
   setPresence: vi.fn(async () => {}),
+  getPlayerName: vi.fn(async () => 'Tamu'),
+  setNotes: vi.fn(async () => {}),
+  answerCheckIn: vi.fn(async () => {}),
   getProfile: vi.fn(async () => ({ name: 'Tamu', points: 10 })),
   applyPoints: vi.fn(async () => ({ delta: 4 })),
   saveSoloSession: vi.fn(),
   listSoloSessions: vi.fn(async () => ({})),
   startSoloSession: vi.fn(),
-  onConnectionChange: () => () => {},
-  getServerOffset: async () => 0,
+  onConnectionChange: vi.fn(() => () => {}),
+  getServerOffset: vi.fn(async () => 0),
 }))
 
 // Jalankan setup dan siklus hidup asli tanpa memerlukan DOM atau pustaka tes tambahan.
@@ -205,4 +208,125 @@ it('Hasil berhenti mencoba ketika halaman ditutup', async () => {
   app = null
   await vi.advanceTimersByTimeAsync(5000)
   expect(api.readRoom).toHaveBeenCalledTimes(1)
+})
+
+it('timer berjalan selama sinkronisasi awal dan jawaban berhasil hanya dikirim sekali', async () => {
+  const sync = Promise.withResolvers()
+  api.getServerOffset.mockReturnValueOnce(sync.promise)
+  const battle = { startedAt: Date.now(), checkIns: [{ offsetMs: 0 }] }
+  api.listenRoom.mockImplementationOnce((id, send) => { send({ ...running, battle }); return vi.fn() })
+  const state = mount(Arena)
+  const initial = state.remainingMs.value
+  await vi.advanceTimersByTimeAsync(4500)
+  expect(state.remainingMs.value).toBe(initial - 4500)
+  expect(state.checkInOpen.value).toBe(true)
+  await state.handleAnswer()
+  await state.handleAnswer()
+  expect(api.answerCheckIn).toHaveBeenCalledTimes(1)
+  expect(state.checkInOpen.value).toBe(false)
+  sync.resolve(0)
+})
+
+it('pemulihan setelah 11 detik menunggu pembacaan server', async () => {
+  const state = mount(Arena)
+  const online = api.onConnectionChange.mock.calls[0][0]
+  const [, send, onRead] = api.listenRoom.mock.calls[0]
+  send(running)
+  online(true)
+  online(false)
+  await vi.advanceTimersByTimeAsync(11000)
+  online(true)
+  expect(state.helper.value.text).toMatch(/Memeriksa/)
+  onRead({ message: 'Database belum siap.' })
+  expect(state.selfReconnectedAt.value).toBeNull()
+  send(running)
+  onRead(null)
+  expect(state.selfReconnectedAt.value).not.toBeNull()
+})
+
+it('Hasil membedakan gagal baca, poin nol dan poin room lain', async () => {
+  api.readRoom.mockResolvedValueOnce(finished)
+  api.applyPoints.mockRejectedValueOnce(new Error('offline'))
+  api.getProfile.mockResolvedValueOnce({ points: 80, lastMatch: { roomId: 'lain', delta: 8 } })
+  const state = mount(Result)
+  await vi.advanceTimersByTimeAsync(1)
+  expect(state.delta.value).toBeNull()
+  expect(state.pointsAfter.value).toBe(80)
+  api.applyPoints.mockResolvedValueOnce({ delta: 0 })
+  await state.recordPoints('r1')
+  expect(state.delta.value).toBe(0)
+})
+
+it('Lobi menunggu batas permintaan dan mempertahankan draft saat gagal simpan', async () => {
+  api.openRoom.mockRejectedValueOnce({ code: 'rate-limited', retryMs: 8000, message: 'Tunggu' })
+    .mockResolvedValueOnce('host_lobby')
+  const state = mount(Lobby)
+  await vi.advanceTimersByTimeAsync(7999)
+  expect(api.openRoom).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(1)
+  const [, send] = api.listenRoom.mock.calls[0]
+  send({ meta: { hostUid: 'A', durationMin: 15, expiresAt: Date.now() + 60000 } })
+  state.notesDraft.value = 'Bawa buku'
+  api.setNotes.mockRejectedValueOnce(new Error('offline'))
+  const saving = state.saveDraft()
+  expect(state.notesInlineHint.value).toBe('Menyimpan…')
+  await saving
+  expect(state.notesInlineHint.value).toContain('Belum tersimpan')
+  await state.saveDraft()
+  expect(state.notesInlineHint.value).toBe('Tersimpan')
+})
+
+it('Mandiri membedakan sesi yang sudah diganti dari jaringan terputus', async () => {
+  api.saveSoloSession.mockRejectedValueOnce({ code: 'invalid-argument', message: 'Sesi sudah diganti.' })
+  setSoloResult({ status: 'saving', summary: { entry: { id: 'lama' } } }, soloStore.owner)
+  const state = mount(SoloSummary, {})
+  await vi.advanceTimersByTimeAsync(1)
+  expect(soloStore.result.invalid).toBe(true)
+  expect(state.descriptionText.value).toBe('Sesi sudah diganti.')
+})
+
+it('Lobi mempertahankan Notes saat pindah ukuran layar dan menghentikan listener ketika keluar', async () => {
+  const media = Object.assign(new EventTarget(), { matches: false })
+  const remove = vi.spyOn(media, 'removeEventListener')
+  window.matchMedia = vi.fn(() => media)
+  api.openRoom.mockResolvedValueOnce('host_lobby')
+  const state = mount(Lobby)
+  await vi.advanceTimersByTimeAsync(1)
+  api.listenRoom.mock.calls[0][1]({ meta: { hostUid: 'A', durationMin: 15, expiresAt: Date.now() + 60000 } })
+  expect(window.matchMedia).toHaveBeenCalledWith('(min-width: 1024px)')
+  state.openNotesSheet()
+  state.notesDraft.value = 'Catatan yang belum dikirim'
+  for (const width of [360, 390, 430, 768, 1024, 1440, 390]) {
+    media.matches = width >= 1024
+    media.dispatchEvent(Object.assign(new Event('change'), { matches: media.matches }))
+    await nextTick()
+    expect(state.isDesktop.value).toBe(width >= 1024)
+    expect(state.notesDraft.value).toBe('Catatan yang belum dikirim')
+  }
+  app.unmount()
+  app = null
+  expect(remove).toHaveBeenCalledWith('change', expect.any(Function))
+})
+
+it('Arena melepas wake lock yang baru disetujui setelah pindah halaman', async () => {
+  const lock = Promise.withResolvers()
+  const release = vi.fn(async () => {})
+  vi.stubGlobal('navigator', { wakeLock: { request: vi.fn(() => lock.promise) } })
+  mount(Arena)
+  app.unmount()
+  app = null
+  lock.resolve({ release })
+  await nextTick()
+  expect(release).toHaveBeenCalledOnce()
+})
+
+it('room penuh hanya menunjukkan status tanpa meminta detail atau nama peserta', async () => {
+  api.openRoom.mockResolvedValueOnce('full')
+  const state = mount(Lobby)
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(state.entry.value).toBe('full')
+  expect(api.readRoom).not.toHaveBeenCalled()
+  expect(api.getPlayerName).not.toHaveBeenCalled()
+  expect(api.listenRoom).not.toHaveBeenCalled()
+  expect(api.setPresence).not.toHaveBeenCalled()
 })
