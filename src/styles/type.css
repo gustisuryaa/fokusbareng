@@ -7,6 +7,7 @@
 /* Angka: timer dan hitung mundur memakai tabular-nums supaya lebarnya tidak bergoyang */
 .angka-timer-l,
 .angka-timer-m,
+.angka-timer-ring,
 .angka-hero-l,
 .angka-hero-m,
 .angka-hero-s,
@@ -17,6 +18,7 @@
 
 .angka-timer-l { font-size: 120px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .angka-timer-m { font-size: 72px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+.angka-timer-ring { font-size: min(72px, 25cqmin); font-weight: 600; line-height: 1; letter-spacing: -0.02em; white-space: nowrap; }
 .angka-hero-l { font-size: 120px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
 .angka-hero-m { font-size: 96px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
 .angka-hero-s { font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
@@ -51,6 +53,7 @@
 /* Varian desktop: kelas d-<style> menimpa style dasar mulai 1024 px.
    Dipakai bila Figma memakai style berbeda di frame mobile dan desktop. */
 @media (min-width: 1024px) {
+  .angka-timer-ring { font-size: 25cqmin; }
   .d-angka-timer-l { font-family: var(--font-sans); font-size: 120px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
   .d-angka-timer-m { font-family: var(--font-sans); font-size: 72px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
   .d-angka-hero-l { font-family: var(--font-sans); font-size: 120px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }

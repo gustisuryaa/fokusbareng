@@ -65,12 +65,20 @@ services:
   phpmyadmin:
     logging: *logging
     image: phpmyadmin:5
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 30s
+      start_period: 10s
+      timeout: 5s
+      retries: 3
     ports:
       - "127.0.0.1:8081:80"
     environment:
       PMA_HOST: db
     depends_on:
-      - db
+      db:
+        condition: service_healthy
+    restart: unless-stopped
 
   # Membuka web ke internet lewat Cloudflare Tunnel (domain publik, bukan localhost).
   # Hanya jalan dengan: docker compose --profile tunnel up -d   (token di .env: CLOUDFLARE_TUNNEL_TOKEN)

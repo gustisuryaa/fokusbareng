@@ -134,4 +134,11 @@ const percent = (time) => `${Math.min(100, Math.max(0, ((time - props.startedAt)
     border-radius: var(--radius-28);
   }
 }
+
+@media (max-height: 760px) {
+  .trail {
+    padding-block: var(--space-12);
+    gap: var(--space-4);
+  }
+}
 </style>

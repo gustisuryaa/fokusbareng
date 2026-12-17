@@ -21,7 +21,17 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' INT TERM
 echo "Gladi $COMPOSE_PROJECT_NAME"
-compose up -d --build --wait --wait-timeout 180 web db
+compose up -d --build --wait --wait-timeout 180 web db phpmyadmin
+check_admin() {
+  curl --max-time 8 -fsS "http://$(compose port phpmyadmin 80)/" -o "$tmp/admin"
+  grep -q 'name="pma_username"' "$tmp/admin"
+  compose exec -T -e MYSQL_PWD="$DB_PASSWORD" phpmyadmin php -r '
+    $db = new mysqli(getenv("PMA_HOST"), "fokusbareng", getenv("MYSQL_PWD"), "fokusbareng");
+    $db->query("SELECT 1 FROM pengguna LIMIT 0");
+  '
+  echo "phpMyAdmin: halaman masuk dan koneksi ke db siap."
+}
+check_admin
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
 check() {
@@ -56,6 +66,20 @@ sql() { compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -
 counts() {
   sql "$1" -e 'SELECT (SELECT COUNT(*) FROM pengguna), (SELECT COUNT(*) FROM room), (SELECT COUNT(*) FROM notes_peserta), (SELECT COUNT(*) FROM respons_check_in), (SELECT COUNT(*) FROM peserta_room), (SELECT COUNT(*) FROM room WHERE status="selesai");'
 }
+# Satu cookie yang sama harus tetap bisa membaca profil sesudah MySQL pulih.
+curl --max-time 8 -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' \
+  -d "{\"name\":\"Uji SJK\",\"email\":\"$suffix@example.test\",\"password\":\"$suffix\"}" \
+  "$base/api/index.php?aksi=daftar" -o "$tmp/akun"
+check_profile() {
+  code=$(curl --max-time 8 -sS -b "$tmp/cookies" -H 'Content-Type: application/json' \
+    -d '{}' "$base/api/index.php?aksi=profil_saya" -o "$tmp/profile" -w '%{http_code}')
+  test "$code" = "$1" && grep -Fq "$2" "$tmp/profile" || {
+    echo "Gagal profil_saya HTTP $code" >&2
+    exit 1
+  }
+  echo "profil_saya HTTP $code"
+}
+check_profile 200 '"name":"Uji SJK"'
 before=$(counts fokusbareng)
 test -n "$before"
 dump=$(sh scripts/backup.sh)
@@ -66,15 +90,19 @@ echo "Restore ke database uji cocok ($before)"
 compose stop db
 check health 200 ok
 check ready 503 unavailable
+check_profile 503 '"code":"database-unavailable"'
 compose start --wait db
 check ready 200 ready
+check_profile 200 '"name":"Uji SJK"'
+check_admin
 compose stop web
 if curl --max-time 5 -s "$base/api/health" >/dev/null; then exit 1; fi
 compose start --wait web
 base=$(url)
 check ready 200 ready
 compose down
-compose up -d --wait --wait-timeout 150 web db
+compose up -d --wait --wait-timeout 150 web db phpmyadmin
+check_admin
 base=$(url)
 check health 200 ok
 check ready 200 ready

@@ -6,6 +6,55 @@
 
 Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`). Ponsel di Wi-Fi yang sama tidak bisa membukanya. Itu disengaja: semua pengunjung harus lewat Cloudflare, supaya HTTPS dan aturan Cloudflare berlaku.
 
+## Uji SJK dan laptop Windows
+
+Mac menjadi host utama dalam panduan ini. Siapkan Windows sebagai cadangan lokal dan biarkan tunnel Windows mati. Catat OS, skala layar, zoom browser, versi Compose, direktori proyek, SHA dan perubahan lokal pada kedua laptop. Hubungkan charger dan cegah laptop tidur selama demo.
+
+**Pada host yang sedang melayani pengunjung**, cukup jalankan pemeriksaan berikut dari folder proyek di Terminal atau PowerShell. Jangan tampilkan isi `.env`, dump, cookie atau keluaran lengkap `docker compose config` di proyektor.
+
+```sh
+git status -sb
+git rev-parse HEAD
+docker compose version
+docker compose --profile tunnel ps -a
+docker compose images
+docker compose exec -T db sh -c 'grep " /var/lib/mysql " /proc/mounts'
+```
+
+Untuk menunjukkan nama volume, buka Docker Desktop → container db → **Inspect** → bagian **Mounts** saja, atau jalankan perintah berikut di kedua OS.
+
+```sh
+docker inspect --format '{{range .Mounts}}{{println .Type .Name .Destination .RW}}{{end}}' $(docker compose ps -q db)
+```
+
+Cari volume bernama dengan akhiran `_db-data` pada `/var/lib/mysql` dan bind mount SQL hanya baca. Pertahankan nama proyek Compose agar volume yang sama dipakai lagi. PHP dan phpMyAdmin terhubung ke `db:3306` melalui jaringan internal. Dari laptop, buka [web](http://127.0.0.1:8080) dan [phpMyAdmin](http://127.0.0.1:8081). Masuk sebagai `fokusbareng` memakai sandi aplikasi secara privat. Tunjukkan struktur tabel tanpa menampilkan data akun.
+
+**Pada laptop uji terpisah**, buka Docker Desktop, jalankan PowerShell di folder clone yang sudah berisi `.env` lokal. Untuk instalasi baru, salin `.env.example` hanya jika `.env` belum ada dan isi kedua sandi. Pastikan tidak ada tunnel aktif untuk domain utama di laptop ini.
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build --wait web db phpmyadmin
+docker compose ps
+curl.exe -i http://127.0.0.1:8080/api/health
+curl.exe -i http://127.0.0.1:8080/api/ready
+```
+
+1. Buat akun latihan di web. Catat jumlah akun via `SELECT COUNT(*) FROM pengguna;` di phpMyAdmin. Selesaikan semua duel.
+2. Jalankan `docker compose stop db`. Ulangi dua perintah curl. Health harus 200 dan ready 503. Muat ulang profil. Jalankan `docker compose start --wait db` dan periksa profil serta ready 200.
+3. Jalankan `docker compose stop web`. Kedua curl harus gagal. Tunjukkan bahwa phpMyAdmin masih bisa membaca jumlah akun. Pulihkan dengan `docker compose start --wait web`.
+4. Untuk bukti persistensi pada proyek latihan, jalankan `docker compose down` tanpa opsi penghapusan volume. Kemudian `docker compose up -d --wait web db phpmyadmin`. Cocokkan nama volume, jumlah akun dan login ulang dengan akun latihan tadi.
+
+Di macOS gunakan `curl` untuk menggantikan `curl.exe`. Skrip `gladi.sh` dan `backup.sh` diuji dengan shell POSIX di Mac. Jalur PowerShell di atas tidak memerlukan skrip tersebut. Untuk Windows, uji ekspor SQL lewat phpMyAdmin dan impor ke database latihan kosong yang terpisah sebelum mempercayakan data ke laptop itu.
+
+### Pindah host saat ada gangguan
+
+Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa meneruskan permintaan ke beberapa replika tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/configure-tunnels/tunnel-availability/). Sesi PHP, duel aktif dan volume tidak tersalin otomatis.
+
+1. Pastikan versi aplikasi di Windows sudah diuji dan kedua endpoint lokal 200. Catat apakah Windows memakai data latihan atau cadangan yang disetujui tim. Untuk data latihan, beri tahu peserta bahwa akun dan riwayat terpisah.
+2. Setelah duel selesai, hentikan konektor Mac dengan `docker compose --profile tunnel stop tunnel`. Pastikan konektor lama benar-benar offline, termasuk bila Mac sempat mati dan menyala lagi.
+3. Jika memakai tunnel yang sama dan konfigurasi sudah disiapkan privat, jalankan `docker compose --profile tunnel up -d --no-deps tunnel` di Windows. Untuk domain uji terpisah, gunakan URL uji yang sudah disepakati.
+4. Cek domain dan `/api/ready` dari jaringan seluler. Login ulang dengan dua perangkat dan tuntaskan satu duel baru dari `/dasbor?mode=demo` sampai hasil kedua pemain cocok. Untuk kembali ke Mac, hentikan konektor Windows dahulu dan ulangi pemeriksaan. Data baru di Windows perlu ditangani terpisah.
+
 ## 1. Sebelum hari H (di rumah, internet stabil)
 
 - [ ] `docker compose --profile tunnel pull`. Versi `cloudflared` dipatok di `docker-compose.yml`. Bila tag-nya tidak ada, perintah ini gagal sekarang, bukan di hari expo.
@@ -48,7 +97,7 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 
 **C: laptop atau Docker rusak.** Versi Vercel + Supabase tetap ada sebagai cadangan. Proyek Supabase `fokusbareng` aktif saat dicek 13 Des 2026. Bagikan alamat `*.vercel.app` dari proyek FokusBareng di Vercel. DNS tidak perlu diubah. Akun dan riwayat di versi itu **terpisah** dari versi Docker, jadi semua orang daftar ulang.
 
-- [ ] Catat alamat Vercel yang benar: `________` (belum dicek per 13 Des 2026)
+- [ ] Kandidat dari audit 14 Desember adalah [FokusBareng di Vercel](https://fokusbareng.vercel.app/masuk). Konfirmasi URL, login dan duel dua akun sebelum membagikannya.
 - [ ] Seminggu sebelum expo: buka alamat itu, daftar, masuk, main satu battle. Proyek Supabase gratis yang lama tidak dipakai bisa dijeda; cek statusnya di dasbor Supabase.
 
 Jangan hapus versi Vercel dan proyek Supabase sebelum expo selesai.
@@ -76,6 +125,8 @@ sh scripts/backup.sh
 `sh scripts/gladi.sh` memakai proyek Compose acak, port lokal dinamis dan volume uji baru. Tunnel tidak dinyalakan. Siapkan Docker Desktop dengan Compose yang mendukung `!override`, PHP 8.3 dengan pdo_mysql dan mbstring, Node 24 dan paket dari `npm ci`. Skrip otomatis mencari PHP di MAMP bila perintah php tidak ditemukan.
 
 Skrip memeriksa [otorisasi 26 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Pastikan muncul `Otorisasi: 26 aksi, 20 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
+
+Gladi juga memeriksa halaman login phpMyAdmin, koneksi dari container itu ke tabel pengguna, serta profil akun sintetis dengan cookie yang sama sebelum, selama dan sesudah MySQL berhenti. Untuk demo langsung ikuti [urutan SJK](#uji-sjk-dan-laptop-windows) pada laptop latihan.
 
 ### Urutan uji di stan
 

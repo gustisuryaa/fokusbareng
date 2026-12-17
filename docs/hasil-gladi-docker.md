@@ -2,6 +2,25 @@
 
 Pengujian menggunakan proyek Compose sementara, MySQL 8.4, Apache dan PHP 8.3. Port dipilih Docker di 127.0.0.1. Database, jaringan dan volume uji terpisah dari proyek stan. Tunnel, jaringan seluler dan akun Google nyata berada di luar cakupan skrip.
 
+## Gladi SJK · 17 Desember 2026 WIB
+
+**Lulus di Mac, proyek sementara `fbtest-30f5f3cbbec16846`.** Versi dasar `9e8b595` dengan perubahan lokal. Node 24.22.3, Docker Compose 5.8.1. Vitest mulai 10:22:13 WIB, 158/158 tes dalam 15 berkas selama 36,23 detik. Pemeriksaan HTTP terpisah mencakup 26 aksi, termasuk 20 yang mewajibkan login. Duel pertama memeriksa hasil, Notes dan poin demo.
+
+| Pemain | Permintaan fase duel | p95 | Maksimum |
+|---:|---:|---:|---:|
+| 2 | 193 | 20 ms | 32 ms |
+| 10 | 230 | 28 ms | 54 ms |
+| 20 | 460 | 30 ms | 40 ms |
+| 50 | 1.150 | 42 ms | 52 ms |
+
+Sampel `docker stats` selama sebagian gladi pukul 10:23:23–10:24:24 WIB mencatat maksimum teramati web 58,19% CPU dan 38,27 MiB, MySQL 24,49% dan 518,3 MiB. Sampel tidak mencakup seluruh putaran dan tidak dipetakan ke jumlah pemain. Angka p95 di atas berlaku untuk satu putaran singkat di localhost.
+
+- phpMyAdmin berhasil menampilkan formulir masuk. Koneksi mysqli dari container phpMyAdmin ke tabel pengguna berhasil saat awal, setelah DB pulih dan setelah container dibuat ulang.
+- Saat MySQL berhenti, health tetap 200. Ready dan profil akun uji berubah dari 200 ke 503 lalu pulih ke 200 memakai cookie yang sama. Saat web berhenti, health tidak dapat dihubungi. Ready kembali 200 setelah web aktif.
+- Setelah impor cadangan ke database kosong dan setelah pembuatan ulang container, jumlah baris cocok untuk 86 akun, 42 room, 84 Notes, 1 respons, 84 keanggotaan dan 42 room selesai. Data yang diuji sintetis. Isi setiap kolom tidak dibandingkan. Proyek dan volume uji dibersihkan.
+
+**Host utama setelah build ulang 17 Desember.** Web, MySQL dan phpMyAdmin sehat, tunnel berjalan. Hash SHA-256 kesepuluh berkas backend yang diperiksa cocok dengan sumber lokal, termasuk empat berkas PHP yang sebelumnya berbeda. Health dan ready merespons 200 di localhost dan domain publik. Kedua halaman memuat referensi aset yang sama. CSS publik memuat ukuran timer `25cqmin`, dan CSS Arena serta Mandiri identik dengan versi Docker lokal. Uji beban tetap terbatas di localhost.
+
 ## Putaran ketiga dan keempat · 15 Desember 2026 WIB
 
 **Kedua gladi lokal lulus.** Log Terminal yang dikirim Gusti mencatat dua kali `Gladi selesai.` dan pembersihan kedua proyek sementara. Waktu berikut adalah waktu mulai dan durasi Vitest, di luar tahap build, uji HTTP, beban dan pemulihan.

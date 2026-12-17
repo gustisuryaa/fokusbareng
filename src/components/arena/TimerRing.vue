@@ -38,7 +38,7 @@ const clock = computed(() => {
     <div class="timer-ring__center">
       <span class="caption-12-semibold timer-ring__label">{{ label }}</span>
       <!-- Pembaca layar mendapat sisa waktu lewat role="timer" tanpa diumumkan tiap detik -->
-      <span class="angka-timer-m d-angka-timer-l" role="timer" aria-live="off">{{ clock }}</span>
+      <span class="angka-timer-ring" role="timer" aria-live="off">{{ clock }}</span>
       <span class="body-14-regular d-body-16-regular timer-ring__muted"><slot /></span>
     </div>
   </div>
@@ -48,7 +48,9 @@ const clock = computed(() => {
 .timer-ring {
   position: relative;
   /* Menyusut di layar pendek supaya Arena tidak perlu scroll */
-  width: min(var(--ring-timer-m), 42dvh);
+  width: min(var(--ring-timer-m), 42dvh, 100%);
+  min-height: 0;
+  max-height: 100%;
   aspect-ratio: 1;
 }
 
@@ -70,6 +72,8 @@ const clock = computed(() => {
 .timer-ring__center {
   position: absolute;
   inset: 0;
+  /* SVG memakai sisi terpendek saat ruang vertikal menyusut. */
+  container-type: size;
   display: flex;
   flex-direction: column;
   align-items: center;

@@ -563,6 +563,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
 
   .arena__center {
     flex: 1;
+    align-self: stretch;
     order: 2;
     min-width: 0;
   }
@@ -574,6 +575,64 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   .arena__helper-text {
     min-height: auto;
     max-width: none;
+    text-wrap: balance;
+  }
+}
+
+@media (max-height: 760px) {
+  .arena__center,
+  .arena__helper {
+    gap: var(--space-8);
+  }
+
+  .arena__body {
+    gap: var(--space-12);
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 760px) {
+  .arena {
+    padding-block: var(--space-12);
+  }
+
+  .arena__duel {
+    row-gap: var(--space-8);
+  }
+}
+
+@media (min-width: 480px) and (max-width: 1023px) and (max-height: 480px) {
+  .arena__center {
+    flex-direction: row;
+  }
+
+  .arena__helper {
+    flex: 1;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .arena__header {
+    height: var(--space-56);
+  }
+
+  .arena__body {
+    padding-bottom: var(--space-16);
+  }
+
+  .arena__player {
+    flex-basis: min(var(--arena-card-width), 22%);
+    padding: var(--space-16);
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 480px) {
+  .arena__helper {
+    flex-direction: row;
+  }
+
+  .arena__exit {
+    flex-shrink: 0;
   }
 }
 </style>

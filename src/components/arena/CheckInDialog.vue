@@ -91,4 +91,15 @@ defineEmits(['answer', 'see-result'])
 .checkin__action {
   margin-top: var(--space-16);
 }
+
+@media (max-height: 480px) {
+  .checkin {
+    gap: var(--space-4);
+  }
+
+  .checkin__count,
+  .checkin__action {
+    margin-top: 0;
+  }
+}
 </style>

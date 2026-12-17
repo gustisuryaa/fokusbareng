@@ -20,6 +20,13 @@ vi.mock('@/services', () => ({
 
 afterEach(() => vi.unstubAllGlobals())
 
+it.each([[true, 'auto'], [false, 'smooth']])('navigasi jangkar saat kurangi gerakan = %s', async (matches, behavior) => {
+  vi.stubGlobal('document', { getElementById: (id) => id === 'cara-main' })
+  vi.stubGlobal('window', { matchMedia: (query) => ({ matches: matches && query === '(prefers-reduced-motion: reduce)' }) })
+  const scroll = await router.options.scrollBehavior({ hash: '#cara-main' }, {})
+  expect(scroll).toEqual({ el: '#cara-main', behavior })
+})
+
 it.each(['/room/r1/arena?mode=demo', '/mandiri/sesi', '/room/r1/hasil'])('Masuk mengingat tujuan %s saat sesi kedaluwarsa', async (path) => {
   vi.stubGlobal('document', { title: '' })
   initAuth()

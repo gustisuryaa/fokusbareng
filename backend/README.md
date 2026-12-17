@@ -32,7 +32,7 @@ Lihat [matriks 26 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) un
 
 1. Buka MAMP, **Start Servers**.
 2. Salin `backend/.env.example` menjadi `backend/.env`, lalu isi `DB_PASS` (MAMP: `root`).
-3. Buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Skema tidak menghapus data: bila tabel sudah ada, impor berhenti dengan galat. Untuk mengulang dari kosong, impor `database/reset.sql` dulu (menghapus semua data).
+3. Untuk database baru, buka phpMyAdmin (`http://localhost:8888/phpMyAdmin`), tab **Import**, pilih `database/fokusbareng.sql`. Database berisi data mengikuti prosedur migrasi di bawah.
 4. Hubungkan folder `backend/` ke htdocs MAMP (sekali saja, Document Root tidak perlu diubah):
    `ln -s ~/Projects/fokusbareng-migrasi/backend /Applications/MAMP/htdocs/fokusbareng`
    Cek: `http://localhost/fokusbareng/api/index.php` harus membalas JSON `Gunakan metode POST`.
@@ -46,7 +46,7 @@ Cek keamanan setelah symlink: `http://localhost/fokusbareng/.env`, `/config.php`
 
 Bila database mati, API membalas `503` dengan kode `database-unavailable`, dan aplikasi menampilkan galat koneksi.
 
-## Docker (draf, menunggu teknik dari dosen)
+## Docker untuk SJK dan expo
 
 Empat container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**, dan **tunnel** (Cloudflare Tunnel ke `https://fokusbareng.my.id`, hanya jalan dengan `--profile tunnel`, token di `.env`: `CLOUDFLARE_TUNNEL_TOKEN`). Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
 
@@ -55,14 +55,21 @@ Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.
 Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; untuk perubahan berikutnya, sesuaikan sandi akun MySQL dan konfigurasi aplikasi tanpa menghapus volume.
 
 ```bash
-docker compose up -d --build                         # http://localhost:8080, phpMyAdmin http://localhost:8081
-docker compose --profile tunnel up -d web db tunnel  # web, db, dan tunnel ke internet (expo)
-docker compose stop db                               # login, room, riwayat gagal (API 503)
-docker compose stop web                              # situs tidak bisa dibuka
-docker compose --profile tunnel down                 # berhenti, data tetap ada
+docker compose up -d --build --wait web db phpmyadmin  # instalasi lokal baru
+docker compose --profile tunnel ps -a                 # periksa layanan yang berjalan
 ```
 
-Skema `database/fokusbareng.sql` diimpor otomatis hanya saat volume masih kosong. Setelah skema berubah, jalankan `docker compose --profile tunnel down -v` lalu `up` lagi (menghapus data).
+### Volume aktif dan perubahan skema
+
+Docker mengimpor `database/fokusbareng.sql` hanya saat volume kosong. Perubahan tampilan tidak memerlukan migrasi. Untuk uji stop/start, ikuti [panduan SJK](../docs/runbook-expo.md#uji-sjk-dan-laptop-windows).
+
+1. Selesaikan duel dan hentikan penulisan. Catat versi Git dan periksa skema terpasang. Bila perlu migrasi, pilih SQL yang sesuai selisih versi.
+2. Buat cadangan privat sesuai [runbook bagian 5](../docs/runbook-expo.md#5-gladi-docker-dan-cadangan). Uji impor ke database kosong terpisah, bandingkan jumlah akun, room, hasil dan sesi Mandiri. Uji migrasi di salinan itu dahulu.
+3. Setelah tim menyetujui perubahan, terapkan migrasi sekali pada database tujuan. Periksa `/api/ready`, login, profil dan riwayat sebelum membuka akses kembali. Jika gagal, hentikan perubahan dan gunakan salinan yang sudah terverifikasi.
+
+### Reset khusus database uji sekali pakai
+
+`database/reset.sql` menghapus database. Opsi `down -v` [menghapus volume Compose](https://docs.docker.com/reference/cli/docker/compose/down/). Jangan gunakan keduanya pada data stan. Untuk latihan, `sh scripts/gladi.sh` membuat dan membersihkan proyek uji sendiri.
 
 ## Login Google (opsional, usulan 13 Des 2026)
 

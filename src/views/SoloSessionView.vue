@@ -416,6 +416,7 @@ onBeforeUnmount(() => {
 }
 
 .session__helper {
+  flex-shrink: 0;
   min-height: 1lh;
   color: var(--text-secondary);
   text-align: center;
@@ -572,6 +573,57 @@ onBeforeUnmount(() => {
 
   .session__end {
     flex: none;
+  }
+}
+
+@media (max-height: 760px) {
+  .session__center {
+    justify-content: center;
+    padding-top: 0;
+    gap: var(--space-8);
+  }
+
+  .session__body {
+    gap: var(--space-12);
+  }
+
+  .session__app-header {
+    height: var(--space-56);
+  }
+
+  .session__chips {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 1023px) and (max-height: 760px) {
+  .session {
+    padding-block: var(--space-12);
+  }
+
+  .session__rhythm {
+    padding-block: var(--space-12);
+    gap: var(--space-8);
+  }
+}
+
+@media (min-width: 480px) and (max-width: 1023px) and (max-height: 480px) {
+  .session__center {
+    flex-direction: row;
+  }
+
+  .session__helper {
+    flex: 1;
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .session__body {
+    padding-bottom: var(--space-16);
+  }
+
+  .session__bottom {
+    padding-block: var(--space-12);
   }
 }
 </style>

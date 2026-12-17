@@ -32,7 +32,7 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 - Front-end: Vue 3, Vite, Vue Router, CSS biasa.
 - Back-end: PHP 8 (PDO) dengan satu pintu API `backend/api/index.php`, login memakai session PHP.
 - Database: MySQL 8 (skema `database/fokusbareng.sql`).
-- Expo: Docker Compose dengan container web, database, dan volume data terpisah.
+- Expo dan SJK memakai Docker Compose dengan web, MySQL, phpMyAdmin lokal dan volume `db-data`. [Panduan demonstrasi dan laptop cadangan](docs/runbook-expo.md#uji-sjk-dan-laptop-windows).
 
 Alur data: Vue → `fetch` ke PHP → MySQL. Klien tidak menulis tabel langsung; wasit battle (menang, kalah, seri, poin) dihitung di PHP.
 
@@ -40,26 +40,26 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 
 ## Menjalankan
 
-Butuh Node.js 22.12 atau lebih baru.
+Untuk clone baru, gunakan Node.js 24 seperti GitHub Actions. Build di Docker memakai Node 22 Alpine dari Dockerfile dan menjalankan `npm ci` sendiri. Laptop yang hanya menjalankan Compose cukup memakai Docker Desktop dan Git.
 
 ```bash
 git clone https://github.com/gustisuryaa/fokusbareng.git
 cd fokusbareng
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
 
 Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 
-- `php` (bawaan): back-end PHP + MySQL di MAMP. Langkah lengkapnya (impor skema, symlink ke htdocs, port) ada di `backend/README.md`.
-- `mock`: data tiruan di peramban, tanpa server.
-- `supabase`: versi lama, lihat `supabase/README.md`.
+- `php` untuk expo dan SJK. Docker selalu memilih PHP + MySQL. Untuk pengembangan dengan MAMP, ikuti [panduan backend](backend/README.md).
+- `mock` untuk uji antarmuka dengan data tiruan di peramban.
+- `supabase` untuk [versi alternatif](supabase/README.md). Akun dan riwayat terpisah. Uji login dan duel sebelum mengandalkannya sebagai cadangan.
 
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 
 ```bash
-docker compose up -d --build
+docker compose up -d --build --wait web db phpmyadmin
 ```
 
 Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/runbook-expo.md`.
