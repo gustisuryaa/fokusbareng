@@ -391,7 +391,8 @@ const players = [
 /* Ponsel ini diperkecil; area sentuh diperluas supaya tetap minimal 44 px di layar */
 .m04__answer::before {
   position: absolute;
-  inset: -16px -8px;
+  inset: auto 0 0;
+  height: max(100%, calc(var(--tap-min) / var(--frame-scale, 1)));
   content: '';
 }
 

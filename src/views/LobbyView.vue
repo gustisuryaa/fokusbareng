@@ -712,12 +712,16 @@ watch(myNotes, (saved, previous) => {
   }
 
   .lobby__player-name {
+    max-width: 35vw;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     color: var(--text-primary);
   }
 
   .lobby__body {
     display: grid;
-    grid-template-columns: minmax(0, var(--panel-versus-width)) minmax(0, 1fr);
+    grid-template-columns: minmax(0, min(49%, var(--panel-versus-width))) minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     column-gap: var(--space-24);
     min-height: 0;
@@ -777,5 +781,17 @@ watch(myNotes, (saved, previous) => {
     gap: var(--space-16);
     padding-top: var(--space-24);
   }
+}
+
+@media (min-width: 1024px) and (max-height: 760px) {
+  .lobby {
+    grid-template-rows: var(--space-64) 1fr;
+    --notes-height-d: var(--space-64);
+  }
+
+  .lobby__body { padding-bottom: var(--space-16); }
+  .lobby__side { gap: var(--space-12); }
+  .lobby__field { gap: var(--space-8); }
+  .lobby__footer { padding-top: var(--space-12); }
 }
 </style>

@@ -2,7 +2,7 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Dasbor M01·D01, sesudah menang/kalah/seri M01w/k/s·D01w/k/s, menu profil M01b·D01b, Tangga gelar M01g.
 // Tombol Teman tidak dirender (keputusan-aturan.md bagian 7).
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeMount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProfileMenu from '@/components/layout/ProfileMenu.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
@@ -16,8 +16,7 @@ import { useTierProgress } from '@/composables/useTierProgress'
 import { showToast } from '@/composables/useToast'
 import { NORMAL_RULES, SOLO_RULES, resolveMode } from '@/config/gameRules'
 import { formatDuration } from '@/domain/solo'
-import { createRoom, getProfile, signOut } from '@/services'
-import { reloadFromTop } from '@/lib/reloadPage'
+import { createRoom, ERROR_CODES, getProfile, signOut } from '@/services'
 import { authStore } from '@/stores/authStore'
 
 const route = useRoute()
@@ -25,7 +24,8 @@ const router = useRouter()
 const isDesktop = useIsDesktop()
 
 const profile = ref(null)
-const loading = ref(true)
+const loading = ref(false)
+const unavailable = computed(() => !loading.value && !profile.value)
 const loadError = ref('')
 const creating = ref(false)
 const signingOut = ref(false)
@@ -44,13 +44,12 @@ const lastMatchText = computed(() => {
 })
 
 const nextTierText = computed(() => {
-  if (loading.value && !profile.value) return 'Memuat profil…'
-  if (loadError.value && !profile.value) return 'Data poin belum tersedia'
+  if (unavailable.value) return 'Data poin belum tersedia'
   return tier.value.next ? `${tier.value.remaining} poin lagi menuju` : 'Gelar tertinggi sudah kamu raih'
 })
 
 const tierButtonLabel = computed(() => {
-  if (!profile.value) return `${nextTierText.value}. Buka tangga gelar`
+  if (!profile.value) return 'Gelar belum tersedia'
   return `${tier.value.current.name}, ${tier.value.points} poin. ${nextTierText.value} ${tier.value.next?.name ?? ''}. Buka tangga gelar`
 })
 
@@ -66,19 +65,36 @@ function durationValue(minutes) {
 }
 
 function statValue(value, suffix = '') {
-  if (loading.value && !profile.value) return '…'
-  if (loadError.value && !profile.value) return '–'
+  if (unavailable.value) return '–'
   return `${value ?? 0}${suffix}`
 }
 
 async function loadProfile() {
+  if (loading.value || !authStore.user) return
   loading.value = true
   loadError.value = ''
+  // PHP sudah membatasi waktu tunggu. Abaikan juga hasil terlambat dari layanan lain.
+  let timer
   try {
-    profile.value = await getProfile(authStore.user.uid)
+    profile.value = await Promise.race([
+      getProfile(authStore.user.uid),
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error()), 10000)
+      }),
+    ])
   } catch (error) {
-    loadError.value = ['unavailable', 'rate-limited'].includes(error.code) ? error.message : 'Profil gagal dimuat.'
+    if (error.code === ERROR_CODES.NOT_SIGNED_IN) {
+      profile.value = null
+      ladderOpen.value = false
+      loadError.value = error.message
+      return
+    }
+    loadError.value = profile.value
+      ? 'Belum bisa memperbarui. Data terakhir masih ditampilkan.'
+      : 'Konten belum bisa dimuat'
+    if (error.code === ERROR_CODES.RATE_LIMITED) loadError.value += ' ' + error.message
   } finally {
+    clearTimeout(timer)
     loading.value = false
   }
 }
@@ -113,8 +129,9 @@ async function handleSignOut() {
   }
 }
 
+onBeforeMount(loadProfile)
+
 onMounted(() => {
-  loadProfile()
   // Datang dari tombol "Buat room" di Landing: buat room sekali, lalu hapus penandanya dari URL
   if (route.query.buat === '1') {
     const { buat, ...query } = route.query
@@ -124,30 +141,35 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="dashboard">
+  <div class="dashboard" :class="{ 'dashboard--loading': loading && !profile }">
     <header class="dashboard__header">
-      <a :href="route.fullPath" class="dashboard__brand only-desktop" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
-        <BrandLogo class="heading-24" />
-      </a>
+      <BrandLogo class="heading-24 only-desktop" />
       <div class="dashboard__header-actions">
         <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ statValue(tier.points, ' poin') }}</p>
-        <ProfileMenu :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
+        <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
       </div>
+      <button type="button" class="dashboard__retry body-14-semibold" :disabled="loading" @click="loadProfile">
+        Perbarui
+      </button>
     </header>
 
+    <p role="status" class="visually-hidden">{{ loading ? (profile ? 'Memperbarui…' : 'Memuat profil…') : '' }}</p>
+
     <p v-if="loadError" class="body-14-regular dashboard__error" role="alert">
-      {{ loadError }}
+      <AppIcon name="alert" />
+      <span>{{ loadError }}</span>
       <button type="button" class="dashboard__retry body-14-semibold" @click="loadProfile">Coba lagi</button>
     </p>
 
-    <main class="dashboard__body" :aria-busy="loading">
+    <main class="dashboard__body">
       <h1 v-if="!isDesktop" class="visually-hidden">Dasbor FokusBareng</h1>
       <!-- Panel gelar. Di ponsel, mengetuknya membuka sheet Tangga gelar. -->
-      <section class="dashboard__tier" aria-labelledby="tier-title">
+      <section class="dashboard__tier" aria-label="Gelar">
         <component
           :is="isDesktop ? 'div' : 'button'"
           :type="isDesktop ? undefined : 'button'"
           class="dashboard__hero"
+          :disabled="!isDesktop && !profile"
           :aria-haspopup="isDesktop ? undefined : 'dialog'"
           :aria-label="isDesktop ? undefined : tierButtonLabel"
           @click="!isDesktop && (ladderOpen = true)"
@@ -156,20 +178,28 @@ onMounted(() => {
             <span class="angka-hero-s d-angka-hero-m">{{ statValue(tier.points) }}</span>
             <span class="caption-12-semibold dashboard__muted">Poin</span>
           </TierRing>
-          <span id="tier-title" class="dashboard__tier-name">
-            <TierBadge :tier="tier.current.id" :size="isDesktop ? 32 : 24" />
-            <span class="heading-28 d-heading-40">{{ profile ? tier.current.name : '–' }}</span>
+          <span class="dashboard__tier-name">
+            <TierBadge v-if="!unavailable" :tier="tier.current.id" :size="isDesktop ? 32 : 24" />
+            <span class="heading-28 d-heading-40">{{ !unavailable ? tier.current.name : '–' }}</span>
           </span>
           <span class="dashboard__next body-14-regular d-body-16-regular">
             <span class="dashboard__muted dashboard__nowrap">{{ nextTierText }}</span>
-            <span v-if="profile && tier.next" class="dashboard__next-tier">
+            <span v-if="!unavailable && tier.next" class="dashboard__next-tier">
               <TierBadge :tier="tier.next.id" :size="isDesktop ? 22 : 20" />
               <span class="body-14-semibold d-body-16-semibold dashboard__accent">{{ tier.next.name }}</span>
             </span>
-            <AppIcon v-if="!isDesktop" name="chev" class="dashboard__muted" />
+            <AppIcon v-if="!isDesktop && !unavailable" name="chev" class="dashboard__muted" />
           </span>
         </component>
       </section>
+
+      <div class="dashboard__mobile-actions only-mobile">
+        <AppButton block :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">{{ createLabel }}</AppButton>
+        <AppButton block variant="secondary" :to="{ name: 'solo' }">
+          <AppIcon name="book" :size="20" />
+          Belajar mandiri
+        </AppButton>
+      </div>
 
       <div class="dashboard__side">
         <div class="dashboard__intro only-desktop">
@@ -223,25 +253,18 @@ onMounted(() => {
             <h2 id="ladder-title" class="caption-12-semibold">Tangga gelar</h2>
             <p class="caption-13-regular">{{ pointsRule }}</p>
           </div>
-          <TierLadder variant="track" :current-id="tier.current.id" :reached-ids="tier.reachedIds" />
+          <TierLadder variant="track" :current-id="profile ? tier.current.id : ''" :reached-ids="profile ? tier.reachedIds : []" />
         </section>
       </div>
 
-      <div class="dashboard__mobile-actions only-mobile">
-        <p class="body-14-regular dashboard__muted dashboard__last">
-          {{ lastMatchText }}
-          <RouterLink
-            v-if="profile?.lastMatch?.outcome === 'loss'"
-            :to="{ name: 'result', params: { id: profile.lastMatch.roomId } }"
-            class="body-14-semibold dashboard__last-link"
-          >Lihat Notes</RouterLink>
-        </p>
-        <AppButton block :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">{{ createLabel }}</AppButton>
-        <AppButton block variant="secondary" :to="{ name: 'solo' }">
-          <AppIcon name="book" :size="20" />
-          Belajar mandiri
-        </AppButton>
-      </div>
+      <p v-if="!unavailable" class="body-14-regular dashboard__muted dashboard__last only-mobile">
+        {{ lastMatchText }}
+        <RouterLink
+          v-if="profile?.lastMatch?.outcome === 'loss'"
+          :to="{ name: 'result', params: { id: profile.lastMatch.roomId } }"
+          class="body-14-semibold dashboard__last-link"
+        >Lihat Notes</RouterLink>
+      </p>
     </main>
 
     <SheetDialog :open="ladderOpen && !isDesktop" labelledby="ladder-sheet-title" @close="ladderOpen = false">
@@ -271,22 +294,15 @@ onMounted(() => {
 }
 
 .dashboard__header {
+  gap: var(--space-8);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-.dashboard__brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  text-decoration: none;
-  border-radius: var(--radius-pill);
-}
-
-.dashboard__brand:focus-visible {
-  outline: var(--focus-ring-width) solid var(--text-primary);
-  outline-offset: var(--focus-ring-offset);
+.dashboard__header-actions,
+.dashboard__profile {
+  min-width: 0;
 }
 
 .dashboard__header-actions {
@@ -312,6 +328,7 @@ onMounted(() => {
 }
 
 .dashboard__retry {
+  flex-shrink: 0;
   min-height: var(--tap-min);
   padding: 0 var(--space-12);
   background: transparent;
@@ -322,6 +339,28 @@ onMounted(() => {
 
 .dashboard__retry:active {
   background-color: var(--bg-pressed);
+}
+
+/* Gunakan ukuran konten asli, termasuk saat teks gelar turun baris. */
+.dashboard--loading :is(.dashboard__points-chip, .angka-hero-s, .dashboard__tier-name, .dashboard__next, dd, .dashboard__last) {
+  position: relative;
+  visibility: hidden;
+  min-width: 2ch;
+}
+
+.dashboard--loading :is(.dashboard__points-chip, .angka-hero-s, .dashboard__tier-name, .dashboard__next, dd, .dashboard__last)::after {
+  content: '';
+  position: absolute;
+  inset: 16% 0;
+  visibility: visible;
+  background: var(--line-subtle);
+  border-radius: var(--radius-pill);
+  opacity: 0.5;
+  animation: dashboard-placeholder var(--motion-slower) ease-in-out infinite alternate;
+}
+
+@keyframes dashboard-placeholder {
+  to { opacity: 0.7; }
 }
 
 .dashboard__body {
@@ -480,11 +519,12 @@ button.dashboard__hero:active {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  margin-top: auto;
-  padding-top: var(--space-28);
+  padding-top: var(--space-20);
 }
 
 .dashboard__last {
+  margin-top: var(--space-20);
+  overflow-wrap: anywhere;
   text-align: center;
 }
 
@@ -520,6 +560,10 @@ button.dashboard__hero:active {
     flex-shrink: 0;
     height: var(--header-height-d);
     padding-inline: var(--space-40);
+  }
+
+  .dashboard__header-actions {
+    margin-left: auto;
   }
 
   .dashboard__points-chip {

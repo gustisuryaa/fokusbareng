@@ -14,9 +14,41 @@
       content="Adu fokus satu lawan satu untuk mahasiswa Informatika UII. Buat room, kirim tautan, jaga layar tetap menyala sampai timer habis."
     />
     <title>FokusBareng</title>
+    <style>
+      .app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: var(--z-overlay, 100);
+        display: grid;
+        place-items: center;
+        padding-bottom: var(--space-32, 32px);
+        background: var(--bg-base, #0b0b0c);
+      }
+      .app-splash::before {
+        content: '';
+        width: min(24vmin, var(--splash-logo-size, 100px));
+        aspect-ratio: 1;
+        background: url('/src/assets/brand/redesign/fokusbareng-symbol-dark.svg') center / contain no-repeat;
+      }
+      .app-splash__credit {
+        position: absolute;
+        bottom: max(var(--space-32, 32px), env(safe-area-inset-bottom));
+        text-align: center;
+        color: var(--text-secondary);
+      }
+      .app-splash__credit strong {
+        display: block;
+        color: var(--text-primary);
+      }
+      body { margin: 0; }
+    </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="app-splash" role="status" aria-label="Memuat FokusBareng">
+        <span class="app-splash__credit caption-13-regular">dari <strong class="title-20">E-Duel</strong></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

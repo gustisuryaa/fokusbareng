@@ -312,6 +312,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
     </header>
 
     <main class="arena__body">
+      <h1 class="visually-hidden">Arena Adu Fokus</h1>
       <div class="arena__duel">
         <PresenceChip
           :initial="initialOf(uid)"
@@ -608,6 +609,10 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   .arena__helper {
     flex: 1;
   }
+
+  .arena__helper-text {
+    max-width: none;
+  }
 }
 
 @media (min-width: 1024px) and (max-height: 760px) {
@@ -633,6 +638,21 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
 
   .arena__exit {
     flex-shrink: 0;
+  }
+}
+
+@media (max-height: 360px) and (max-width: 1023px) {
+  .arena {
+    max-width: none;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .arena__body,
+  .arena__center,
+  .arena__duel {
+    min-height: min-content;
   }
 }
 </style>

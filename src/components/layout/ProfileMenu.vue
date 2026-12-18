@@ -40,6 +40,10 @@ function toggle() {
   else openMenu()
 }
 
+function onFocusOut(event) {
+  if (open.value && !root.value.contains(event.relatedTarget)) close(false)
+}
+
 function onKeydown(event) {
   if (event.key === 'Escape' && open.value) {
     event.preventDefault()
@@ -51,7 +55,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 </script>
 
 <template>
-  <div ref="root" class="profile-menu" @keydown="onKeydown">
+  <div ref="root" class="profile-menu" @keydown="onKeydown" @focusout="onFocusOut">
     <button
       ref="trigger"
       type="button"
@@ -161,6 +165,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 }
 
 .profile-menu__identity-text {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);

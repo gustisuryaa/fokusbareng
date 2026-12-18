@@ -289,6 +289,7 @@ watch(winnerNotes, (text, previous) => {
 <style scoped>
 /* Ponsel dan tablet */
 .result {
+  overflow-wrap: anywhere;
   display: flex;
   flex-direction: column;
   width: 100%;

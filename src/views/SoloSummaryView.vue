@@ -453,4 +453,16 @@ onMounted(() => {
     min-width: calc(var(--space-40) * 6);
   }
 }
+
+@media (max-width: 389px) {
+  .summary__facts {
+    flex-direction: column;
+  }
+
+  .summary__fact {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}
 </style>

@@ -92,6 +92,7 @@
   --control-row: 52px; /* baris daftar: radio, tangga gelar, kartu pemain */
   --control-md: 56px; /* tombol dan input standar */
   --control-lg: 64px; /* tombol aksi utama di dialog dan Arena */
+  --splash-logo-size: 100px;
   --switch-width: 52px; /* Switch/Check-In acak */
   --switch-height: 32px;
   --rhythm-height: 6px; /* bar Ritme teknik dan Ritme sesi */
@@ -135,6 +136,7 @@
   --motion-fast: 120ms; /* dialog desktop */
   --motion-base: 200ms; /* pindah halaman, sheet, tab, menu */
   --motion-medium: 360ms; /* cap keputusan wasit, teks yang menyala */
+  --motion-splash-hold: 1s; /* sebelum logo membesar dan memudar */
   --motion-slow: 520ms; /* gerak besar di Landing: tangga gelar, bar langkah */
   --motion-slower: 720ms; /* bar yang terisi penuh: Cara main, ritme belajar */
   --motion-stagger: 140ms; /* jeda antar elemen dalam satu rangkaian */

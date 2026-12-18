@@ -108,4 +108,22 @@ const clock = computed(() => {
     gap: var(--space-8);
   }
 }
+
+@media (max-height: 360px) and (max-width: 1023px) {
+  .timer-ring {
+    aspect-ratio: auto;
+    width: auto;
+    max-height: none;
+  }
+
+  .timer-ring__svg { display: none; }
+
+  .timer-ring__center {
+    position: static;
+    container-type: normal;
+    white-space: nowrap;
+  }
+
+  .angka-timer-ring { font-size: var(--space-28); }
+}
 </style>

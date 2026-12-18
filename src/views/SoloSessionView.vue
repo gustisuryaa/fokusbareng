@@ -277,6 +277,7 @@ onBeforeUnmount(() => {
     </header>
 
     <main class="session__body">
+      <h1 class="visually-hidden">Sesi Belajar Mandiri</h1>
       <div class="session__chips">
         <p class="caption-12-semibold session__chip">{{ technique.name }}</p>
         <p class="caption-12-semibold session__chip" :class="{ 'session__chip--break': isBreak }">{{ statusText }}</p>
@@ -624,6 +625,25 @@ onBeforeUnmount(() => {
 
   .session__bottom {
     padding-block: var(--space-12);
+  }
+}
+
+@media (max-height: 360px) and (max-width: 1023px) {
+  .session {
+    max-width: none;
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    padding-block: var(--space-8);
+  }
+
+  .session__chip { min-height: auto; }
+  .session__body, .session__bottom { gap: var(--space-4); }
+  .session__rhythm { padding-block: var(--space-8); }
+
+  .session__body,
+  .session__center {
+    min-height: min-content;
   }
 }
 </style>

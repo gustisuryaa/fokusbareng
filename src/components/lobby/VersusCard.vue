@@ -19,7 +19,7 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
   <div class="versus-card">
     <div class="versus-card__player">
       <span class="versus-card__avatar avatar-m d-avatar-l" :class="{ 'versus-card__avatar--self': selfIsHost }" aria-hidden="true">{{ initial(hostName) }}</span>
-      <span class="body-16-bold d-heading-24">{{ hostName }}</span>
+      <span class="body-16-bold d-heading-24 versus-card__name" :title="hostName">{{ hostName }}</span>
       <span class="caption-12-semibold versus-card__status" :class="hostOnline ? 'is-online' : 'is-offline'">
         <span class="versus-card__dot" aria-hidden="true" />
         Host · {{ hostOnline ? 'online' : 'terputus' }}
@@ -31,7 +31,7 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
     <div class="versus-card__player">
       <template v-if="guestName !== null">
         <span class="versus-card__avatar avatar-m d-avatar-l" :class="{ 'versus-card__avatar--self': !selfIsHost }" aria-hidden="true">{{ initial(guestName) }}</span>
-        <span class="body-16-bold d-heading-24">{{ guestName }}</span>
+        <span class="body-16-bold d-heading-24 versus-card__name" :title="guestName">{{ guestName }}</span>
         <span class="caption-12-semibold versus-card__status" :class="guestOnline ? 'is-online' : 'is-offline'">
           {{ guestOnline ? 'Online' : 'Terputus' }}
         </span>
@@ -52,6 +52,13 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
   width: 100%;
 }
 
+.versus-card__name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
 .versus-card__player {
   display: flex;
   flex: 1;
@@ -61,6 +68,7 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
   min-width: 0;
   color: var(--text-primary);
   text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .versus-card__avatar {

@@ -62,7 +62,7 @@ const desktopStatus = computed(() => {
   align-items: center;
   gap: var(--space-8);
   min-width: 0;
-  height: var(--control-row);
+  min-height: var(--control-row);
   padding: 0 var(--space-16) 0 var(--space-8);
   background-color: var(--bg-surface);
   border: var(--line-width-strong) solid transparent;

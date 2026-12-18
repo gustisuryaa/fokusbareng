@@ -28,7 +28,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
   <div ref="root" class="scaled" :style="{ aspectRatio: `${width} / ${height}` }">
-    <div class="scaled__canvas" :style="{ width: `${width}px`, height: `${height}px`, transform: `scale(${scale})` }">
+    <div class="scaled__canvas" :style="{ width: `${width}px`, height: `${height}px`, '--frame-scale': scale, transform: `scale(${scale})` }">
       <slot />
     </div>
   </div>
