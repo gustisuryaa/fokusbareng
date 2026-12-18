@@ -6,7 +6,6 @@ Web app untuk **belajar bersama** dengan konsep **Adu Fokus 1v1 real-time**, dib
 
 Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302), expo Manajemen Pengembangan Teknologi Informasi (MPTI) dan Sistem Jaringan Komputer (SJK), Informatika FTI UII, semester gasal 2026/2027.
 
-> Masih dalam pengembangan.
 
 ## Permasalahan
 
