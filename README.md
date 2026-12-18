@@ -1,12 +1,12 @@
 # FokusBareng
 
+![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
+
 Web app untuk **belajar bersama** dengan konsep **Adu Fokus 1v1 real-time**, dibuat untuk mahasiswa Informatika UII. Dua orang masuk ke satu room dan belajar dengan timer fokus yang sama. Selama sesi, Check-In acak memastikan keduanya tetap fokus di depan layar. Yang gagal menjawab, terputus terlalu lama, atau keluar duluan dinyatakan kalah dan menanggung tantangan yang ditulis pemenang di Notes.
 
 Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302), expo Manajemen Pengembangan Teknologi Informasi (MPTI) dan Sistem Jaringan Komputer (SJK), Informatika FTI UII, semester gasal 2026/2027.
 
 > Masih dalam pengembangan.
-
-![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
 
 ## Permasalahan
 
