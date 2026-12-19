@@ -93,6 +93,8 @@ a {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* App.vue memindahkan fokus setelah navigasi. WebKit juga menandai wadah halaman. */
+:is(#app, #app main)[tabindex="-1"]:focus,
 :focus:not(:focus-visible) {
   outline: none;
 }

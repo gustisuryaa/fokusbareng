@@ -44,6 +44,20 @@ check() {
 }
 check health 200 ok
 check ready 200 ready
+for host in fokusbareng.my.id www.fokusbareng.my.id; do
+  for proto in http https; do
+    route='/room/latihan?mode=demo&asal=expo'
+    result=$(curl --max-time 8 -sS -o /dev/null -w '%{http_code} %{redirect_url}' \
+      -H "Host: $host" -H "X-Forwarded-Proto: $proto" "$base$route")
+    if [ "$proto://$host" = 'https://fokusbareng.my.id' ]; then
+      expected='200 '
+    else
+      expected="308 https://fokusbareng.my.id$route"
+    fi
+    test "$result" = "$expected" || { echo "$proto://$host gagal: $result" >&2; exit 1; }
+  done
+done
+echo "Pengalihan HTTPS dan tautan room cocok."
 export DB_HOST=127.0.0.1 DB_NAME=fokusbareng DB_USER=fokusbareng DB_PASS="$DB_PASSWORD"
 port=$(compose port db 3306)
 export DB_PORT=${port##*:}
@@ -100,6 +114,7 @@ if curl --max-time 5 -s "$base/api/health" >/dev/null; then exit 1; fi
 compose start --wait web
 base=$(url)
 check ready 200 ready
+check_profile 200 '"name":"Uji SJK"'
 compose down
 compose up -d --wait --wait-timeout 150 web db phpmyadmin
 check_admin

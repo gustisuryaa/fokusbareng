@@ -425,6 +425,10 @@ const submitLabel = computed(() => {
   .auth__main {
     min-height: auto;
   }
+
+  .auth__form {
+    padding-block: var(--space-24);
+  }
 }
 
 @media (min-width: 1024px) {
@@ -441,18 +445,20 @@ const submitLabel = computed(() => {
     flex-direction: column;
     justify-content: space-between;
     gap: var(--space-32);
-    min-height: 0;
-    padding: var(--space-56);
+    padding: clamp(32px, 4vw, 56px);
     background-color: var(--bg-surface);
     border-radius: var(--radius-32);
     color: var(--text-primary);
-    overflow-y: auto;
   }
 
   .auth__identity-hero {
     display: flex;
     flex-direction: column;
     gap: var(--space-32);
+  }
+
+  .auth__identity-hero p {
+    font-size: clamp(40px, 3.8vw, 56px);
   }
 
   .versus--large .versus__self,
@@ -486,7 +492,6 @@ const submitLabel = computed(() => {
   .auth__main {
     align-items: center;
     min-height: 0;
-    overflow-y: auto;
   }
 
   .auth__form {

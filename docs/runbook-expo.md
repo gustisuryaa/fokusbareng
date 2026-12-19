@@ -41,7 +41,7 @@ curl.exe -i http://127.0.0.1:8080/api/ready
 
 1. Buat akun latihan di web. Catat jumlah akun via `SELECT COUNT(*) FROM pengguna;` di phpMyAdmin. Selesaikan semua duel.
 2. Jalankan `docker compose stop db`. Ulangi dua perintah curl. Health harus 200 dan ready 503. Muat ulang profil. Jalankan `docker compose start --wait db` dan periksa profil serta ready 200.
-3. Jalankan `docker compose stop web`. Kedua curl harus gagal. Tunjukkan bahwa phpMyAdmin masih bisa membaca jumlah akun. Pulihkan dengan `docker compose start --wait web`.
+3. Jalankan `docker compose stop web`. Kedua curl harus gagal. Tunjukkan bahwa phpMyAdmin masih bisa membaca jumlah akun. Pulihkan dengan `docker compose start --wait web`. Setelah ready 200, refresh tab Dasbor dengan alamat yang sama. Akun latihan harus tetap masuk selama sesinya masih berlaku.
 4. Untuk bukti persistensi pada proyek latihan, jalankan `docker compose down` tanpa opsi penghapusan volume. Kemudian `docker compose up -d --wait web db phpmyadmin`. Cocokkan nama volume, jumlah akun dan login ulang dengan akun latihan tadi.
 
 Di macOS gunakan `curl` untuk menggantikan `curl.exe`. Skrip `gladi.sh` dan `backup.sh` diuji dengan shell POSIX di Mac. Jalur PowerShell di atas tidak memerlukan skrip tersebut. Untuk Windows, uji ekspor SQL lewat phpMyAdmin dan impor ke database latihan kosong yang terpisah sebelum mempercayakan data ke laptop itu.
@@ -73,6 +73,19 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 4. `docker compose --profile tunnel ps -a`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
 5. Di tab terminal lain: `caffeinate -dims`. Biarkan jalan sepanjang expo. Jangan tutup layar laptop: laptop tetap tidur bila layar ditutup.
 6. Dasbor Cloudflare, halaman Tunnels: `fokusbareng-expo` harus **Healthy**.
+
+### Cek alamat dan akun sebelum membagikan QR
+
+Gunakan `https://fokusbareng.my.id/dasbor?mode=demo`. Apache mengarahkan pengunjung HTTP dan www ke alamat HTTPS utama melalui 308. Cloudflare dapat mengalihkan lebih dulu. Uji tanpa akun dari laptop, lalu pindai QR dengan jaringan seluler.
+
+```sh
+curl -sS -L --max-redirs 3 -o /dev/null -w '%{http_code} %{url_effective}\n' 'http://www.fokusbareng.my.id/dasbor?mode=demo'
+curl -fsS https://fokusbareng.my.id/api/ready
+```
+
+Harapkan `200 https://fokusbareng.my.id/dasbor?mode=demo` dan status `ready`. Jangan masuk jika browser menampilkan “Not Secure”. Jika Google menolak origin, cek alamat akhir dan klien Web yang dipakai build. Uji dengan akun email latihan sebagai cadangan. Jangan menghapus cookie untuk memulihkan tab HTTP. Buka kembali HTTPS pada profil yang sama.
+
+Masuk di dua perangkat atau profil berbeda. Buat room demo, buka tautan undangan, tulis Notes lalu mulai. Check-In pertama dijadwalkan antara detik ke-30 dan 50. Jawab dari satu perangkat saja. Setelah batas 20 detik, ketuk **Lihat hasil** pada perangkat yang kalah dan cocokkan Notes. Poin demo tetap nol.
 
 ## 3. Selama expo
 
@@ -126,7 +139,7 @@ sh scripts/backup.sh
 
 Skrip memeriksa [otorisasi 26 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Pastikan muncul `Otorisasi: 26 aksi, 20 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
 
-Gladi juga memeriksa halaman login phpMyAdmin, koneksi dari container itu ke tabel pengguna, serta profil akun sintetis dengan cookie yang sama sebelum, selama dan sesudah MySQL berhenti. Untuk demo langsung ikuti [urutan SJK](#uji-sjk-dan-laptop-windows) pada laptop latihan.
+Gladi juga memeriksa halaman login phpMyAdmin, koneksi dari container itu ke tabel pengguna, pengalihan HTTP dan www termasuk parameter undangan, serta profil akun sintetis dengan cookie yang sama setelah stop/start MySQL dan web. Untuk demo langsung ikuti [urutan SJK](#uji-sjk-dan-laptop-windows) pada laptop latihan.
 
 ### Urutan uji di stan
 
@@ -137,7 +150,7 @@ Selesaikan sesi terlebih dahulu. Aturan hasil dan poin tetap berlaku saat server
 | `docker compose stop db` | Health 200, ready 503. Web terbuka, aksi yang memerlukan database gagal. |
 | `docker compose start --wait db` | Keduanya 200. Muat kembali Dasbor. |
 | `docker compose stop web` | Kedua alamat lokal tidak bisa dihubungi. MySQL masih aktif. |
-| `docker compose start --wait web` | Keduanya 200. Cek akses dari jaringan seluler. |
+| `docker compose start --wait web` | Keduanya 200. Refresh Dasbor di tab HTTPS yang sama, lalu cek akses dari jaringan seluler. |
 | `docker compose --profile tunnel stop tunnel` | Lokal tetap 200. Periksa domain lewat data seluler. |
 | `docker compose --profile tunnel start tunnel` | Cek kembali domain termasuk /api/ready. |
 | `docker compose --profile tunnel down` | Container dihapus. Volume tetap ada. Jangan tambahkan opsi `-v` karena menghapus data. |
@@ -146,7 +159,7 @@ Selesaikan sesi terlebih dahulu. Aturan hasil dan poin tetap berlaku saat server
 
 Bila lokal siap tetapi domain gagal, periksa log tunnel dan koneksi internet. Health menguji Apache dan PHP. Ready juga menguji akses tabel MySQL. Periksa login dan jaringan luar secara terpisah.
 
-Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. Periksa lebar 360, 390, 430, 768, 1024 dan 1440 piksel, keyboard seluler, tombol Notes, dialog Check-In dan penggantian akun. Catat waktu detak terakhir, durasi putus 8 dan 11 detik, hasil kedua perangkat serta poin setelah memuat ulang.
+Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. Periksa lebar 360, 390, 430, 768, 1024 dan 1440 piksel, keyboard seluler, tombol Notes, dialog Check-In dan penggantian akun. Catat waktu detak terakhir, durasi putus 8, 10 dan 11 detik, hasil kedua perangkat serta poin setelah memuat ulang.
 
 ## 6. Daftar cek Cloudflare dan Hostinger (butuh login pemilik akun)
 
@@ -204,7 +217,7 @@ Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, 
 
 **Menyalakan** (di rumah, jauh sebelum hari H):
 
-1. Buat Client ID jenis **Web application** di Google Cloud Console. Authorized JavaScript origins: `https://fokusbareng.my.id`, `https://www.fokusbareng.my.id`, `http://localhost`, `http://localhost:5173`. Biarkan status **Testing** dulu. Dokumen Google menyebut aplikasi yang hanya meminta `openid`, `email`, dan `profile` boleh dipakai akun mana pun, tetapi teks di Console menulis hanya test user. Karena itu uji di langkah 6 dengan akun Google yang **bukan** pemilik project. Bila gagal, atau layar peringatannya mengganggu: isi URL homepage dan URL privacy policy di halaman Branding (tombol **Publish app** terkunci sebelum keduanya terisi), lalu tekan **Publish app**.
+1. Buat Client ID jenis **Web application** di Google Cloud Console. Daftarkan `https://fokusbareng.my.id` di Authorized JavaScript origins tanpa path. Untuk uji lokal gunakan origin yang benar-benar dibuka, misalnya `http://localhost:8080` untuk Docker atau `http://localhost:5173` untuk Vite. Biarkan status **Testing** dulu. Dokumen Google menyebut aplikasi yang hanya meminta `openid`, `email`, dan `profile` boleh dipakai akun mana pun, tetapi teks di Console menulis hanya test user. Karena itu uji di langkah 6 dengan akun Google yang **bukan** pemilik project. Bila gagal, atau layar peringatannya mengganggu: isi URL homepage dan URL privacy policy di halaman Branding (tombol **Publish app** terkunci sebelum keduanya terisi), lalu tekan **Publish app**.
 2. Buat cadangan (bagian 5).
 3. Jalankan migrasi skema **sekali**, sebelum image baru dipasang. Menjalankannya dua kali menghasilkan galat dan tidak mengubah data:
 

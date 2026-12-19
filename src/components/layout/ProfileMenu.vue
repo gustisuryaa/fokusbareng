@@ -55,6 +55,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
 </script>
 
 <template>
+  <!-- WebKit melepas fokus saat mousedown sehingga menu bisa tertutup sebelum click. -->
   <div ref="root" class="profile-menu" @keydown="onKeydown" @focusout="onFocusOut">
     <button
       ref="trigger"
@@ -63,6 +64,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="menuId"
+      @mousedown.prevent
       @click="toggle"
     >
       <span class="profile-menu__avatar avatar-s" aria-hidden="true">{{ initial() }}</span>
@@ -78,7 +80,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
           <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
         </span>
       </div>
-      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" class="profile-menu__item body-16-semibold" @click="emit('sign-out')">
+      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
         <AppIcon name="out" />
         {{ busy ? 'Sedang keluar…' : 'Keluar' }}
       </button>

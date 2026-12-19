@@ -548,7 +548,44 @@ button.dashboard__hero:active {
   gap: var(--space-12);
 }
 
-/* Desktop: header 88 px, panel gelar kiri, kolom kanan */
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  .dashboard {
+    max-width: 960px;
+    padding: var(--space-28);
+  }
+
+  .dashboard__body {
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    gap: var(--space-20);
+    margin-top: var(--space-24);
+  }
+
+  .dashboard__tier {
+    --ring-tier-m: min(30vw, 250px);
+    grid-row: span 2;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    background: var(--bg-surface);
+    border-radius: var(--radius-24);
+  }
+
+  .dashboard__mobile-actions {
+    padding-top: 0;
+  }
+
+  .dashboard__record:not(.dashboard__sources) {
+    margin: 0;
+  }
+
+  .dashboard__last {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+/* Desktop: panel gelar kiri, kolom kanan */
 @media (min-width: 1024px) {
   .dashboard {
     max-width: none;
@@ -610,7 +647,6 @@ button.dashboard__hero:active {
     flex-direction: column;
     gap: var(--space-24);
     min-width: 0;
-    overflow-y: auto;
   }
 
   .dashboard__intro {
@@ -627,6 +663,8 @@ button.dashboard__hero:active {
 
   .dashboard__record,
   .dashboard__ladder {
+    flex-grow: 1;
+    justify-content: center;
     gap: var(--space-20);
     margin: 0;
     padding: var(--space-28);
@@ -643,7 +681,16 @@ button.dashboard__hero:active {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-12);
     color: var(--text-secondary);
+  }
+
+  .dashboard__ladder-head h2 {
+    flex-shrink: 0;
+  }
+
+  .dashboard__ladder-head p {
+    text-align: right;
   }
 
   .dashboard__stat {
@@ -670,6 +717,31 @@ button.dashboard__hero:active {
 
   .dashboard__source-min {
     color: var(--text-secondary);
+  }
+}
+
+@media (min-width: 1024px) and (max-height: 900px) {
+  .dashboard__header {
+    height: var(--space-64);
+  }
+
+  .dashboard__body {
+    padding-bottom: var(--space-20);
+  }
+
+  .dashboard__side,
+  .dashboard__record,
+  .dashboard__ladder {
+    gap: var(--space-12);
+  }
+
+  .dashboard__record,
+  .dashboard__ladder {
+    padding: var(--space-16) var(--space-24);
+  }
+
+  .dashboard__desktop-actions {
+    margin-top: var(--space-4);
   }
 }
 </style>

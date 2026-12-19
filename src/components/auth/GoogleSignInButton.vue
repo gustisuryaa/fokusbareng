@@ -2,7 +2,7 @@
 // Tombol "Masuk dengan Google" dengan pemisah "atau". Hilang seluruhnya bila Client ID kosong, sumber data
 // bukan PHP, atau skrip Google gagal dimuat, sehingga form email dan kata sandi tetap jalan.
 // [USULAN] Belum ada frame Figma. Isi tombol dibuat Google; yang bisa diatur hanya tema, bentuk, lebar, teks, dan bahasa.
-import { nextTick, onMounted, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { setupGoogleIdentity } from '@/lib/googleIdentity'
 import { DATA_SOURCE } from '@/services'
 
@@ -20,10 +20,11 @@ const MAX_WIDTH = 400
 const buttonHost = ref(null)
 const ready = ref(false)
 let gsi = null
+let observer
+const width = ref(0)
 
-// shortcut: lebar dihitung sekali saat tombol digambar (dan saat pindah tab), tidak mengikuti ubah ukuran jendela; pakai ResizeObserver bila tombol salah ukuran saat ponsel diputar
-function renderButton() {
-  if (!gsi || !buttonHost.value) return
+watch([width, () => props.text], () => {
+  if (!width.value || !buttonHost.value) return
   buttonHost.value.replaceChildren()
   gsi.renderButton(buttonHost.value, {
     type: 'standard',
@@ -33,9 +34,9 @@ function renderButton() {
     text: props.text,
     // hl=id di URL skrip saja belum cukup di peramban berbahasa Inggris
     locale: 'id',
-    width: String(Math.min(MAX_WIDTH, Math.round(buttonHost.value.getBoundingClientRect().width))),
+    width: String(width.value),
   })
-}
+})
 
 onMounted(async () => {
   if (!CLIENT_ID || DATA_SOURCE !== 'php') return
@@ -43,9 +44,13 @@ onMounted(async () => {
   if (!gsi) return
   ready.value = true
   await nextTick()
-  renderButton()
+  if (!buttonHost.value) return
+  observer = new ResizeObserver(([entry]) => {
+    width.value = Math.min(MAX_WIDTH, Math.floor(entry.contentRect.width))
+  })
+  observer.observe(buttonHost.value)
 })
-watch(() => props.text, renderButton)
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
@@ -95,6 +100,7 @@ watch(() => props.text, renderButton)
 
 /* Tinggi tombol dibuat Google. color-scheme light (diwarisi iframe-nya) mencegah kotak putih di tema gelap. */
 .google__button {
+  contain: inline-size;
   display: flex;
   justify-content: center;
   min-height: var(--tap-min);
