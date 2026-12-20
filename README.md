@@ -39,6 +39,22 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 
 ## Menjalankan
 
+### Presentasi SJK · clone baru
+
+Nyalakan Docker Desktop dengan Linux containers. Pakai Git Bash di Windows atau Terminal di Mac. Siapkan internet untuk build pertama.
+
+```sh
+git clone https://github.com/gustisuryaa/fokusbareng.git
+cd fokusbareng
+sh scripts/sjk.sh
+```
+
+Buka [web lokal](http://127.0.0.1:8080), daftar dengan email latihan. Skrip membuat dua sandi acak lokal dengan OpenSSL bila belum ada `.env`. Simpan file itu bersama proyek. Setiap laptop punya database sendiri. Untuk duel bersama, kedua pemain harus memakai server yang sama.
+
+[Checklist anggota dan audit SJK](docs/sjk.md) · [Uji gangguan dan monitoring](docs/runbook-expo.md#uji-sjk-dan-laptop-windows)
+
+### Pengembangan lokal dengan Node.js
+
 Untuk clone baru, gunakan Node.js 24 seperti GitHub Actions. Build di Docker memakai Node 22 Alpine dari Dockerfile dan menjalankan `npm ci` sendiri. Laptop yang hanya menjalankan Compose cukup memakai Docker Desktop dan Git.
 
 ```bash
@@ -54,6 +70,8 @@ Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 - `php` untuk expo dan SJK. Docker selalu memilih PHP + MySQL. Untuk pengembangan dengan MAMP, ikuti [panduan backend](backend/README.md).
 - `mock` untuk uji antarmuka dengan data tiruan di peramban.
 - `supabase` untuk [versi alternatif](supabase/README.md). Akun dan riwayat terpisah. Uji login dan duel sebelum mengandalkannya sebagai cadangan.
+
+### Docker manual
 
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 

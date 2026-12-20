@@ -29,7 +29,7 @@ docker inspect --format '{{range .Mounts}}{{println .Type .Name .Destination .RW
 
 Cari volume bernama dengan akhiran `_db-data` pada `/var/lib/mysql` dan bind mount SQL hanya baca. Pertahankan nama proyek Compose agar volume yang sama dipakai lagi. PHP dan phpMyAdmin terhubung ke `db:3306` melalui jaringan internal. Dari laptop, buka [web](http://127.0.0.1:8080) dan [phpMyAdmin](http://127.0.0.1:8081). Masuk sebagai `fokusbareng` memakai sandi aplikasi secara privat. Tunjukkan struktur tabel tanpa menampilkan data akun.
 
-**Pada laptop uji terpisah**, buka Docker Desktop, jalankan PowerShell di folder clone yang sudah berisi `.env` lokal. Untuk instalasi baru, salin `.env.example` hanya jika `.env` belum ada dan isi kedua sandi. Pastikan tidak ada tunnel aktif untuk domain utama di laptop ini.
+**Pada laptop uji terpisah**, buka Docker Desktop, jalankan PowerShell di folder clone yang sudah berisi `.env` lokal. Untuk instalasi baru, jalankan `sh scripts/sjk.sh` lewat Git Bash dahulu atau isi kedua sandi secara manual di salinan `.env.example`. Pastikan tidak ada tunnel aktif untuk domain utama di laptop ini.
 
 ```powershell
 docker compose config --quiet
@@ -41,10 +41,26 @@ curl.exe -i http://127.0.0.1:8080/api/ready
 
 1. Buat akun latihan di web. Catat jumlah akun via `SELECT COUNT(*) FROM pengguna;` di phpMyAdmin. Selesaikan semua duel.
 2. Jalankan `docker compose stop db`. Ulangi dua perintah curl. Health harus 200 dan ready 503. Muat ulang profil. Jalankan `docker compose start --wait db` dan periksa profil serta ready 200.
-3. Jalankan `docker compose stop web`. Kedua curl harus gagal. Tunjukkan bahwa phpMyAdmin masih bisa membaca jumlah akun. Pulihkan dengan `docker compose start --wait web`. Setelah ready 200, refresh tab Dasbor dengan alamat yang sama. Akun latihan harus tetap masuk selama sesinya masih berlaku.
+3. Jalankan `docker compose stop web`. Kedua curl harus gagal. Tunjukkan bahwa phpMyAdmin masih bisa membaca jumlah akun. Pulihkan dengan `docker compose start --wait web`. Setelah ready 200, refresh tab Dasbor dengan alamat yang sama. Periksa apakah akun latihan tetap masuk. Pembuatan ulang container web bisa menghapus sesi PHP.
 4. Untuk bukti persistensi pada proyek latihan, jalankan `docker compose down` tanpa opsi penghapusan volume. Kemudian `docker compose up -d --wait web db phpmyadmin`. Cocokkan nama volume, jumlah akun dan login ulang dengan akun latihan tadi.
 
 Di macOS gunakan `curl` untuk menggantikan `curl.exe`. Skrip `gladi.sh` dan `backup.sh` diuji dengan shell POSIX di Mac. Jalur PowerShell di atas tidak memerlukan skrip tersebut. Untuk Windows, uji ekspor SQL lewat phpMyAdmin dan impor ke database latihan kosong yang terpisah sebelum mempercayakan data ke laptop itu.
+
+### Monitoring tambahan Healthchecks.io (opsional)
+
+Di Mac, biarkan Terminal A untuk perintah Docker. Dari folder proyek di Terminal B jalankan `sh scripts/monitor-expo.sh`. Hentikan dengan Ctrl+C. Tanpa `HC_PING_URL`, semua pemeriksaan tetap lokal. Di Windows gunakan dua perintah curl di atas.
+
+Untuk mengaktifkan cloud, pemilik akun membuat check **FokusBareng – Readiness Expo** di Healthchecks.io, periode 1 menit dan grace 2 menit. Pilih email tim yang disetujui. Aktifkan check dan gunakan satu pengirim saja. Ganti perintah lokal dengan perintah berikut di Mac. Tempel URL ping UUID HTTPS dari hc-ping.com saat diminta, lalu tekan Enter. Jangan gunakan API key, shell tracing atau rekam layar saat menyalin URL.
+
+```sh
+bash -c 'read -rsp "URL ping privat: " HC_PING_URL && echo && export HC_PING_URL && exec sh scripts/monitor-expo.sh'
+```
+
+Monitor menunggu dua detik setelah setiap putaran. Hanya ready 200 berarti sukses. Selain itu dikirim ke `/fail`. Ping pertama langsung, perubahan setelah dua sampel sejenis, heartbeat 60 detik. Jarak minimal antarpercobaan 15 detik. Monitor mengirim status terkini tanpa isi permintaan. Hanya respons HTTP 200 dengan isi OK dihitung berhasil. Gangguan cloud tidak menghentikan probe lokal.
+
+Tahan setiap kondisi sampai Terminal mencatat perubahan dan cloud menerimanya jika tersedia. Periksa Events, email gagal dan pemulihan. Jika laptop mati atau internet putus, deteksi bergantung pada periode dan grace. Email bisa terlambat. Simpan tangkapan layar sukses, gagal, sukses dan email tanpa URL, identitas atau data akun. Setelah Ctrl+C, pause check agar tidak ada alarm palsu. Aktifkan kembali sebelum gladi berikutnya.
+
+Monitor tidak menyalakan layanan. Operator menjalankan start lalu memuat ulang profil untuk memeriksa fungsi aplikasi. Jika internet putus, gunakan Terminal dan bukti gladi. [API Healthchecks](https://healthchecks.io/docs/http_api/) · [Kebijakan restart Docker](https://docs.docker.com/engine/containers/start-containers-automatically/)
 
 ### Pindah host saat ada gangguan
 
