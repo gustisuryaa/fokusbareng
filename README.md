@@ -39,9 +39,20 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 
 ## Menjalankan
 
-### Presentasi SJK · clone baru
+### Presentasi SJK · dari clone sampai login phpMyAdmin
 
-Nyalakan Docker Desktop dengan Linux containers. Pakai Git Bash di Windows atau Terminal di Mac. Siapkan internet untuk build pertama.
+#### 1. Siapkan laptop
+
+| Sistem operasi | Persiapan |
+|---|---|
+| Windows | Pasang Git for Windows dan Docker Desktop. Gunakan Linux containers. Buka **Git Bash** dari menu Start. |
+| Mac | Pastikan Git dan Docker Desktop terpasang. Buka **Terminal** lewat Spotlight. |
+
+Nyalakan Docker Desktop dan tunggu sampai siap. Sambungkan internet untuk build pertama. Jalur Docker ini tidak memerlukan instalasi Node.js, PHP, atau MySQL di laptop.
+
+#### 2. Clone dan jalankan FokusBareng
+
+Di Git Bash atau Terminal, buka folder tempat kamu ingin menyimpan proyek. Salin blok ini sekali untuk instalasi baru.
 
 ```sh
 git clone https://github.com/gustisuryaa/fokusbareng.git
@@ -49,7 +60,40 @@ cd fokusbareng
 sh scripts/sjk.sh
 ```
 
-Buka [web lokal](http://127.0.0.1:8080), daftar dengan email latihan. Skrip membuat dua sandi acak lokal dengan OpenSSL bila belum ada `.env`. Simpan file itu bersama proyek. Setiap laptop punya database sendiri. Untuk duel bersama, kedua pemain harus memakai server yang sama.
+Skrip memakai OpenSSL untuk membuat dua sandi acak di `.env` lokal. Docker menyiapkan web, MySQL, volume, tabel, dan phpMyAdmin. Kamu tidak perlu menyalin atau mengedit `.env` secara manual.
+
+Tunggu sampai muncul `{"status":"ready"}`. Buka [FokusBareng](http://127.0.0.1:8080) dan daftar dengan email latihan. Biarkan terminal tetap di folder `fokusbareng`.
+
+#### 3. Lihat username dan password phpMyAdmin
+
+**Username selalu `fokusbareng`.** Kamu juga bisa melihatnya pada baris `MYSQL_USER` di [docker-compose.yml](docker-compose.yml). Password tiap laptop berbeda.
+
+> Jalankan perintah berikut secara privat sebelum berbagi layar. Jangan kirim isi `.env` ke grup atau unggah ke GitHub.
+
+**Windows (Git Bash) dan Mac (Terminal)** — Gunakan terminal yang sama dengan langkah 2.
+
+```sh
+grep '^DB_PASSWORD=' .env
+```
+
+**Windows (PowerShell)** — Jika sudah beralih ke PowerShell, buka folder `fokusbareng` lalu jalankan perintah ini.
+
+```powershell
+Select-String -Path .env -Pattern '^DB_PASSWORD='
+```
+
+Salin hanya bagian setelah `DB_PASSWORD=` sampai akhir baris. Jangan sertakan awalan `DB_PASSWORD=`. Biarkan `DB_ROOT_PASSWORD` untuk akun administrator MySQL.
+
+#### 4. Masuk ke phpMyAdmin
+
+1. Buka [phpMyAdmin lokal](http://127.0.0.1:8081).
+2. Isi **Username** dengan `fokusbareng` dan **Password** dengan sandi dari langkah 3.
+3. Klik **Log in** atau **Masuk**. Pilih database `fokusbareng` di panel kiri.
+4. Pastikan tabel `pengguna` dan `room` terlihat. Akun email yang kamu daftarkan di web hanya untuk masuk ke aplikasi.
+
+**Untuk menjalankan lagi**, nyalakan Docker Desktop, buka Git Bash atau Terminal di folder proyek, lalu jalankan `sh scripts/sjk.sh`. Skrip mempertahankan `.env` yang sudah ada. Jika file hilang tetapi volume lama masih ada, pulihkan `.env` asli. Membuat sandi baru di file tidak mengubah sandi MySQL pada volume lama.
+
+Setiap laptop punya database sendiri. Untuk duel bersama, kedua pemain harus memakai server yang sama. Panduan Docker SJK selesai di sini. Bagian Node.js dan Docker manual di bawah merupakan pilihan lain.
 
 [Checklist anggota dan audit SJK](docs/sjk.md) · [Uji gangguan dan monitoring](docs/runbook-expo.md#uji-sjk-dan-laptop-windows)
 
