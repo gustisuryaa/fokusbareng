@@ -37,6 +37,7 @@ curl() {
 simulate() (
   tick=0
   HC_PING_URL=$1
+  set --
   . ./scripts/monitor-expo.sh
 )
 simulate '' > "$tmp/output"
@@ -55,3 +56,23 @@ test "$(cat "$tmp/events")" = '0 ok
 98 ok
 158 ok'
 echo "Monitor lokal dan simulasi cloud lulus."
+
+# Simulasikan satu layanan mati sementara layanan lainnya tetap sehat.
+(
+  tick=0
+  set --
+  unset HC_PING_URL
+  sleep() { return 1; }
+  . ./scripts/monitor-expo.sh
+  docker() { [ "$tick" = 6 ]; }
+  : > "$tmp/events"
+  for tick in 2 6; do
+    monitor web dummy
+    monitor db dummy
+  done
+  test "$(cat "$tmp/events")" = '2 ok
+2 fail
+6 fail
+6 ok'
+) > "$tmp/output"
+echo "Status web dan MySQL terpisah."

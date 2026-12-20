@@ -48,6 +48,30 @@ Di macOS gunakan `curl` untuk menggantikan `curl.exe`. Skrip `gladi.sh` dan `bac
 
 ### Monitoring tambahan Healthchecks.io (opsional)
 
+#### Email terpisah untuk Web dan Database MySQL
+
+Di Mac demo yang sudah dikonfigurasi, jalankan dari folder proyek di dua Terminal. Untuk latihan lokal tanpa tunnel, gunakan perintah lokal di bagian Uji SJK.
+
+```sh
+# Terminal A, hanya pada host publik
+docker compose --profile tunnel up -d --wait web db tunnel
+
+# Terminal B
+sh scripts/monitor-expo.sh --split
+```
+
+Perintah tunnel tanpa `--wait` juga tetap berlaku. Tunggu web dan DB sehat sebelum menjalankan monitor. Tambahkan `phpmyadmin` ke daftar layanan bila perlu mengaksesnya secara lokal. Jangan melakukan uji stop pada host yang sedang melayani pengunjung.
+
+- **FokusBareng - Web** mengikuti HTTP 200 dari /api/health pada 127.0.0.1 port 8080. Ini memeriksa Apache dan PHP lokal. Gangguan domain atau tunnel saja tidak terdeteksi.
+- **FokusBareng - Database MySQL** menjalankan SELECT di container db dengan akun aplikasi. Jika Docker tidak bisa melakukan exec atau akun tidak bisa membaca tabel pengguna, check ini juga gagal.
+- **/api/ready** tetap dicetak untuk diagnosis. Jika kedua check sehat tetapi ready 503, periksa koneksi PHP ke db dan skema. Mode terpisah tidak mengirim email untuk kegagalan ready saja.
+
+Tiap check mengirim DOWN saat gagal dan UP saat pulih. Periksa kedua ping awal dan gunakan satu pengirim per check. Jika Mac mati atau internet hilang, kedua check bisa melaporkan DOWN karena ping hilang. Hentikan dengan Ctrl+C, lalu pause kedua check di Healthchecks. Pastikan keduanya kembali aktif setelah ping pertama sesi berikutnya.
+
+Untuk menyiapkan Mac lain, buat dua check khusus dengan periode 1 menit, grace 2 menit dan integrasi email. Simpan masing-masing URL ping HTTPS UUID sebagai satu baris di `~/.config/fokusbareng/web-url` dan `~/.config/fokusbareng/db-url` dengan izin 600. Jangan membagikan URL melalui Git. Jangan jalankan monitor gabungan bersamaan jika hanya menginginkan dua jenis email.
+
+#### Mode lokal atau satu check gabungan
+
 Di Mac, biarkan Terminal A untuk perintah Docker. Dari folder proyek di Terminal B jalankan `sh scripts/monitor-expo.sh`. Hentikan dengan Ctrl+C. Tanpa `HC_PING_URL`, semua pemeriksaan tetap lokal. Di Windows gunakan dua perintah curl di atas.
 
 Untuk mengaktifkan cloud, pemilik akun membuat check **FokusBareng – Readiness Expo** di Healthchecks.io, periode 1 menit dan grace 2 menit. Pilih email tim yang disetujui. Aktifkan check dan gunakan satu pengirim saja. Ganti perintah lokal dengan perintah berikut di Mac. Tempel URL ping UUID HTTPS dari hc-ping.com saat diminta, lalu tekan Enter. Jangan gunakan API key, shell tracing atau rekam layar saat menyalin URL.
