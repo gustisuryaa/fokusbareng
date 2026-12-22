@@ -537,7 +537,7 @@ function tierBadgeSize(tierId) {
         <p class="caption-13-regular landing__muted">Kelompok 6 · E-Duel</p>
         <h2 class="body-14-semibold landing__footer-title">Data yang kami simpan</h2>
         <p class="caption-13-regular landing__muted landing__footer-data">
-          Akunmu menyimpan nama tampilan, email, dan kata sandi dalam bentuk hash. Riwayat battle dan sesi belajar mandiri
+          Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat battle dan sesi belajar mandiri
           disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database MySQL dan hanya dipakai untuk
           FokusBareng.
         </p>

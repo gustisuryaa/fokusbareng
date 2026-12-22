@@ -119,6 +119,9 @@ export async function signInWithGoogle({ credential }) {
   return setUser(await rpc('masuk_google', { credential }))
 }
 
+export const requestPasswordReset = (email) => rpc('minta_reset', { email })
+export const resetPassword = (token, password) => rpc('reset_sandi', { token, password })
+
 export async function signOut() {
   await rpc('keluar')
   setUser(null)

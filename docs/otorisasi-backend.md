@@ -15,7 +15,7 @@ Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
 | Pemeriksaan jenis konten mencocokkan awalan teks. Server menerima array JSON sebagai masukan. | API hanya menerima POST dengan tipe media `application/json`, objek JSON maksimal 16 KiB dan kedalaman terbatas. Bila ada, Origin harus cocok dengan skema dan host, dan Sec-Fetch-Site harus bernilai `same-origin`. |
 | Batas gagal login membaca dan menulis penghitung secara terpisah. | Penguncian berkas mencakup pemeriksaan dan pembaruan satu akun. Setelah lima kegagalan, percobaan berikutnya menerima 429 dan Retry-After sampai jendela lima menit berakhir. |
 
-## Matriks 26 aksi
+## Matriks 28 aksi
 
 Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Enam aksi pertama dapat dipanggil tanpa login. Dua puluh aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
 
@@ -26,6 +26,8 @@ Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberik
 | `masuk_google` | Publik | Hanya jika diaktifkan. Verifikasi token dan cocokkan identitas Google secara persis. Tidak menautkan akun hanya berdasarkan email. |
 | `keluar` | Publik | Hanya sesi pada cookie permintaan. Tanpa sesi tetap bisa membersihkan cookie. |
 | `sesi` | Publik | UID, nama dan email milik sesi atau null. |
+| `minta_reset` | Publik | Respons sama untuk semua email valid. Hanya akun lokal dengan kata sandi yang masuk antrean, maksimal sekali per 15 menit. |
+| `reset_sandi` | Publik | Token acak sekali pakai berlaku 15 menit. Sukses mengganti sandi membatalkan sesi lama. |
 | `waktu_server` | Publik | Waktu server dalam milidetik. |
 | `nama_pengguna` | Diri sendiri atau sesama peserta | Hanya nama tampilan. Akun tak terkait dan akun tak ditemukan memberi galat 404 yang sama. |
 | `buat_room` | Pengguna login | Server menjadikan pembuat sebagai host dan peserta pertama. |

@@ -13,7 +13,7 @@ import TextField from '@/components/ui/TextField.vue'
 import { NORMAL_RULES } from '@/config/gameRules'
 import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, isEmailValid, isNameValid, isPasswordValid } from '@/lib/validation'
 import { safeRedirect } from '@/router'
-import { ERROR_CODES, signIn, signInWithGoogle, signUp } from '@/services'
+import { DATA_SOURCE, ERROR_CODES, signIn, signInWithGoogle, signUp } from '@/services'
 
 const props = defineProps({
   mode: { type: String, required: true, validator: (value) => ['login', 'register'].includes(value) },
@@ -36,8 +36,8 @@ const heading = computed(() => {
   if (name === 'arena') return ['Kembali ke arena', 'Lanjutkan ke halaman duelmu.']
   if (name === 'result') return ['Hasil duel', 'Lihat hasil duelmu setelah masuk.']
   return isRegister.value
-    ? ['Buat akun', 'Simpan progres belajar, poin, dan gelarmu.']
-    : ['Selamat datang kembali', 'Lanjutkan aktivitas fokusmu.']
+    ? ['Buat akun', 'Simpan progres dan poin belajarmu.']
+    : ['Masuk ke akunmu', 'Lanjutkan belajar atau mulai duel.']
 })
 const responseWindowSec = NORMAL_RULES.checkIn.responseWindowMs / 1000
 
@@ -172,17 +172,17 @@ const submitLabel = computed(() => {
           <span class="versus__other"><AppIcon name="user" :size="37" /></span>
         </div>
         <p v-if="solo" class="display-56">Fokus dengan ritmemu sendiri.</p>
-        <p v-else class="display-56">Adu fokus 1 lawan 1.<br />Yang lengah kalah.</p>
+        <p v-else class="display-56">Fokus sendiri<br />atau bersama.</p>
       </div>
       <ol v-if="!solo" class="auth__steps">
-        <li><span class="caption-13-semibold">01</span><span class="body-16-regular">Buat room, kirim tautan ke lawan</span></li>
+        <li><span class="caption-13-semibold">01</span><span class="body-16-regular">Pilih teknik belajar untuk fokus mandiri.</span></li>
         <li>
           <span class="caption-13-semibold">02</span>
-          <span class="body-16-regular">Check-In muncul acak, jawab dalam {{ responseWindowSec }} detik</span>
+          <span class="body-16-regular">Untuk duel, buat room dan undang teman.</span>
         </li>
         <li>
           <span class="caption-13-semibold">03</span>
-          <span class="body-16-regular">Yang gagal menjawab kalah dan menjalankan Notes lawan</span>
+          <span class="body-16-regular">Saat duel, jawab Check-In dalam {{ responseWindowSec }} detik.</span>
         </li>
       </ol>
     </aside>
@@ -194,14 +194,8 @@ const submitLabel = computed(() => {
         </RouterLink>
 
         <InviteBanner v-if="inviteRoomId" :room-id="inviteRoomId" class="auth__banner" />
-        <div v-else-if="!solo && !expired" class="versus only-mobile" aria-hidden="true">
-          <span class="versus__self avatar-s">A</span>
-          <span class="body-14-semibold versus__vs">VS</span>
-          <span class="versus__other"><AppIcon name="user" :size="20" /></span>
-        </div>
-
         <div class="auth__heading">
-          <h1 class="heading-28 d-heading-40">{{ heading[0] }}</h1>
+          <h1 class="heading-28">{{ heading[0] }}</h1>
           <p v-if="heading[1]" class="body-16-regular auth__muted" role="status">{{ heading[1] }}</p>
         </div>
 
@@ -232,7 +226,7 @@ const submitLabel = computed(() => {
             v-model="form.name"
             label="Nama tampilan"
             placeholder="Nama tampilan kamu"
-            hint="Nama ini yang dilihat lawan di room."
+            hint="Terlihat oleh lawan di room."
             autocomplete="nickname"
             :maxlength="NAME_MAX_LENGTH"
             :error="errors.name"
@@ -267,6 +261,11 @@ const submitLabel = computed(() => {
             :disabled="submitting"
           />
 
+          <RouterLink
+            v-if="!isRegister && DATA_SOURCE === 'php'"
+            :to="{ name: 'forgot', query: tabQuery }"
+            class="auth__data-link auth__forgot body-14-semibold"
+          >Lupa kata sandi?</RouterLink>
           <p v-if="formError" class="auth__alert caption-13-regular" role="alert">
             <AppIcon name="alert" />
             <span>{{ formError }}</span>
@@ -284,8 +283,7 @@ const submitLabel = computed(() => {
           {{ submitLabel }}
         </AppButton>
         <p v-if="isRegister" class="auth__data caption-13-regular">
-          Untuk akun email, kami menyimpan nama tampilan, email, dan hash kata sandi.
-          <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Lihat data yang disimpan</RouterLink>
+          <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Data apa yang disimpan?</RouterLink>
         </p>
       </form>
     </main>
@@ -340,13 +338,12 @@ const submitLabel = computed(() => {
 .auth__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-16);
-  margin-top: var(--space-24);
+  gap: var(--space-12);
+  margin-top: var(--space-20);
 }
 
 .auth__spacer {
-  flex: 1;
-  min-height: var(--space-24);
+  min-height: var(--space-16);
 }
 
 /* Motif versus: kamu (A) melawan lawan yang belum ada */
@@ -424,7 +421,8 @@ const submitLabel = computed(() => {
 
 /* Memuat: tombol meredup (Figma M05l, opacity 60%) */
 .auth__data {
-  margin: var(--space-12) 0 0;
+  text-align: center;
+  margin: var(--space-4) 0 0;
   color: var(--text-secondary);
 }
 
@@ -435,6 +433,11 @@ const submitLabel = computed(() => {
   color: var(--accent-amber);
   text-decoration: underline;
   text-underline-offset: var(--space-4);
+}
+
+.auth__forgot {
+  align-self: flex-end;
+  margin-block: -8px;
 }
 
 .auth__submit--busy {
@@ -448,20 +451,19 @@ const submitLabel = computed(() => {
     margin-top: var(--space-16);
   }
 
-  .auth__banner,
-  .versus {
+  .auth__banner {
     margin-top: var(--space-16);
   }
 }
 
-/* Desktop: panel identitas kiri, form di tengah area kanan */
+/* Sisakan ruang form Daftar agar tab tetap sejajar saat berganti halaman di tablet. */
 @media (min-width: 640px) and (max-width: 1023px) {
   .auth__main {
-    min-height: auto;
+    min-height: min(100dvh, 800px);
   }
 
   .auth__form {
-    padding-block: var(--space-24);
+    max-width: 440px;
   }
 }
 
@@ -524,13 +526,13 @@ const submitLabel = computed(() => {
   }
 
   .auth__main {
-    align-items: center;
+    align-items: flex-start;
     min-height: 0;
   }
 
   .auth__form {
-    max-width: var(--form-width);
-    padding: 0;
+    max-width: 400px;
+    padding: max(0px, (100dvh - 720px) / 2) 0 0;
   }
 
   .auth__banner {
@@ -538,13 +540,14 @@ const submitLabel = computed(() => {
     margin-bottom: var(--space-12);
   }
 
+  .auth__heading h1 {
+    font-size: 32px;
+    line-height: 1.2;
+  }
+
   .auth__heading {
     margin-top: 0;
   }
 
-  .auth__spacer {
-    flex: 0;
-    min-height: var(--space-24);
-  }
 }
 </style>

@@ -18,7 +18,7 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | `lib/solo.php` | Belajar Mandiri |
 | `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
-Lihat [matriks 26 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran.
+Lihat [matriks 28 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran.
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
@@ -105,3 +105,21 @@ Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin
 `GET /api/health` memeriksa Apache dan PHP tanpa sesi. `GET /api/ready` memeriksa koneksi dan akses tabel, termasuk kolom google_sub. Jika pemeriksaan database gagal, ready mengembalikan HTTP 503. Kedua rute dipasang lewat konfigurasi Apache Docker.
 
 `profil_saya` menghitung poin duel normal, menang, seri, kalah, waktu fokus, sesi mandiri dan duel terakhir untuk pemilik sesi. Layar room mengambil nama pemain melalui `nama_pengguna`. Lobi kosong dibaca tiap 2,5 detik. Lobi berdua dan duel aktif dibaca setiap detik selama server merespons tepat waktu. Gunakan `FB_TEST_DB=1` hanya dengan DB_HOST, DB_PORT, DB_NAME, DB_USER dan DB_PASS yang diarahkan ke database uji kosong. Koneksi gagal akan menggagalkan rangkaian tes.
+
+## Pemulihan kata sandi
+
+Untuk volume lama, cadangkan data lalu jalankan migrasi sekali sebelum mengganti web. Lewati migrasi jika kolom `versi_sesi`, `reset_hash` dan `reset_diminta` sudah ada. Jangan mengimpor ulang skema penuh ke volume lama.
+
+```sh
+sh scripts/backup.sh
+docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < database/migrasi-reset-sandi.sql
+```
+
+Aktifkan domain pengirim `fokusbareng.my.id` di [Resend](https://resend.com/domains), nonaktifkan pelacakan klik untuk tautan pemulihan, lalu simpan kunci khusus pengiriman domain tersebut sebagai `RESEND_API_KEY` di `.env` root. Jangan gunakan awalan VITE atau memasukkan kunci ke Git. Jalankan kedua layanan bersama setiap kali memperbarui versi atau kunci.
+
+```sh
+docker compose --profile email up -d --build --wait web email
+docker compose --profile email ps web email
+```
+
+Tanpa kunci, permintaan pemulihan memberi tahu pengguna bahwa pengiriman belum tersedia. Dengan kunci, web hanya mengantrekan permintaan. Layanan email mengirim dari `noreply@fokusbareng.my.id` ke alamat yang tersimpan di akun. Tautan selalu membuka situs HTTPS publik. Periksa log layanan email dan status pengiriman Resend bila email tidak diterima. Uji dengan alamat milik sendiri sebelum dipakai umum. Pastikan tautan kedua kali ditolak dan sesi lama berakhir. Akun Google tetap dipulihkan melalui Google.

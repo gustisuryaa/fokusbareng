@@ -25,6 +25,18 @@ const routes = [
     meta: { guestOnly: true },
   },
   {
+    path: '/lupa-sandi',
+    name: 'forgot',
+    component: () => import('@/views/RecoveryView.vue'),
+    meta: { guestOnly: true },
+  },
+  {
+    path: '/atur-sandi',
+    name: 'reset',
+    component: () => import('@/views/RecoveryView.vue'),
+    meta: { recovery: true },
+  },
+  {
     path: '/dasbor',
     name: 'dashboard',
     component: () => import('@/views/DashboardView.vue'),
@@ -112,6 +124,7 @@ const router = createRouter({
   routes,
   // Tautan #cara-main dan sejenisnya di landing. Pindah halaman mulai dari atas, Back kembali ke posisi lama.
   scrollBehavior(to, from, savedPosition) {
+    if (to.name === 'reset') return { top: 0 }
     if (to.hash) {
       return waitForElement(to.hash).then(() => ({
         el: to.hash,
@@ -161,6 +174,8 @@ watch(
 // Judul tab per halaman supaya riwayat peramban dan pembaca layar bisa membedakan halaman
 const TITLES = {
   login: 'Masuk',
+  forgot: 'Lupa kata sandi',
+  reset: 'Atur kata sandi',
   register: 'Daftar',
   dashboard: 'Dasbor',
   solo: 'Belajar Mandiri',

@@ -3,6 +3,7 @@
 // Balasan: {"data": ...} bila berhasil, {"error": {"code", "message"}} bila gagal.
 require_once __DIR__ . '/../lib/db.php';
 require_once __DIR__ . '/../lib/auth.php';
+require_once __DIR__ . '/../lib/reset.php';
 require_once __DIR__ . '/../lib/wasit.php';
 require_once __DIR__ . '/../lib/room.php';
 require_once __DIR__ . '/../lib/solo.php';
@@ -15,6 +16,7 @@ header('X-Content-Type-Options: nosniff');
 
 // Nama aksi sama dengan nama fungsi SQL versi Supabase, supaya services di klien mudah dibandingkan
 const DAFTAR_AKSI = [
+    'minta_reset', 'reset_sandi',
     'daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'nama_pengguna', 'waktu_server',
     'buat_room', 'buka_room', 'ambil_room', 'atur_durasi', 'simpan_notes', 'minta_mulai', 'batal_mulai',
     'konfirmasi_siap', 'mulai_battle', 'detak_kehadiran', 'jawab_check_in', 'keluar_battle', 'klaim_hasil',
@@ -23,7 +25,7 @@ const DAFTAR_AKSI = [
 // Hanya aksi ini yang mengubah session login
 const AKSI_AKUN = ['daftar', 'masuk', 'masuk_google', 'keluar'];
 // Selain daftar ini, akses wajib memakai sesi yang sudah masuk.
-const AKSI_PUBLIK = ['daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'waktu_server'];
+const AKSI_PUBLIK = ['daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'waktu_server', 'minta_reset', 'reset_sandi'];
 const MAKS_JSON = 16384;
 // sesi tetap perlu database bila ada UID untuk dibaca.
 const AKSI_TANPA_TRANSAKSI = ['sesi', 'waktu_server', 'keluar'];
@@ -80,6 +82,10 @@ try {
             header_remove('Set-Cookie');
         }
     }
+    if ($GLOBALS['uid'] && ($aksi === 'sesi' || !in_array($aksi, AKSI_PUBLIK, true))) {
+        $versi = q('SELECT versi_sesi FROM pengguna WHERE uid = ?', [$GLOBALS['uid']])->fetchColumn();
+        if ($versi === false || (int) $versi !== ($_SESSION['versi'] ?? 0)) $GLOBALS['uid'] = null;
+    }
     if (!in_array($aksi, AKSI_PUBLIK, true)) uid_wajib();
     // Penanda tab hanya bisa menolak permintaan. Identitas tetap berasal dari sesi PHP.
     $uidTab = $_SERVER['HTTP_X_FOKUSBARENG_UID'] ?? null;
@@ -94,7 +100,7 @@ try {
     }
     $data = ('aksi_' . $aksi)($input);
     if ($pakaiTransaksi) $pdo->commit();
-    if ($login) simpan_sesi_login($data['uid']);
+    if ($login) simpan_sesi_login($data['uid'], $GLOBALS['versi_login'] ?? 0);
     kirim(200, ['data' => $data]);
 } catch (GalatApi $e) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();

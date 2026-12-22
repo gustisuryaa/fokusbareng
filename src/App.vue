@@ -39,7 +39,7 @@ const DevOpponentPanel = showDevPanel
     <component
       :is="Component"
       v-if="!route.meta.requiresAuth || authStore.user"
-      :key="route.meta.requiresAuth ? [authStore.user?.uid, route.params.id].join(':') : undefined"
+      :key="route.meta.requiresAuth ? [authStore.user?.uid, route.params.id].join(':') : route.meta.recovery ? route.name : undefined"
     />
     <!-- Ganti hanya lapisan transisi agar isian Masuk/Daftar dan pilihan teknik tetap utuh. -->
     <div v-if="Component" :key="route.path" class="page-fade" aria-hidden="true"></div>

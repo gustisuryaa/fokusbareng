@@ -16,12 +16,22 @@ function data_akun(string $uid): ?array
     return $baris ? ['uid' => $baris['uid'], 'name' => $baris['nama'], 'email' => $baris['email']] : null;
 }
 
-function simpan_sesi_login(string $uid): void
+function simpan_sesi_login(string $uid, int $versi = 0): void
 {
     if (!session_regenerate_id(true)) {
         gagal('unavailable', 'Sesi belum bisa disimpan. Coba lagi.', 503);
     }
-    $_SESSION = ['uid' => $uid];
+    $_SESSION = ['uid' => $uid, 'versi' => $versi];
+}
+
+function validasi_sandi(string $sandi): void
+{
+    if (mb_strlen($sandi) < 6) {
+        gagal('invalid-argument', 'Kata sandi terlalu pendek.');
+    }
+    if (str_contains($sandi, "\0") || strlen($sandi) > 72) {
+        gagal('invalid-argument', 'Kata sandi tidak valid atau melebihi 72 byte.');
+    }
 }
 
 function aksi_daftar(array $in): array
@@ -36,12 +46,7 @@ function aksi_daftar(array $in): array
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
         gagal('auth/invalid-email', 'Email tidak valid.');
     }
-    if (mb_strlen($sandi) < 6) {
-        gagal('invalid-argument', 'Kata sandi terlalu pendek.');
-    }
-    if (str_contains($sandi, "\0") || strlen($sandi) > 72) {
-        gagal('invalid-argument', 'Kata sandi tidak valid atau melebihi 72 byte.');
-    }
+    validasi_sandi($sandi);
     $ada = q('SELECT kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
     if ($ada) {
         // Akun buatan Google tidak punya sandi: arahkan ke tombol Google, bukan "masuk saja"
@@ -103,12 +108,15 @@ function aksi_masuk(array $in): array
 {
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     $sandi = (string) param($in, 'password', 'string');
-    $baris = q('SELECT uid, email, kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
+    $baris = q('SELECT uid, email, kata_sandi, versi_sesi FROM pengguna WHERE email = ?', [$email])->fetch();
     if (!$baris) gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
     if ($baris['kata_sandi'] === null) {
         gagal('auth/use-google', 'Akun ini masuk lewat Google.');
     }
-    periksa_sandi($baris['email'], $sandi, $baris['kata_sandi']);
+    $GLOBALS['versi_login'] = $baris['versi_sesi'];
+    // Setelah reset, batas percobaan untuk sandi lama tidak memblokir sandi baru.
+    $kunci = $baris['email'] . ($baris['versi_sesi'] ? ':' . $baris['versi_sesi'] : '');
+    periksa_sandi($kunci, $sandi, $baris['kata_sandi']);
     return data_akun($baris['uid']);
 }
 

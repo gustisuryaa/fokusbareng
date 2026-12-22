@@ -66,10 +66,6 @@ onBeforeUnmount(() => observer?.disconnect())
       <button type="button" class="body-14-semibold" @click="load">Coba lagi</button>
     </div>
     <div v-else ref="buttonHost" class="google__button" />
-    <!-- [USULAN] Teks belum ada di Figma -->
-    <p v-if="state === 'ready' && text === 'signup_with'" class="google__note caption-13-regular">
-      Kami menyimpan nama, email, dan ID Google. Sandi Google tetap pribadi.
-    </p>
     <p class="google__divider caption-13-regular">atau</p>
   </div>
 </template>

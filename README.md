@@ -117,6 +117,8 @@ Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 
 ### Docker manual
 
+**Database lama** perlu [migrasi pemulihan sandi](backend/README.md#pemulihan-kata-sandi) sebelum menjalankan versi ini, termasuk jika pengiriman email belum aktif. Database baru sudah memakai skema terbaru.
+
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 
 ```bash

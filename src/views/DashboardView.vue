@@ -37,7 +37,7 @@ const pointsRule = `Duel penuh: menang +${POINTS.win} · Seri +${POINTS.draw} ·
 
 const lastMatchText = computed(() => {
   const last = profile.value?.lastMatch
-  if (!last) return 'Belum ada battle. Buat room, lalu kirim tautannya ke teman.'
+  if (!last) return 'Hasil duel pertamamu akan muncul di sini.'
   if (last.outcome === 'win') return `Terakhir: menang lawan ${last.opponentName}.`
   if (last.outcome === 'loss') return `Terakhir: kalah dari ${last.opponentName}. Jangan lupa jalankan Notes-nya.`
   return `Terakhir: seri dengan ${last.opponentName}.`
@@ -184,13 +184,23 @@ onMounted(() => {
           </span>
           <span class="dashboard__next body-14-regular d-body-16-regular">
             <span class="dashboard__muted dashboard__nowrap">{{ nextTierText }}</span>
-            <span v-if="!unavailable && tier.next" class="dashboard__next-tier">
-              <TierBadge :tier="tier.next.id" :size="isDesktop ? 22 : 20" />
-              <span class="body-14-semibold d-body-16-semibold dashboard__accent">{{ tier.next.name }}</span>
+            <span v-if="!unavailable && (tier.next || !isDesktop)" class="dashboard__next-tier">
+              <template v-if="tier.next">
+                <TierBadge :tier="tier.next.id" :size="isDesktop ? 22 : 20" />
+                <span class="body-14-semibold d-body-16-semibold dashboard__accent">{{ tier.next.name }}</span>
+              </template>
+              <AppIcon v-if="!isDesktop" name="chev" class="dashboard__muted" />
             </span>
-            <AppIcon v-if="!isDesktop && !unavailable" name="chev" class="dashboard__muted" />
           </span>
         </component>
+        <p v-if="!unavailable" class="body-14-regular dashboard__muted dashboard__last">
+          {{ lastMatchText }}
+          <RouterLink
+            v-if="profile?.lastMatch?.outcome === 'loss'"
+            :to="{ name: 'result', params: { id: profile.lastMatch.roomId } }"
+            class="body-14-semibold dashboard__last-link"
+          >Lihat Notes</RouterLink>
+        </p>
       </section>
 
       <div class="dashboard__mobile-actions only-mobile">
@@ -203,8 +213,8 @@ onMounted(() => {
 
       <div class="dashboard__side">
         <div class="dashboard__intro only-desktop">
-          <h1 class="heading-48">Siap adu fokus?</h1>
-          <p class="body-16-regular dashboard__muted">Buat room, kirim tautan ke teman, lalu fokus bareng sampai timer habis.</p>
+          <h1 class="heading-48">Siap fokus?</h1>
+          <p class="body-16-regular dashboard__muted">Undang teman untuk duel atau mulai sesi belajar mandiri.</p>
           <div class="dashboard__desktop-actions">
             <AppButton :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">
               <AppIcon name="plus" />
@@ -218,7 +228,7 @@ onMounted(() => {
         </div>
 
         <section class="dashboard__record" aria-label="Rekor">
-          <p class="caption-12-semibold dashboard__muted only-desktop">Rekor</p>
+          <p class="body-14-semibold">Rekor duel</p>
           <dl class="dashboard__stats">
             <div class="dashboard__stat">
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--win" />Menang</dt>
@@ -236,7 +246,7 @@ onMounted(() => {
         </section>
 
         <section class="dashboard__record dashboard__sources" aria-labelledby="sources-title">
-          <h2 id="sources-title" class="caption-12-semibold dashboard__muted">Poin dan waktu fokus</h2>
+          <h2 id="sources-title" class="body-14-semibold">Poin dan waktu fokus</h2>
           <dl class="dashboard__source-list">
             <div v-for="source in pointSources" :key="source.label" class="dashboard__source">
               <dt class="body-14-regular d-caption-12-semibold dashboard__muted">{{ source.label }}</dt>
@@ -250,21 +260,13 @@ onMounted(() => {
 
         <section class="dashboard__ladder only-desktop" aria-labelledby="ladder-title">
           <div class="dashboard__ladder-head">
-            <h2 id="ladder-title" class="caption-12-semibold">Tangga gelar</h2>
+            <h2 id="ladder-title" class="body-14-semibold">Tangga gelar</h2>
             <p class="caption-13-regular">{{ pointsRule }}</p>
           </div>
           <TierLadder variant="track" :current-id="profile ? tier.current.id : ''" :reached-ids="profile ? tier.reachedIds : []" />
         </section>
       </div>
 
-      <p v-if="!unavailable" class="body-14-regular dashboard__muted dashboard__last only-mobile">
-        {{ lastMatchText }}
-        <RouterLink
-          v-if="profile?.lastMatch?.outcome === 'loss'"
-          :to="{ name: 'result', params: { id: profile.lastMatch.roomId } }"
-          class="body-14-semibold dashboard__last-link"
-        >Lihat Notes</RouterLink>
-      </p>
     </main>
 
     <SheetDialog :open="ladderOpen && !isDesktop" labelledby="ladder-sheet-title" @close="ladderOpen = false">
@@ -290,7 +292,7 @@ onMounted(() => {
   max-width: var(--container-tablet);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--space-24) var(--space-20) var(--space-28);
 }
 
 .dashboard__header {
@@ -370,7 +372,7 @@ onMounted(() => {
 }
 
 .dashboard__tier {
-  margin-top: var(--space-28);
+  display: contents;
 }
 
 .dashboard__hero {
@@ -523,6 +525,7 @@ button.dashboard__hero:active {
 }
 
 .dashboard__last {
+  order: 1;
   margin-top: var(--space-20);
   overflow-wrap: anywhere;
   text-align: center;
@@ -565,6 +568,8 @@ button.dashboard__hero:active {
     --ring-tier-m: min(30vw, 250px);
     grid-row: span 2;
     display: flex;
+    flex-direction: column;
+    justify-content: center;
     align-items: center;
     margin: 0;
     background: var(--bg-surface);
@@ -580,15 +585,14 @@ button.dashboard__hero:active {
   }
 
   .dashboard__last {
-    grid-column: 1 / -1;
-    margin: 0;
+    padding-inline: var(--space-12);
   }
 }
 
 /* Desktop: panel gelar kiri, kolom kanan */
 @media (min-width: 1024px) {
   .dashboard {
-    max-width: none;
+    max-width: 1520px;
     min-height: 100dvh;
     padding: 0;
   }
@@ -626,13 +630,15 @@ button.dashboard__hero:active {
   /* Panel gelar dan kolom kanan berbagi lebar 2 : 3, panel gelar maksimal selebar Figma (540) */
   .dashboard__tier {
     display: flex;
+    --ring-tier-d: clamp(260px, 25vw, 360px);
     flex: 2 1 0;
+    flex-direction: column;
     max-width: var(--panel-tier-width);
     align-items: center;
     justify-content: center;
     min-width: 0;
     margin: 0;
-    padding: var(--space-40);
+    padding: clamp(20px, 2.6vw, 40px);
     background-color: var(--bg-surface);
     border-radius: var(--radius-32);
   }
@@ -686,6 +692,7 @@ button.dashboard__hero:active {
   }
 
   .dashboard__ladder-head h2 {
+    color: var(--text-primary);
     flex-shrink: 0;
   }
 
@@ -743,5 +750,23 @@ button.dashboard__hero:active {
   .dashboard__desktop-actions {
     margin-top: var(--space-4);
   }
+}
+@media (max-width: 639px) {
+  .dashboard__hero { margin-top: var(--space-20); }
+}
+
+@media (min-width: 1024px) {
+  .dashboard__last {
+    max-width: 38ch;
+    border-top: 1px solid var(--line-subtle);
+    padding-top: var(--space-20);
+  }
+  .dashboard__stats,
+  .dashboard__source-list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-12);
+  }
+  .dashboard__source dd { white-space: normal; overflow-wrap: anywhere; }
 }
 </style>

@@ -18,7 +18,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-    build:
+    build: &web-build
       context: .
       args:
         # Client ID Google (publik) tertanam di hasil build: setelah mengubahnya jalankan up dengan --build
@@ -27,7 +27,8 @@ services:
     # port yang terbuka ke Wi-Fi expo melewati semuanya. Uji dari ponsel lewat LAN: ubah jadi "8080:80" sementara.
     ports:
       - "127.0.0.1:8080:80"
-    environment:
+    environment: &web-env
+      RESET_ENABLED: ${RESEND_API_KEY:+1}
       DB_HOST: db
       DB_PORT: "3306"
       DB_NAME: fokusbareng
@@ -35,6 +36,19 @@ services:
       DB_PASS: ${DB_PASSWORD:?Isi DB_PASSWORD dan DB_ROOT_PASSWORD di .env (lihat .env.example)}
       # Kosong = login Google mati: tombol tidak muncul dan aksi masuk_google menolak
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  email:
+    profiles: ["email"]
+    build: *web-build
+    logging: *logging
+    command: ["php", "/var/www/backend/lib/kirim-reset.php"]
+    environment:
+      <<: *web-env
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
     depends_on:
       db:
         condition: service_healthy

@@ -11,6 +11,8 @@ if (PHP_SAPI !== 'cli') {
 }
 require_once __DIR__ . '/database_uji.php';
 require_once __DIR__ . '/../lib/auth.php';
+require_once __DIR__ . '/../lib/reset.php';
+require_once __DIR__ . '/../lib/kirim-reset.php';
 require_once __DIR__ . '/../lib/wasit.php';
 require_once __DIR__ . '/../lib/room.php';
 require_once __DIR__ . '/../lib/solo.php';
@@ -115,6 +117,33 @@ function uji_jawaban_bersamaan(string $host, string $guest, string $action): voi
 
 $A = pengguna('Gusti'); $B = pengguna('Naufal'); $C = pengguna('Naqa');
 try {
+    putenv('RESET_ENABLED=1');
+    $alamat = ['email' => "$B@uji.test"];
+    sebagai(null, 'minta_reset', ['email' => 'tidak-ada@example.test']);
+    cek(!kirim_reset(fn () => true));
+    sebagai(null, 'minta_reset', $alamat);
+    cek(kirim_reset(function ($tujuan, $url) use (&$token, $alamat) {
+        sama($tujuan, $alamat['email']);
+        $token = explode('#token=', $url)[1];
+        return true;
+    }));
+    sebagai(null, 'minta_reset', $alamat);
+    cek(!kirim_reset(fn () => true));
+    $ubah = ['token' => $token, 'password' => 'sandi-baru'];
+    harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', ['token' => str_repeat('0', 64)] + $ubah));
+    sebagai(null, 'reset_sandi', $ubah);
+    harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', $ubah));
+    sama(aksi_masuk($alamat + $ubah)['uid'], $B);
+    sama((int) q('SELECT versi_sesi FROM pengguna WHERE uid = ?', [$B])->fetchColumn(), 1);
+    sebagai(null, 'minta_reset', $alamat);
+    cek(kirim_reset(function ($email, $url) use (&$ubah) {
+        $ubah['token'] = explode('#token=', $url)[1];
+        return true;
+    }));
+    q('UPDATE pengguna SET reset_diminta = NOW() - INTERVAL 16 MINUTE WHERE uid = ?', [$B]);
+    harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', $ubah));
+    ok('reset sandi, pembatasan, versi sesi, token sekali pakai dan kedaluwarsa');
+
     // ---------- Akun ----------
     $_SESSION = [];
     harus_gagal('auth/invalid-email', fn () => aksi_daftar(['name' => 'X', 'email' => 'bukan-email', 'password' => 'rahasia']));

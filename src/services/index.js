@@ -9,6 +9,8 @@ const services = DATA_SOURCE === 'supabase'
     : await import('./php/index.js')
 
 export const {
+  requestPasswordReset,
+  resetPassword,
   signUp,
   signIn,
   signInWithGoogle,
