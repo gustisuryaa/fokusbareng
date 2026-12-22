@@ -1,6 +1,6 @@
 // Memuat skrip Google Identity Services (tombol "Masuk dengan Google") dan menyiapkannya sekali per halaman.
 // Hasilnya null bila skrip gagal dimuat (diblokir, offline) atau tidak selesai dalam batas waktu:
-// tombol Google disembunyikan dan form email dan kata sandi tetap jalan.
+// tombol Google bisa dimuat ulang dan form email dan kata sandi tetap jalan.
 const SCRIPT_URL = 'https://accounts.google.com/gsi/client?hl=id'
 const LOAD_TIMEOUT_MS = 8000
 

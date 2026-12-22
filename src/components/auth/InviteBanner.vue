@@ -13,7 +13,7 @@ defineProps({
     <AppIcon name="link" class="invite-banner__icon" />
     <div class="invite-banner__text">
       <p class="body-16-bold invite-banner__title">Kamu diundang ke Room {{ roomTag(roomId) }}</p>
-      <p class="caption-13-regular">Masuk dulu, lalu kamu langsung ke lobi.</p>
+      <p class="caption-13-regular">Setelah masuk atau mendaftar, kamu langsung ke lobi.</p>
     </div>
   </div>
 </template>

@@ -1,6 +1,6 @@
 <script setup>
 // Tombol "Masuk dengan Google" dengan pemisah "atau". Hilang seluruhnya bila Client ID kosong, sumber data
-// bukan PHP, atau skrip Google gagal dimuat, sehingga form email dan kata sandi tetap jalan.
+// bukan PHP. Jika skrip gagal, pengguna bisa mencoba lagi.
 // [USULAN] Belum ada frame Figma. Isi tombol dibuat Google; yang bisa diatur hanya tema, bentuk, lebar, teks, dan bahasa.
 import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { setupGoogleIdentity } from '@/lib/googleIdentity'
@@ -18,7 +18,8 @@ const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID
 const MAX_WIDTH = 400
 
 const buttonHost = ref(null)
-const ready = ref(false)
+const enabled = CLIENT_ID && DATA_SOURCE === 'php'
+const state = ref('loading')
 let gsi = null
 let observer
 const width = ref(0)
@@ -38,29 +39,38 @@ watch([width, () => props.text], () => {
   })
 })
 
-onMounted(async () => {
-  if (!CLIENT_ID || DATA_SOURCE !== 'php') return
+async function load() {
+  state.value = 'loading'
   gsi = await setupGoogleIdentity(CLIENT_ID, (credential) => emit('credential', credential))
+  state.value = gsi ? 'ready' : 'failed'
   if (!gsi) return
-  ready.value = true
   await nextTick()
   if (!buttonHost.value) return
   observer = new ResizeObserver(([entry]) => {
     width.value = Math.min(MAX_WIDTH, Math.floor(entry.contentRect.width))
   })
   observer.observe(buttonHost.value)
+}
+
+onMounted(() => {
+  if (enabled) load()
 })
 onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <div v-if="ready" class="google" :class="{ 'google--busy': busy }">
-    <p class="google__divider caption-13-regular">atau</p>
-    <div ref="buttonHost" class="google__button" />
+  <div v-if="enabled" class="google" :inert="busy" :class="{ 'google--busy': busy }">
+    <p v-if="state === 'loading'" role="status" class="google__note caption-13-regular">Memuat tombol Google…</p>
+    <div v-else-if="state === 'failed'" role="status" class="google__note body-14-regular">
+      Google belum bisa dimuat. Periksa koneksi internetmu.
+      <button type="button" class="body-14-semibold" @click="load">Coba lagi</button>
+    </div>
+    <div v-else ref="buttonHost" class="google__button" />
     <!-- [USULAN] Teks belum ada di Figma -->
-    <p v-if="text === 'signup_with'" class="google__note caption-13-regular">
-      Lewat Google, kami menyimpan nama, email, dan ID akun Google. Kata sandi Google-mu tidak sampai ke kami.
+    <p v-if="state === 'ready' && text === 'signup_with'" class="google__note caption-13-regular">
+      Kami menyimpan nama, email, dan ID Google. Sandi Google tetap pribadi.
     </p>
+    <p class="google__divider caption-13-regular">atau</p>
   </div>
 </template>
 
@@ -69,7 +79,12 @@ onBeforeUnmount(() => observer?.disconnect())
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  margin-top: var(--space-12);
+}
+
+.google button {
+  color: var(--accent-amber);
+  min-height: var(--tap-min);
+  text-decoration: underline;
 }
 
 /* Sama seperti tombol Masuk saat memuat */

@@ -153,7 +153,7 @@ watch(
   () => authStore.user,
   (user) => {
     const route = router.currentRoute.value
-    if (!user && route.meta.requiresAuth) router.replace({ name: 'login', query: { redirect: route.fullPath } })
+    if (!user && route.meta.requiresAuth) router.replace({ name: 'login', query: { redirect: route.fullPath, expired: '1' } })
   },
   { flush: 'sync' },
 )

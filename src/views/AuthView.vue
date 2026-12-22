@@ -11,7 +11,6 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import PasswordField from '@/components/ui/PasswordField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { NORMAL_RULES } from '@/config/gameRules'
-import { roomIdFromPath } from '@/lib/roomLabel'
 import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, isEmailValid, isNameValid, isPasswordValid } from '@/lib/validation'
 import { safeRedirect } from '@/router'
 import { ERROR_CODES, signIn, signInWithGoogle, signUp } from '@/services'
@@ -24,7 +23,22 @@ const route = useRoute()
 const router = useRouter()
 
 const isRegister = computed(() => props.mode === 'register')
-const inviteRoomId = computed(() => roomIdFromPath(route.query.redirect))
+const destination = computed(() => router.resolve(safeRedirect(route.query.redirect)))
+const expired = computed(() => route.query.expired === '1')
+const solo = computed(() => destination.value.path.startsWith('/mandiri'))
+const inviteRoomId = computed(() => !expired.value && destination.value.name === 'lobby' && destination.value.params.id)
+const heading = computed(() => {
+  const { name, query } = destination.value
+  if (expired.value && !isRegister.value) return ['Masuk kembali', 'Sesi masukmu telah berakhir. Masuk kembali untuk melanjutkan.']
+  if (inviteRoomId.value) return [isRegister.value ? 'Buat akun' : 'Masuk untuk bergabung', '']
+  if (solo.value) return ['Belajar mandiri', 'Simpan progres belajar mandirimu.']
+  if (name === 'dashboard' && query.buat === '1') return ['Siap memulai duel?', 'Setelah berhasil masuk atau mendaftar, room akan dibuat otomatis.']
+  if (name === 'arena') return ['Kembali ke arena', 'Lanjutkan ke halaman duelmu.']
+  if (name === 'result') return ['Hasil duel', 'Lihat hasil duelmu setelah masuk.']
+  return isRegister.value
+    ? ['Buat akun', 'Simpan progres belajar, poin, dan gelarmu.']
+    : ['Selamat datang kembali', 'Lanjutkan aktivitas fokusmu.']
+})
 const responseWindowSec = NORMAL_RULES.checkIn.responseWindowMs / 1000
 
 const form = reactive({ name: '', email: '', password: '' })
@@ -41,6 +55,7 @@ const tabQuery = computed(() => ({ ...route.query }))
 watch(
   () => props.mode,
   () => {
+    form.password = ''
     Object.assign(errors, { name: '', email: '', password: '' })
     formError.value = ''
   },
@@ -49,17 +64,17 @@ watch(
 const MESSAGES = {
   nameRequired: 'Nama tampilan wajib diisi.',
   nameTooLong: `Nama tampilan maksimal ${NAME_MAX_LENGTH} karakter.`,
-  email: 'Format email belum benar. Contoh: nama@students.uii.ac.id',
+  email: 'Format email belum benar. Contoh: nama@email.com',
   password: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter.`,
   wrongCredential: 'Email atau kata sandi salah. Coba lagi.',
   tooManyAttempts: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
-  emailTaken: 'Email ini sudah terdaftar. Masuk saja, atau pakai email lain.',
+  emailTaken: 'Email ini sudah terdaftar.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.',
   // [USULAN] Teks login Google, belum ada di Figma
   emailHasPassword: 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi.',
-  useGoogle: 'Email ini terdaftar lewat Google. Masuk dengan tombol Google.',
+  useGoogle: 'Email ini terdaftar lewat Google. Gunakan tombol Google di atas. Jika belum muncul, coba muat lagi.',
   googleFailed: 'Masuk dengan Google belum berhasil. Coba lagi, atau pakai email dan kata sandi.',
-  googleUnavailable: 'Masuk dengan Google sedang tidak bisa dipakai. Pakai email dan kata sandi.',
+  googleUnavailable: 'Masuk dengan Google sedang tidak bisa dipakai. Coba lagi nanti.',
 }
 const GOOGLE_ERRORS = {
   [ERROR_CODES.ACCOUNT_EXISTS_OTHER_CREDENTIAL]: MESSAGES.emailHasPassword,
@@ -151,14 +166,15 @@ const submitLabel = computed(() => {
         <BrandLogo class="heading-24" />
       </RouterLink>
       <div class="auth__identity-hero" aria-hidden="true">
-        <div class="versus versus--large">
+        <div v-if="!solo" class="versus versus--large">
           <span class="versus__self avatar-m">A</span>
           <span class="heading-24 versus__vs">VS</span>
           <span class="versus__other"><AppIcon name="user" :size="37" /></span>
         </div>
-        <p class="display-56">Adu fokus 1 lawan 1.<br />Yang lengah kalah.</p>
+        <p v-if="solo" class="display-56">Fokus dengan ritmemu sendiri.</p>
+        <p v-else class="display-56">Adu fokus 1 lawan 1.<br />Yang lengah kalah.</p>
       </div>
-      <ol class="auth__steps">
+      <ol v-if="!solo" class="auth__steps">
         <li><span class="caption-13-semibold">01</span><span class="body-16-regular">Buat room, kirim tautan ke lawan</span></li>
         <li>
           <span class="caption-13-semibold">02</span>
@@ -178,25 +194,19 @@ const submitLabel = computed(() => {
         </RouterLink>
 
         <InviteBanner v-if="inviteRoomId" :room-id="inviteRoomId" class="auth__banner" />
-        <div v-else class="versus only-mobile" aria-hidden="true">
+        <div v-else-if="!solo && !expired" class="versus only-mobile" aria-hidden="true">
           <span class="versus__self avatar-s">A</span>
           <span class="body-14-semibold versus__vs">VS</span>
           <span class="versus__other"><AppIcon name="user" :size="20" /></span>
         </div>
 
         <div class="auth__heading">
-          <h1 class="heading-28 d-heading-40">{{ isRegister ? 'Buat akun' : 'Masuk dulu' }}</h1>
-          <p v-if="isRegister" class="body-16-regular auth__muted">Satu akun untuk menyimpan poin dan gelarmu.</p>
-          <template v-else>
-            <p class="body-16-regular auth__muted only-mobile">Adu fokus 1 lawan 1. Yang lengah kalah.</p>
-            <p class="body-16-regular auth__muted only-desktop">
-              {{ inviteRoomId ? 'Setelah masuk, kamu langsung ke lobi room.' : 'Lanjutkan ke dasbor dan room-mu.' }}
-            </p>
-          </template>
+          <h1 class="heading-28 d-heading-40">{{ heading[0] }}</h1>
+          <p v-if="heading[1]" class="body-16-regular auth__muted" role="status">{{ heading[1] }}</p>
         </div>
 
         <div class="auth__fields">
-          <nav class="auth__tabs" aria-label="Masuk atau Daftar">
+          <nav :inert="submitting" class="auth__tabs" aria-label="Masuk atau Daftar">
             <RouterLink
               :to="{ name: 'login', query: tabQuery }"
               class="auth__tab"
@@ -214,6 +224,7 @@ const submitLabel = computed(() => {
               Daftar
             </RouterLink>
           </nav>
+          <GoogleSignInButton :text="isRegister ? 'signup_with' : 'signin_with'" :busy="submitting" @credential="submitGoogle" />
 
           <TextField
             v-if="isRegister"
@@ -230,15 +241,22 @@ const submitLabel = computed(() => {
           <TextField
             ref="emailField"
             v-model="form.email"
+            @input="errors.email = ''"
             label="Email"
             type="email"
-            placeholder="nama@students.uii.ac.id"
+            placeholder="nama@email.com"
             autocomplete="email"
             inputmode="email"
             :error="errors.email"
             :disabled="submitting"
           />
+          <RouterLink
+            v-if="errors.email === MESSAGES.emailTaken"
+            :to="{ name: 'login', query: tabQuery }"
+            class="auth__data-link body-14-semibold"
+          >Masuk dengan email ini →</RouterLink>
           <PasswordField
+            :key="mode"
             ref="passwordField"
             v-model="form.password"
             label="Kata sandi"
@@ -253,6 +271,11 @@ const submitLabel = computed(() => {
             <AppIcon name="alert" />
             <span>{{ formError }}</span>
           </p>
+          <RouterLink
+            v-if="isRegister && formError === MESSAGES.emailHasPassword"
+            :to="{ name: 'login', query: tabQuery }"
+            class="auth__data-link body-14-semibold"
+          >Masuk dengan kata sandi →</RouterLink>
         </div>
 
         <div class="auth__spacer" />
@@ -260,9 +283,8 @@ const submitLabel = computed(() => {
         <AppButton type="submit" block class="auth__submit" :class="{ 'auth__submit--busy': submitting }" :aria-busy="submitting">
           {{ submitLabel }}
         </AppButton>
-        <GoogleSignInButton :text="isRegister ? 'signup_with' : 'signin_with'" :busy="submitting" @credential="submitGoogle" />
         <p v-if="isRegister" class="auth__data caption-13-regular">
-          Kami menyimpan nama tampilan, email, dan kata sandi dalam bentuk hash.
+          Untuk akun email, kami menyimpan nama tampilan, email, dan hash kata sandi.
           <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Lihat data yang disimpan</RouterLink>
         </p>
       </form>
@@ -296,7 +318,7 @@ const submitLabel = computed(() => {
   flex-direction: column;
   width: 100%;
   max-width: var(--container-tablet);
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--space-24) var(--space-20) var(--space-28);
 }
 
 .auth__banner,
@@ -418,6 +440,18 @@ const submitLabel = computed(() => {
 .auth__submit--busy {
   opacity: 0.6;
   pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .auth__fields {
+    gap: var(--space-12);
+    margin-top: var(--space-16);
+  }
+
+  .auth__banner,
+  .versus {
+    margin-top: var(--space-16);
+  }
 }
 
 /* Desktop: panel identitas kiri, form di tengah area kanan */

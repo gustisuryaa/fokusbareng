@@ -34,6 +34,7 @@ it.each(['/room/r1/arena?mode=demo', '/mandiri/sesi', '/room/r1/hasil'])('Masuk 
   expect(router.currentRoute.value.fullPath).toBe(path)
   auth.change(null)
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('login'))
+  expect(router.currentRoute.value.query.expired).toBe('1')
   expect(soloStore.owner).toBeNull()
   const target = safeRedirect(router.currentRoute.value.query.redirect)
   expect(target).toBe(path)
