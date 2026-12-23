@@ -108,7 +108,12 @@ check_profile() {
 }
 check_profile 200 '"name":"Uji SJK"'
 # Hanya database uji acak. Simulasikan skema lama, verifikasi data dan jalur email HTTP.
+email_id=$(compose ps -q email)
 compose stop email
+exit_code=$(docker inspect -f '{{.State.ExitCode}}' "$email_id")
+echo "Pengirim berhenti dengan kode $exit_code"
+test "$exit_code" = 0
+compose exec -T web test ! -e /run/fb/heartbeat
 sql fokusbareng -e "INSERT INTO sesi_mandiri SELECT 'gladi-migrasi',uid,'satu_blok',15,NOW() - INTERVAL 15 MINUTE,NOW(),1,1,3,'selesai' FROM pengguna WHERE email='$suffix@example.test';
  ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana;
  ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut, DROP COLUMN reset_diminta, DROP COLUMN reset_hash, DROP COLUMN versi_sesi;"

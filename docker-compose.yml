@@ -18,7 +18,7 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-    build: &web-build
+    build:
       context: .
       args:
         # Client ID Google (publik) tertanam di hasil build: setelah mengubahnya jalankan up dengan --build
@@ -51,9 +51,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 3
-    build: *web-build
+    build:
+      context: .
+      target: email
     logging: *logging
-    command: ["php", "/var/www/backend/lib/kirim-reset.php"]
+    stop_grace_period: 30s
     environment:
       <<: *web-env
       RESEND_API_KEY: ${RESEND_API_KEY:-}
@@ -103,7 +105,8 @@ services:
     restart: unless-stopped
 
   # Membuka web ke internet lewat Cloudflare Tunnel (domain publik, bukan localhost).
-  # Hanya jalan dengan: docker compose --profile tunnel up -d   (token di .env: CLOUDFLARE_TUNNEL_TOKEN)
+  # Profil tunnel saja tidak menyalakan email. Untuk expo dengan Resend:
+  # docker compose --profile tunnel --profile email up -d --wait web db email tunnel
   # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/runbook-expo.md).
   tunnel:
     logging: *logging

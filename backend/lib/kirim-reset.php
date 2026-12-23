@@ -60,14 +60,21 @@ function sendWithResend(string $email, string $url, string $id): bool
 
 function runEmailWorker(callable $kirim): void
 {
+    $stopping = false;
+    pcntl_async_signals(true);
+    pcntl_signal(SIGTERM, static function () use (&$stopping) {
+        $stopping = true;
+    });
+    $pulse = getenv('RESET_PULSE');
     $reconnect = false;
     $previousFailures = 0;
-    while (true) {
+    while (!$stopping) {
         try {
             if ($reconnect) db(true);
             $reconnect = false;
             $sent = sendNextReset($kirim);
-            if ($pulse = getenv('RESET_PULSE')) {
+            if ($stopping) break;
+            if ($pulse) {
                 $delayed = dirname($pulse) . '/delayed';
                 $late = q('SELECT 1 FROM pengguna WHERE reset_hash IS NULL AND kata_sandi IS NOT NULL
                     AND reset_diminta BETWEEN NOW(3) - INTERVAL 15 MINUTE AND NOW(3) - INTERVAL 2 MINUTE LIMIT 1')->fetchColumn();
@@ -83,13 +90,15 @@ function runEmailWorker(callable $kirim): void
                 elseif (is_file($delayed)) unlink($delayed);
                 touch($pulse);
             }
-            sleep($sent ? 1 : 2);
+            if (!$stopping) sleep($sent ? 1 : 2);
         } catch (Throwable $e) {
+            if ($stopping) break;
             error_log('Pengirim reset terhenti sementara. Memeriksa ulang koneksi.');
             $reconnect = true;
             sleep(5);
         }
     }
+    if ($pulse && is_file($pulse)) unlink($pulse);
 }
 
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {

@@ -233,7 +233,23 @@ Sebelum memperbarui web, buat cadangan privat dan uji migrasi sesuai [panduan ba
 4. Pengirim memperbarui penanda setiap siklus berhasil. Jika penanda lebih lama dari 40 detik, permintaan baru ditolak sementara. Antrean di atas dua menit membuat pengirim tidak sehat. Periksa koneksi database, kunci dan domain sebelum mencoba lagi. Jangan menjalankan dua proyek dengan tunnel yang sama.
 5. Batas aplikasi per container adalah 120 permintaan per menit untuk masing-masing aksi pemulihan dan satu permintaan per akun lokal per 15 menit. Pantau HTTP 429 dan pemakaian Resend. Saat meninjau Cloudflare, pisahkan kedua aksi ini dari polling duel dan uji jaringan kampus bersama.
 
-**Akun demo.** Buat beberapa akun lewat halaman Daftar sebelum hari H. Daftar dan reset membutuhkan sandi minimal 15 karakter dan maksimal 72 byte. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
+### Bila pengirim berhenti dengan kode 137
+
+Pada 23 Desember 2026 pukul 12.44 WIB, Docker Compose meminta lima container berhenti. Log Docker Desktop mencatat pengirim menerima sinyal 28 (`SIGWINCH`) dari image Apache. Setelah tiga detik Docker menghentikannya secara paksa. Status saat diperiksa adalah `ExitCode=137` dan `OOMKilled=false`. Pada 22.16 WIB Compose menjalankan tiga container tanpa pengirim. Permintaan start berikutnya untuk pengirim baru tercatat pukul 22.28 WIB.
+
+Image pengirim sekarang menggunakan PHP CLI dengan ekstensi `pcntl` dan sinyal `SIGTERM`. Pengirim menyelesaikan siklus aktif, menghapus heartbeat lalu keluar. Compose menyediakan waktu 30 detik. Hindari mempersingkat batas ini saat ada pengiriman. Setelah stop yang disengaja, `restart: unless-stopped` tetap menghormati perintah tersebut. Jalankan semua layanan expo dengan perintah di bagian 2. Untuk memulihkan hanya pengirim saat MySQL sudah sehat, gunakan langkah 3 di atas.
+
+Jika kode 137 muncul lagi, periksa waktu kejadian dan status sebelum membuat ulang container.
+
+```sh
+docker inspect --format 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} selesai={{.State.FinishedAt}} sinyal={{.Config.StopSignal}} batas={{.Config.StopTimeout}}' "$(docker compose --profile email ps -aq email)"
+```
+
+Cocokkan waktunya dengan log Docker Desktop. Periksa apakah ada permintaan stop, penghentian paksa setelah batas waktu, atau laporan memori habis. Kode 137 saja belum menjelaskan penyebabnya.
+
+### Akun demo
+
+Buat beberapa akun lewat halaman Daftar sebelum hari H. Daftar dan reset membutuhkan sandi minimal 15 karakter dan maksimal 72 byte. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
 
 | Akun | Email | Dipakai di |
 |---|---|---|

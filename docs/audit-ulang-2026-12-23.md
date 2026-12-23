@@ -5,7 +5,7 @@
 
 | Prioritas | Perbaikan | Pemeriksaan |
 |---|---|---|
-| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Penyebab awal kode 137 masih belum diketahui. |
+| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Investigasi lanjutan menemukan penghentian paksa sesudah SIGWINCH. Lihat [diagnosis dan pemulihan](runbook-expo.md#bila-pengirim-berhenti-dengan-kode-137). |
 | P1 | Mandiri mencatat saat pengguna kembali ke tab dan menilai durasi fokus setelah konfirmasi server. | Sesi berlanjut setelah pergi 2 atau 10 detik dan terputus setelah 11 detik. Muat ulang ketika jawaban tertunda juga lulus. |
 | P2 | Tujuan room tetap tersedia saat meminta ulang dari tautan yang tidak berlaku, tanpa memperpanjang batas asli. | Chrome dengan pengirim uji menyelesaikan alur sampai tautan masuk kembali ke room. Tes komponen mencakup kedaluwarsa, tujuan eksternal dan penyimpanan kosong. |
 | P2 | Login dan pemulihan memakai pemeriksaan penulisan penghitung yang sama. Matriks dan panduan demo diperbarui. | Uji PHP menolak penyimpanan hanya baca. Gladi menguji 29 aksi, 21 wajib login. |
