@@ -64,8 +64,8 @@ watch(
 const MESSAGES = {
   nameRequired: 'Nama tampilan wajib diisi.',
   nameTooLong: `Nama tampilan maksimal ${NAME_MAX_LENGTH} karakter.`,
-  email: 'Format email belum benar. Contoh: nama@email.com',
-  password: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter.`,
+  email: 'Gunakan email yang valid, maksimal 100 karakter.',
+  password: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter dan maksimal 72 byte.`,
   wrongCredential: 'Email atau kata sandi salah. Coba lagi.',
   tooManyAttempts: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
   emailTaken: 'Email ini sudah terdaftar.',
@@ -126,7 +126,7 @@ async function submit() {
     } else if (error.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
       formError.value = MESSAGES.tooManyAttempts
     } else if (error.code === ERROR_CODES.USE_GOOGLE) {
-      formError.value = MESSAGES.useGoogle
+      formError.value = import.meta.env.VITE_GOOGLE_CLIENT_ID && DATA_SOURCE === 'php' ? MESSAGES.useGoogle : MESSAGES.googleUnavailable
     } else {
       formError.value = ['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code) ? error.message : MESSAGES.network
     }
@@ -228,7 +228,6 @@ const submitLabel = computed(() => {
             placeholder="Nama tampilan kamu"
             hint="Terlihat oleh lawan di room."
             autocomplete="nickname"
-            :maxlength="NAME_MAX_LENGTH"
             :error="errors.name"
             :disabled="submitting"
           />

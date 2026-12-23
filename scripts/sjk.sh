@@ -15,7 +15,11 @@ if [ ! -e .env ]; then
   (set -C; printf 'VITE_DATA_SOURCE=php\nDB_PASSWORD=%s\nDB_ROOT_PASSWORD=%s\n' "$password" "$root_password" > .env)
 fi
 docker compose config --quiet
-docker compose up -d --build --wait web db phpmyadmin
+if docker compose config --format json | grep -Eq '"RESET_ENABLED"[[:space:]]*:[[:space:]]*"1"'; then
+  docker compose --profile email up -d --build --wait web db phpmyadmin email
+else
+  docker compose up -d --build --wait web db phpmyadmin
+fi
 curl -q --noproxy '*' -fsS --max-time 5 http://127.0.0.1:8080/api/ready
 echo
 echo "Web http://127.0.0.1:8080  phpMyAdmin http://127.0.0.1:8081"

@@ -117,13 +117,15 @@ Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 
 ### Docker manual
 
-**Database lama** perlu [migrasi pemulihan sandi](backend/README.md#pemulihan-kata-sandi) sebelum menjalankan versi ini, termasuk jika pengiriman email belum aktif. Database baru sudah memakai skema terbaru.
+**Database lama** perlu [migrasi pemulihan sandi](backend/README.md#pemulihan-kata-sandi) dan [migrasi keandalan sesi dan email](backend/README.md#keandalan-sesi-dan-email) sebelum menjalankan versi ini, termasuk jika pengiriman email belum aktif. Database baru sudah memakai skema terbaru.
 
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 
 ```bash
 docker compose up -d --build --wait web db phpmyadmin
 ```
+
+Jika RESEND_API_KEY terisi, gunakan `sh scripts/sjk.sh` agar layanan email juga aktif.
 
 Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/runbook-expo.md`.
 

@@ -153,6 +153,7 @@ it('keluar dari Lobi membatalkan percobaan ulang', async () => {
 it('Mandiri tidak menganggap sesi habis sebagai pengambilalihan tab', async () => {
   setSoloSession(createSession({ techniqueId: 'block', blockMin: 15, now: Date.now() }), soloStore.owner)
   const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(1)
   expect(router.guard()).toBe(false)
   state.exitOpen.value = false
   selectSoloOwner('php', null)
@@ -329,4 +330,17 @@ it('room penuh hanya menunjukkan status tanpa meminta detail atau nama peserta',
   expect(api.getPlayerName).not.toHaveBeenCalled()
   expect(api.listenRoom).not.toHaveBeenCalled()
   expect(api.setPresence).not.toHaveBeenCalled()
+})
+
+it('Mandiri menunggu jam server sebelum menilai Check-In saat jam perangkat maju', async () => {
+  const sync = Promise.withResolvers()
+  api.getServerOffset.mockReturnValueOnce(sync.promise)
+  setSoloSession(createSession({ id: 'jam', techniqueId: 'pomodoro', checkIn: true, now: Date.now() - 900000 }), soloStore.owner)
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(850)
+  expect(state.ended.value).toBe(false)
+  sync.resolve(-900000)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(state.ready.value).toBe(true)
+  expect(state.ended.value).toBe(false)
 })

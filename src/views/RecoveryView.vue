@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { nextTick, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
@@ -19,6 +19,39 @@ const confirm = ref('')
 const busy = ref(false)
 const done = ref(false)
 const error = ref('')
+const field = ref('')
+const emailInput = ref(null)
+const passwordInput = ref(null)
+const confirmInput = ref(null)
+function warn(name, input, message) {
+  field.value = name
+  error.value = message
+  nextTick(() => input.value?.focus())
+}
+const googleEnabled = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
+const loginUrl = ref('/masuk')
+const inviteKey = 'fokusbareng:reset-room'
+
+// Hanya simpan tujuan room sebentar. Token dan email tidak disalin ke penyimpanan browser.
+function rememberInvite() {
+  try {
+    if (reset) {
+      const saved = JSON.parse(localStorage.getItem(inviteKey))
+      localStorage.removeItem(inviteKey)
+      if (saved?.until > Date.now() && validInvite(saved.path)) {
+        loginUrl.value = router.resolve({ name: 'login', query: { redirect: saved.path } }).href
+      }
+    } else if (validInvite(route.query.redirect)) {
+      localStorage.setItem(inviteKey, JSON.stringify({ path: route.query.redirect, until: Date.now() + 900000 }))
+    } else localStorage.removeItem(inviteKey)
+  } catch {
+    // Pengguna bisa membuka ulang undangan asli saat penyimpanan diblokir.
+  }
+}
+
+function validInvite(path) {
+  return typeof path === 'string' && /^\/room\/[a-zA-Z0-9_-]+(?:\?mode=demo)?$/.test(path)
+}
 
 onMounted(() => {
   if (reset && route.hash) router.replace({ name: 'reset' })
@@ -26,15 +59,17 @@ onMounted(() => {
 
 async function submit() {
   if (busy.value || done.value || invalid.value) return
-  if (!reset && !isEmailValid(email.value)) return error.value = 'Masukkan alamat email yang valid.'
-  if (reset && !isPasswordValid(password.value)) return error.value = `Gunakan minimal ${PASSWORD_MIN_LENGTH} karakter.`
-  if (reset && password.value !== confirm.value) return error.value = 'Kedua kata sandi belum sama.'
+  if (!reset && !isEmailValid(email.value)) return warn('email', emailInput, 'Masukkan email yang valid, maksimal 100 karakter.')
+  if (reset && !isPasswordValid(password.value)) return warn('password', passwordInput, `Gunakan minimal ${PASSWORD_MIN_LENGTH} karakter dan maksimal 72 byte.`)
+  if (reset && password.value !== confirm.value) return warn('confirm', confirmInput, 'Kedua kata sandi belum sama.')
+  field.value = ''
   busy.value = true
   error.value = ''
   try {
     if (reset) await resetPassword(token, password.value)
     else await requestPasswordReset(email.value.trim())
     password.value = confirm.value = ''
+    rememberInvite()
     done.value = true
   } catch (e) {
     if (e.code === 'reset-invalid') invalid.value = true
@@ -51,29 +86,29 @@ async function submit() {
       <BrandLogo class="title-20" />
       <template v-if="invalid">
         <h1 class="heading-28">Tautan tidak berlaku</h1>
-        <p role="alert">Tautan sudah dipakai, kedaluwarsa, atau tidak lengkap.</p>
-        <AppButton to="/lupa-sandi">Minta tautan baru</AppButton>
+        <p role="alert">Tautan sudah dipakai, kedaluwarsa, atau tidak lengkap. Jika kamu memuat ulang halaman, buka kembali tautan dari email.</p>
+        <AppButton :to="{ name: 'forgot' }">Minta tautan baru</AppButton>
       </template>
       <template v-else-if="done">
         <h1 class="heading-28" role="status">{{ reset ? 'Kata sandi diperbarui' : 'Periksa emailmu' }}</h1>
-        <p v-if="reset">Semua sesi sebelumnya telah berakhir. Masuk lagi dengan kata sandi baru.</p>
+        <p v-if="reset">Semua sesi sebelumnya telah berakhir. Masuk lagi dengan kata sandi baru. Jika room belum terbuka, buka kembali undangan asli.</p>
         <p v-else>Jika email ini terdaftar dengan kata sandi, kamu akan menerima tautan yang berlaku 15 menit. Periksa juga folder spam. Jika belum masuk, coba lagi setelah 15 menit.</p>
       </template>
       <template v-else>
         <h1 class="heading-28">{{ reset ? 'Buat kata sandi baru' : 'Lupa kata sandi?' }}</h1>
         <template v-if="reset">
-          <PasswordField v-model="password" label="Kata sandi baru" autocomplete="new-password"
+          <PasswordField ref="passwordInput" v-model="password" :error="field === 'password' ? error : ''" label="Kata sandi baru" autocomplete="new-password"
             :hint="`Minimal ${PASSWORD_MIN_LENGTH} karakter.`" :disabled="busy" />
-          <PasswordField v-model="confirm" label="Ulangi kata sandi baru" autocomplete="new-password" :disabled="busy" />
+          <PasswordField ref="confirmInput" v-model="confirm" :error="field === 'confirm' ? error : ''" label="Ulangi kata sandi baru" autocomplete="new-password" :disabled="busy" />
         </template>
         <template v-else>
-          <p>Masukkan email akunmu untuk menerima tautan pemulihan. Jika mendaftar lewat Google, gunakan tombol Google di halaman Masuk.</p>
-          <TextField v-model="email" label="Email" type="email" placeholder="nama@email.com" autocomplete="email" :disabled="busy" />
+          <p>Masukkan email akunmu untuk menerima tautan pemulihan. <span v-if="googleEnabled">Jika mendaftar lewat Google, gunakan tombol Google di halaman Masuk.</span><span v-else>Akun Google tidak memiliki kata sandi FokusBareng.</span></p>
+          <TextField ref="emailInput" v-model="email" :error="field === 'email' ? error : ''" label="Email" type="email" placeholder="nama@email.com" autocomplete="email" :disabled="busy" />
         </template>
-        <p v-if="error" role="alert">{{ error }}</p>
+        <p v-if="error && !field" role="alert">{{ error }}</p>
         <AppButton type="submit" :disabled="busy">{{ busy ? 'Memproses…' : reset ? 'Simpan kata sandi' : 'Kirim tautan reset' }}</AppButton>
       </template>
-      <a v-if="reset && done" href="/masuk" class="body-14-semibold">Masuk dengan kata sandi baru</a>
+      <a v-if="reset && done" :href="loginUrl" class="body-14-semibold">Masuk dengan kata sandi baru</a>
       <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali ke Masuk</RouterLink>
     </form>
   </main>

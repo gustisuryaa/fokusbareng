@@ -6,15 +6,24 @@ const TICK_MS = 250
 // Selisih jam awal bisa 0 sebelum koneksi siap, jadi dibaca ulang berkala
 const OFFSET_REFRESH_MS = 10_000
 
-export function useServerClock() {
-  const offset = ref(0)
-  const now = ref(Date.now())
+// Acuan sesi baru hanya berlaku di halaman yang menerima respons mulai.
+let seed
+export function seedSoloClock(id, startedAt) {
+  seed = { id, origin: startedAt - performance.now() }
+}
+
+export function useServerClock(session = null) {
+  const solo = Boolean(session)
+  let origin = solo && seed && seed.id === session.id ? seed.origin : null
+  if (solo) seed = null
+  const ready = ref(!solo || origin !== null)
+  const failed = ref(false)
+  const read = () => origin === null ? (session?.startedAt ?? Date.now()) : Math.round(origin + performance.now())
+  const now = ref(read())
   let timer = null
   let offsetTimer = null
   let unmounted = false
   let syncing = false
-
-  const read = () => Date.now() + offset.value
 
   async function refreshOffset() {
     if (syncing) return
@@ -22,11 +31,13 @@ export function useServerClock() {
     try {
       const next = await getServerOffset()
       if (!unmounted && Number.isFinite(next)) {
-        offset.value = next
+        origin = Date.now() + next - performance.now()
+        ready.value = true
+        failed.value = false
         now.value = read()
       }
     } catch {
-      // Tetap memakai selisih terakhir
+      failed.value = true
     } finally {
       syncing = false
     }
@@ -45,5 +56,5 @@ export function useServerClock() {
     clearInterval(offsetTimer)
   })
 
-  return { now, read }
+  return { now, read, ready, failed, refreshOffset }
 }

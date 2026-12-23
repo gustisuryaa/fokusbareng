@@ -25,7 +25,11 @@ monitor() {
   heartbeat=0
   while :; do
     state=/fail
-    if [ "$service" = db ]; then
+    if [ "$service" = email ]; then
+      status=$(docker compose --profile email ps --format '{{.Health}}' email 2>/dev/null) || status=''
+      [ "$status" != healthy ] || state=ok
+      printf '%s email=%s\n' "$(date '+%F %T')" "$state"
+    elif [ "$service" = db ]; then
       if docker compose exec -T db sh -ec '
         MYSQL_PWD="$MYSQL_PASSWORD" mysql --connect-timeout=2 -h 127.0.0.1 -u "$MYSQL_USER" "$MYSQL_DATABASE" -e "SELECT 1 FROM pengguna LIMIT 0"
       ' >/dev/null 2>&1; then
@@ -64,6 +68,11 @@ monitor() {
 url=${HC_PING_URL:-}
 unset HC_PING_URL
 case "${1:-}" in
+  --email)
+    cd "$(dirname "$0")/.."
+    [ -z "$url" ] || validate_url "$url"
+    monitor email "$url"
+    ;;
   --split)
     cd "$(dirname "$0")/.."
     web_url=$(cat "$HOME/.config/fokusbareng/web-url")
@@ -86,5 +95,5 @@ case "${1:-}" in
     [ -z "$url" ] || validate_url "$url"
     monitor ready "$url"
     ;;
-  *) echo "Gunakan sh scripts/monitor-expo.sh [--split]" >&2; exit 1 ;;
+  *) echo "Gunakan sh scripts/monitor-expo.sh [--split|--email]" >&2; exit 1 ;;
 esac

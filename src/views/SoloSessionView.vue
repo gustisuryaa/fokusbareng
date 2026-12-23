@@ -33,11 +33,13 @@ import {
   skipBreak,
 } from '@/domain/solo'
 import { SOLO_RULES } from '@/config/gameRules'
+import { updateSoloSession } from '@/services'
 import { TAB_ID, setSoloResult, setSoloSession, soloStore } from '@/stores/soloStore'
 
 const router = useRouter()
 const owner = soloStore.owner
-const { now, read } = useServerClock()
+const { now, read, ready, failed, refreshOffset } = useServerClock(soloStore.session)
+const busy = ref(false)
 
 // Salinan lokal tetap ada setelah sesi berakhir, supaya dialog "Waktu habis" masih bisa tampil
 const session = ref(soloStore.session)
@@ -115,9 +117,18 @@ watch(
   },
 )
 
-function handleAnswer() {
-  if (!active.value) return
-  update(answerCheckIn(session.value, active.value.key))
+async function handleAnswer() {
+  if (!active.value || busy.value) return
+  const key = active.value.key
+  busy.value = true
+  try {
+    if (session.value.verified) await updateSoloSession(session.value.id, 'jawab', key)
+    update(answerCheckIn(session.value, key))
+  } catch (error) {
+    showToast(error.message || 'Jawaban belum terkirim. Coba lagi.')
+  } finally {
+    busy.value = false
+  }
 }
 
 function update(next) {
@@ -126,8 +137,19 @@ function update(next) {
   setSoloSession(next, owner)
 }
 
-function handleSkip() {
-  update(skipBreak(session.value, read()))
+async function handleSkip() {
+  if (busy.value) return
+  busy.value = true
+  try {
+    const at = session.value.verified
+      ? await updateSoloSession(session.value.id, 'lewati', String(segment.value.index + 1))
+      : read()
+    update(skipBreak(session.value, at))
+  } catch (error) {
+    showToast(error.message || 'Istirahat belum dilewati.')
+  } finally {
+    busy.value = false
+  }
 }
 
 // Hasil dibawa ke Rangkuman, yang menyimpannya ke database. go = false saat dialog "Waktu habis" tampil dulu.
@@ -138,6 +160,7 @@ function endSession(endedAt, endReason, { go = true, missed = null } = {}) {
   setSoloSession(null, owner)
   // Sesi di bawah satu menit tidak dicatat supaya riwayat tidak berisi sesi kosong
   if (entry.focusMin < 1) {
+    updateSoloSession?.(entry.id, 'batal').catch(() => showToast('Sesi belum ditutup di server. Periksa saat mulai lagi.'))
     showToast('Sesi di bawah 1 menit tidak dicatat.')
     if (go) backToSolo()
     return
@@ -177,7 +200,7 @@ function confirmEnd() {
 }
 
 watch(now, (time) => {
-  if (!isActive()) return
+  if (!isActive() || !ready.value || busy.value) return
   const stop = getStopPoint(session.value, time, { strict: resuming })
   if (stop) {
     stopSession(stop)
@@ -195,7 +218,7 @@ watch(now, (time) => {
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena
 onBeforeRouteLeave(() => {
-  if (!isActive()) return true
+  if (!isActive() || !ready.value) return true
   exitOpen.value = true
   return false
 })
@@ -221,11 +244,12 @@ watch(
 
 function onHide() {
   if (!isActive()) return
+  if (!ready.value) return
   update(hideSession(session.value, read()))
 }
 
 function onReturn() {
-  if (!isActive() || !session.value.hiddenAt) return
+  if (!isActive() || !ready.value || !session.value.hiddenAt) return
   const time = read()
   const stop = getStopPoint(session.value, time)
   if (stop) {
@@ -270,7 +294,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="session && segment" class="session">
+  <main v-if="session && !ready" class="session__body" role="status">
+    <p>{{ failed ? 'Koneksi terputus. Waktu sesi tetap berjalan di server.' : 'Menyinkronkan waktu sesi…' }}</p>
+    <AppButton v-if="failed" @click="refreshOffset">Coba lagi</AppButton>
+  </main>
+  <div v-else-if="session && segment" class="session">
     <header class="session__app-header only-desktop">
       <BrandLogo class="heading-24" />
       <p class="caption-12-semibold session__chip">Belajar mandiri · 1 poin per {{ SOLO_RULES.minutesPerPoint }} mnt</p>
@@ -309,13 +337,14 @@ onBeforeUnmount(() => {
         </section>
 
         <div class="session__actions">
-          <AppButton v-if="isBreak" class="session__skip" @click="handleSkip">Lewati istirahat</AppButton>
-          <AppButton variant="secondary" class="session__end" :disabled="ended" @click="handleEnd">Akhiri sesi</AppButton>
+          <AppButton v-if="isBreak" :disabled="busy" class="session__skip" @click="handleSkip">Lewati istirahat</AppButton>
+          <AppButton variant="secondary" class="session__end" :disabled="ended || busy" @click="handleEnd">Akhiri sesi</AppButton>
         </div>
       </div>
     </main>
 
     <CheckInDialog
+      :busy="busy"
       :open="Boolean(active) || missedWindow !== null"
       :mode="missedWindow !== null ? 'missed' : 'ask'"
       :seconds-left="checkInSeconds"

@@ -16,9 +16,10 @@ function gagal(string $kode, string $pesan, int $status = 400): void
     throw new GalatApi($kode, $pesan, $status);
 }
 
-function db(): PDO
+function db(bool $reconnect = false): PDO
 {
     static $pdo = null;
+    if ($reconnect) $pdo = null;
     if ($pdo === null) {
         $dsn = 'mysql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME . ';charset=utf8mb4';
         $pdo = new PDO($dsn, DB_USER, DB_PASS, [

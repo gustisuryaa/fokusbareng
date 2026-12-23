@@ -6,7 +6,7 @@ root=$(pwd)
 suffix=$(openssl rand -hex 8)
 export COMPOSE_PROJECT_NAME="fbtest-$suffix"
 export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.test.yml"
-export COMPOSE_PROFILES='' COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PATH_SEPARATOR=:
+export RESEND_API_KEY=local-test COMPOSE_PROFILES=email COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PATH_SEPARATOR=:
 export DB_PASSWORD="$(openssl rand -hex 16)" DB_ROOT_PASSWORD="$(openssl rand -hex 16)"
 export GOOGLE_CLIENT_ID='' VITE_GOOGLE_CLIENT_ID='' VITE_DATA_SOURCE=php CLOUDFLARE_TUNNEL_TOKEN=''
 compose() { docker compose --env-file /dev/null -p "$COMPOSE_PROJECT_NAME" "$@"; }
@@ -68,6 +68,7 @@ if [ -z "${PHP_BIN:-}" ] && ! command -v php >/dev/null; then
   done
 fi
 FB_TEST_DB=1 npm test
+compose up -d --build --wait email
 node scripts/otorisasi.mjs "$base"
 duel=0
 node scripts/duel.mjs "$base" || duel=$?
@@ -94,6 +95,25 @@ check_profile() {
   echo "profil_saya HTTP $code"
 }
 check_profile 200 '"name":"Uji SJK"'
+# Hanya database uji acak. Simulasikan skema lama, verifikasi data dan jalur email HTTP.
+sql fokusbareng -e 'ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana; ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut;'
+check ready 503 unavailable
+check health 200 ok
+sql fokusbareng < database/migrasi-keandalan.sql
+check ready 200 ready
+check_profile 200 '"name":"Uji SJK"'
+curl -fsS -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\"}" "$base/api/index.php?aksi=minta_reset"
+key=$(printf '%s' "$suffix@example.test" | openssl dgst -sha256 | awk '{print $NF}')
+for n in 1 2 3 4 5 6 7 8 9 10; do
+  if compose exec -T email cat "/tmp/$key" > "$tmp/link" 2>/dev/null; then break; fi
+  sleep 1
+done
+grep -Eq '#token=[a-f0-9]{64}$' "$tmp/link"
+sed 's/^.*#token=\(.*\)$/{"token":"\1","password":"sandi-uji-baru"}/' "$tmp/link" > "$tmp/reset"
+curl -fsS -H 'Content-Type: application/json' -d @"$tmp/reset" "$base/api/index.php?aksi=reset_sandi"
+check_profile 401 'auth/not-signed-in'
+curl -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\",\"password\":\"sandi-uji-baru\"}" "$base/api/index.php?aksi=masuk" -o "$tmp/akun"
+check_profile 200 '"name":"Uji SJK"'
 before=$(counts fokusbareng)
 test -n "$before"
 dump=$(sh scripts/backup.sh)
@@ -116,7 +136,7 @@ base=$(url)
 check ready 200 ready
 check_profile 200 '"name":"Uji SJK"'
 compose down
-compose up -d --wait --wait-timeout 150 web db phpmyadmin
+compose up -d --wait --wait-timeout 150 web db phpmyadmin email
 check_admin
 base=$(url)
 check health 200 ok

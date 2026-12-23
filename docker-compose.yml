@@ -27,7 +27,9 @@ services:
     # port yang terbuka ke Wi-Fi expo melewati semuanya. Uji dari ponsel lewat LAN: ubah jadi "8080:80" sementara.
     ports:
       - "127.0.0.1:8080:80"
+    volumes: ["email-status:/run/fb:ro"]
     environment: &web-env
+      RESET_PULSE: /run/fb/heartbeat
       RESET_ENABLED: ${RESEND_API_KEY:+1}
       DB_HOST: db
       DB_PORT: "3306"
@@ -43,6 +45,12 @@ services:
 
   email:
     profiles: ["email"]
+    volumes: ["email-status:/run/fb"]
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@filemtime('/run/fb/heartbeat') > time()-40 && !file_exists('/run/fb/delayed') ? 0 : 1);"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
     build: *web-build
     logging: *logging
     command: ["php", "/var/www/backend/lib/kirim-reset.php"]
@@ -110,4 +118,5 @@ services:
     profiles: ["tunnel"]
 
 volumes:
+  email-status:
   db-data:

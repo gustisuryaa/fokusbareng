@@ -83,7 +83,7 @@ Bila satu pemain sudah melewatkan Check-In ke-i dan lawannya belum menjawab Chec
 
 Lain-lain:
 - Menutup tab atau menekan back di Arena dihitung putus dan mengikuti toleransi 10 detik. Pasang konfirmasi `beforeunload`.
-- Room `berjalan` yang tidak pernah dibuka lagi oleh siapa pun dibiarkan, tanpa poin.
+- Room `berjalan` yang ditinggalkan dinilai oleh wasit server ketika room, profil atau riwayat peserta dibuka lagi. Hasil dan poin dicatat sekali. Mode demo tetap tanpa poin.
 
 ## 5. Wasit di server (PHP)
 

@@ -257,8 +257,11 @@ export function onConnectionChange(callback) {
 
 // Belajar Mandiri
 
-export const startSoloSession = ({ technique, checkIn }) =>
-  rpc('mulai_sesi_mandiri', { p_teknik: technique, p_check_in: checkIn })
+export const startSoloSession = ({ technique, checkIn, blockMin, replace }) =>
+  rpc('mulai_sesi_mandiri', { p_teknik: technique, p_check_in: checkIn, p_blok: blockMin, p_ganti: replace })
+
+export const updateSoloSession = (id, action, key) =>
+  rpc('update_mandiri', { p_id: id, p_aksi: action, p_key: key })
 
 export async function saveSoloSession(entry) {
   return rpc('simpan_sesi_mandiri', {

@@ -10,7 +10,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
-import { useServerClock } from '@/composables/useServerClock'
+import { seedSoloClock, useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
 import { END_REASON, buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
 import { showToast } from '@/composables/useToast'
@@ -79,14 +79,25 @@ async function startSession() {
   // Dipanggil di dalam klik supaya peramban mengizinkan bunyi Check-In nanti
   if (checkIn.value && sound.value) unlockSound()
   try {
-    const { id, startedAt } = await startSoloSession({ technique: techniqueId.value, checkIn: checkIn.value })
+    const options = { technique: techniqueId.value, checkIn: checkIn.value, blockMin: blockMin.value }
+    let result = await startSoloSession(options)
     if (disposed || owner !== soloStore.owner) return
+    if (result.conflict) {
+      const notice = result.stale ? 'Ada sesi lama yang belum disimpan.' : 'Ada sesi yang belum selesai di perangkat lain.'
+      if (!window.confirm(notice + ' Jika kamu mulai lagi, hasil yang belum disimpan akan hilang. Mulai sesi baru?')) return
+      result = await startSoloSession({ ...options, replace: result.conflict })
+      if (disposed || owner !== soloStore.owner) return
+      if (result.conflict) return showToast('Sesi berubah. Periksa perangkat lain sebelum mencoba lagi.')
+    }
+    const { id, startedAt, checkIns } = result
+    seedSoloClock(id, startedAt)
     setSoloSession(
       createSession({
         id,
-        techniqueId: techniqueId.value,
-        blockMin: blockMin.value,
-        checkIn: checkIn.value,
+        techniqueId: options.technique,
+        blockMin: options.blockMin,
+        checkIn: options.checkIn,
+        serverSchedule: checkIns,
         sound: sound.value,
         now: startedAt,
       }),

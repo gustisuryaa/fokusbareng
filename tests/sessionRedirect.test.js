@@ -43,3 +43,9 @@ it.each(['/room/r1/arena?mode=demo', '/mandiri/sesi', '/room/r1/hasil'])('Masuk 
   expect(router.currentRoute.value.fullPath).toBe(path)
   expect(soloStore.owner).toBe('php:a')
 })
+
+it('tujuan eksternal dan karakter kontrol kembali ke dasbor', () => {
+  for (const path of ['//example.test', '/\\example.test', '/\n/example.test']) {
+    expect(safeRedirect(path)).toBe('/dasbor')
+  }
+})

@@ -16,7 +16,7 @@ Mac menjadi host utama dalam panduan ini. Siapkan Windows sebagai cadangan lokal
 git status -sb
 git rev-parse HEAD
 docker compose version
-docker compose --profile tunnel ps -a
+docker compose --profile tunnel --profile email ps -a
 docker compose images
 docker compose exec -T db sh -c 'grep " /var/lib/mysql " /proc/mounts'
 ```
@@ -54,7 +54,7 @@ Di Mac demo yang sudah dikonfigurasi, jalankan dari folder proyek di dua Termina
 
 ```sh
 # Terminal A, hanya pada host publik
-docker compose --profile tunnel up -d --wait web db tunnel
+docker compose --profile tunnel --profile email up -d --wait web db email tunnel
 
 # Terminal B
 sh scripts/monitor-expo.sh --split
@@ -98,8 +98,8 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 ## 1. Sebelum hari H (di rumah, internet stabil)
 
 - [ ] `docker compose --profile tunnel pull`. Versi `cloudflared` dipatok di `docker-compose.yml`. Bila tag-nya tidak ada, perintah ini gagal sekarang, bukan di hari expo.
-- [ ] `docker compose --profile tunnel up -d --build web db tunnel`
-- [ ] `docker compose --profile tunnel ps -a`: `db` berstatus `Up ... (healthy)`, `web` dan `tunnel` berstatus `Up`.
+- [ ] `docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel`
+- [ ] `docker compose --profile tunnel --profile email ps -a`: `db` berstatus `Up ... (healthy)`, `web` dan `tunnel` berstatus `Up`.
 - [ ] Dari ponsel di **data seluler** (bukan Wi-Fi rumah): buka `https://fokusbareng.my.id`, daftar, buat room, ajak ponsel kedua lewat tautan, main satu battle demo.
 - [ ] Buat cadangan (bagian 5). Simpan di luar folder proyek.
 - [ ] Setelah uji terakhir, jangan pasang pembaruan macOS, Docker Desktop, atau `cloudflared` sampai expo selesai.
@@ -109,8 +109,8 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 
 1. Colok charger. Sambungkan laptop ke Wi-Fi tempat expo (atau hotspot ponsel, bagian 4).
 2. `open -a Docker`. Tunggu sampai Docker Desktop berstatus running.
-3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel up -d --wait web db tunnel`
-4. `docker compose --profile tunnel ps -a`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
+3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel --profile email up -d --wait web db email tunnel`
+4. `docker compose --profile tunnel --profile email ps -a`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
 5. Di tab terminal lain: `caffeinate -dims`. Biarkan jalan sepanjang expo. Jangan tutup layar laptop: laptop tetap tidur bila layar ditutup.
 6. Dasbor Cloudflare, halaman Tunnels: `fokusbareng-expo` harus **Healthy**.
 
@@ -129,18 +129,18 @@ Masuk di dua perangkat atau profil berbeda. Buat room demo, buka tautan undangan
 
 ## 3. Selama expo
 
-- Tiap 30 menit cek `docker compose --profile tunnel ps -a` dan `docker compose --profile tunnel logs --tail 30 tunnel web`.
+- Tiap 30 menit cek `docker compose --profile tunnel --profile email ps -a` dan `docker compose --profile tunnel logs --tail 30 tunnel web`.
 - Charger terpasang. Ventilasi laptop terbuka.
-- Selesai expo, buat cadangan dahulu dengan `sh scripts/backup.sh`. Hentikan semua layanan proyek dengan `docker compose --profile tunnel stop`.
+- Selesai expo, buat cadangan dahulu dengan `sh scripts/backup.sh`. Hentikan semua layanan proyek dengan `docker compose --profile tunnel --profile email stop`.
 
 | Gejala | Kemungkinan sebab | Tindakan |
 |---|---|---|
-| Halaman error Cloudflare (misalnya 1033 atau 502) | Tunnel putus atau container `web` berhenti | `docker compose --profile tunnel ps -a`. Bila ada yang `Exited`: `docker compose --profile tunnel up -d --wait web db tunnel`. Lihat `docker compose --profile tunnel logs --tail 50 tunnel`. |
+| Halaman error Cloudflare (misalnya 1033 atau 502) | Tunnel putus atau container `web` berhenti | `docker compose --profile tunnel --profile email ps -a`. Bila ada yang `Exited`: `docker compose --profile tunnel --profile email up -d --wait web db email tunnel`. Lihat `docker compose --profile tunnel logs --tail 50 tunnel`. |
 | Log tunnel terus mencoba menyambung ulang | Wi-Fi tempat expo memblokir port 7844 | Pindah ke hotspot ponsel (bagian 4). |
-| Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose --profile tunnel ps -a`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
+| Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose --profile tunnel --profile email ps -a`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
 | Satu pengunjung saja yang galat koneksi | Sinyal ponsel pengunjung | Minta muat ulang halaman. Aplikasi mencoba lagi sendiri. |
 | Pengguna mendapat 429 saat masuk | 5 kali salah sandi per akun dalam 5 menit | Tunggu 5 menit. Jangan membuat ulang container saat expo ramai: semua sesi login ikut hilang. |
-| Pengunjung lupa sandi | Aplikasi tidak punya fitur lupa sandi | Reset sandinya (bagian 8), atau minta daftar lagi dengan email lain. |
+| Pengunjung lupa sandi | Masuk lewat email atau Google | Ikuti bagian 8. Jangan membuat akun pengganti karena progres terikat ke akun lama. |
 | Daftar, masuk, atau buat room gagal sebentar dengan pesan galat koneksi | Aturan rate limit Cloudflare: lebih dari 60 permintaan aksi itu dari satu IP dalam 10 detik (Cloudflare menjawab 429 dengan halaman HTML, bukan JSON) | Tunggu 10 detik. Bila sering, naikkan angka 60 di aturan 2 (bagian 6). |
 | Battle yang berjalan berhenti saat laptop tidur | Laptop masuk mode tidur | Bangunkan laptop. Pemain yang putus lebih dari 10 detik dinilai sesuai aturan putus. |
 
@@ -162,8 +162,8 @@ Jangan hapus versi Vercel dan proyek Supabase sebelum expo selesai.
 Setelah memperbarui kode, jalankan dari folder proyek. Container web yang dibuat ulang bisa mengakhiri sesi login. Selesaikan duel aktif sebelum melakukannya.
 
 ```bash
-docker compose --profile tunnel up -d --build --wait web db tunnel
-docker compose --profile tunnel ps -a
+docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel
+docker compose --profile tunnel --profile email ps -a
 curl -i http://127.0.0.1:8080/api/health
 curl -i http://127.0.0.1:8080/api/ready
 docker compose --profile tunnel logs --tail 30 web db tunnel
@@ -193,9 +193,9 @@ Selesaikan sesi terlebih dahulu. Aturan hasil dan poin tetap berlaku saat server
 | `docker compose start --wait web` | Keduanya 200. Refresh Dasbor di tab HTTPS yang sama, lalu cek akses dari jaringan seluler. |
 | `docker compose --profile tunnel stop tunnel` | Lokal tetap 200. Periksa domain lewat data seluler. |
 | `docker compose --profile tunnel start tunnel` | Cek kembali domain termasuk /api/ready. |
-| `docker compose --profile tunnel down` | Container dihapus. Volume tetap ada. Jangan tambahkan opsi `-v` karena menghapus data. |
-| `docker compose --profile tunnel up -d --wait web db tunnel` | Masuk kembali dengan akun uji lama dan periksa riwayat. |
-| `docker compose --profile tunnel stop` | Semua layanan proyek berhenti. Cek dengan `docker compose --profile tunnel ps -a`. |
+| `docker compose --profile tunnel --profile email down` | Container dihapus. Volume tetap ada. Jangan tambahkan opsi `-v` karena menghapus data. |
+| `docker compose --profile tunnel --profile email up -d --wait web db email tunnel` | Masuk kembali dengan akun uji lama dan periksa riwayat. |
+| `docker compose --profile tunnel --profile email stop` | Semua layanan proyek berhenti. Cek dengan `docker compose --profile tunnel --profile email ps -a`. |
 
 Bila lokal siap tetapi domain gagal, periksa log tunnel dan koneksi internet. Health menguji Apache dan PHP. Ready juga menguji akses tabel MySQL. Periksa login dan jaringan luar secara terpisah.
 
@@ -217,27 +217,20 @@ Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. P
 - [ ] Tunnel di Wi-Fi tempat expo
 - [ ] Banyak ponsel sekaligus lewat satu IP (jumlahnya ditentukan kelompok)
 - [ ] Uji dosen: `docker compose stop db`, lalu `stop web`, nyalakan lagi, catat tampilannya (`docs/uji-alpha-uat.md` bagian 3)
-- [ ] Perintah reset sandi (bagian 8) lewat `docker compose exec`. Isi perintahnya (PHP dan SQL) sudah diuji di luar Docker dengan jalur berkas disesuaikan (13 Des 2026). Belum dijalankan di dalam container.
+- [ ] Uji pengiriman ke akun uji, buka tautan sekali, pastikan sesi lama berakhir dan riwayat masih sama.
+
 - [ ] Login Google (bagian 9) di perangkat sungguhan: Client ID sudah dibuat dan dipasang (13 Des 2026). Tombol tampil di situs hidup dan pengambilan kunci Google dari container berhasil, satu login Google asli berhasil di Chrome Mac (13 Des 2026 malam, dari foto). Masuk ulang, uji penolakan, dan perangkat lain belum diuji.
 - [ ] Seluruh bagian 6
 
 ## 8. Lupa sandi dan akun demo
 
-**Aplikasi tidak punya fitur lupa sandi.** Pengunjung yang lupa sandi tidak bisa masuk sendiri. Ada tiga cara, dari yang paling murah:
+Sebelum memperbarui web, buat cadangan privat dan uji migrasi sesuai [panduan backend](../backend/README.md#keandalan-sesi-dan-email). Lakukan saat tidak ada duel atau sesi aktif. Profil email memerlukan RESEND_API_KEY. Di instalasi lokal tanpa pengiriman gunakan `sh scripts/sjk.sh`.
 
-1. Pengunjung daftar lagi dengan email lain. Di mode demo tidak ada poin, jadi tidak ada yang hilang.
-2. Kamu mereset sandinya dengan perintah di bawah.
-3. Hindari masalahnya dengan akun demo yang sudah disiapkan (lihat bawah).
-
-**Reset sandi satu akun.** Ganti `EMAIL` dan `SANDI_BARU` (minimal 6 karakter). Perintah ini membuat hash di dalam container, menyimpannya, dan menghapus pembatas "terlalu banyak percobaan" untuk akun itu. Pengguna bisa masuk saat itu juga. Hash tidak perlu disalin, jadi tanda `$` di dalamnya tidak bisa rusak oleh shell.
-
-```bash
-docker compose exec -T web php -r 'require "/var/www/backend/lib/db.php"; require "/var/www/backend/lib/auth.php"; $email = strtolower(trim($argv[1])); $sandi = $argv[2]; if (strlen($sandi) < 6) exit("Sandi minimal 6 karakter.\n"); $n = q("UPDATE pengguna SET kata_sandi = ? WHERE email = ?", [password_hash($sandi, PASSWORD_DEFAULT), $email])->rowCount(); @unlink(berkas_percobaan($email)); echo "$n akun diubah.\n";' -- 'EMAIL' 'SANDI_BARU'
-```
-
-- `1 akun diubah.` berarti berhasil. `0 akun diubah.` berarti emailnya tidak ada: cek ejaannya.
-- Sandi baru tampil di riwayat terminal. Itu aman untuk akun demo, tetapi jangan dipakai untuk akun asli.
-- Perintah ini tidak mengakhiri sesi login yang sudah ada di peramban lain.
+1. Untuk akun email, buka **Masuk → Lupa kata sandi?**. Buka tautan asli dari email dalam 15 menit. Bila halaman dimuat ulang, buka kembali email. Periksa folder spam.
+2. Akun Google masuk kembali lewat Google. Jangan mengubah sandi melalui SQL atau meminta pengguna memberikan token.
+3. Jika pemulihan terganggu, jalankan `docker compose --profile email ps email` dan `docker compose --profile email logs --tail 30 email`. Periksa status pengiriman Resend. Pantau lokal dengan `sh scripts/monitor-expo.sh --email`.
+4. Pengirim memperbarui penanda setiap siklus berhasil. Jika penanda lebih lama dari 40 detik, permintaan baru ditolak sementara. Antrean di atas dua menit membuat pengirim tidak sehat. Periksa koneksi database, kunci dan domain sebelum mencoba lagi. Jangan menjalankan dua proyek dengan tunnel yang sama.
+5. Batas aplikasi per container adalah 120 permintaan per menit untuk masing-masing aksi pemulihan dan satu permintaan per akun lokal per 15 menit. Pantau HTTP 429 dan pemakaian Resend. Saat meninjau Cloudflare, pisahkan kedua aksi ini dari polling duel dan uji jaringan kampus bersama.
 
 **Akun demo.** Buat beberapa akun lewat halaman Daftar sebelum hari H. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
 
@@ -265,7 +258,7 @@ Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, 
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < database/migrasi-google-login.sql
 ```
 
-4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel up -d --build web db tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
+4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
 5. Cek bahwa container web bisa mengambil kunci Google (butuh internet keluar dan sertifikat CA). Hasilnya harus `ok`:
 
 ```bash
@@ -279,7 +272,7 @@ docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("http
 
 - Google memblokir login di peramban dalam aplikasi (Instagram, LINE, dan sejenisnya). Pengunjung yang membuka tautan dari sana bisa gagal. Minta mereka membuka tautan di Chrome atau Safari, atau pakai email dan sandi.
 - Container web butuh internet keluar ke `www.googleapis.com` untuk mengambil kunci Google (disimpan satu jam). Tanpa itu login Google gagal, login email dan sandi tidak terpengaruh.
-- Akun buatan Google tidak punya sandi, jadi tidak ada "lupa sandi" untuk akun itu: mereka masuk lewat Google lagi. Bila perlu, beri sandi dengan perintah di bagian 8.
+- Akun buatan Google tidak punya sandi, jadi tidak ada "lupa sandi" untuk akun itu: mereka masuk lewat Google lagi.
 - Email yang sudah terdaftar dengan sandi **tidak** ditautkan ke Google. Pengguna itu tetap masuk dengan email dan sandi.
 - Bila nanti kamu memasang Content-Security-Policy: izinkan `https://accounts.google.com/gsi/` di `script-src`, `frame-src`, `connect-src`, dan `style-src`.
-- **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu `docker compose up -d --build`. Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi atau kamu memberinya sandi (bagian 8).
+- **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu `docker compose up -d --build`. Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi.

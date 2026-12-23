@@ -139,7 +139,7 @@ const router = createRouter({
 
 // Hanya terima tujuan internal supaya ?redirect tidak bisa dipakai ke situs lain
 export function safeRedirect(value) {
-  if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')) {
+  if (typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') && !/[\\\x00-\x1f]/.test(value)) {
     return value
   }
   return '/dasbor'

@@ -13,14 +13,92 @@ function aksi_mulai_sesi_mandiri(array $in): array
     if ($teknik === null || $checkIn === null) {
         gagal('invalid-argument', 'Data sesi tidak valid.');
     }
+    // Serialisasi juga ketika belum ada baris sesi. Konfirmasi hanya berlaku untuk ID yang dilihat.
+    q('SELECT uid FROM pengguna WHERE uid = ? FOR UPDATE', [$saya]);
+    $lama = q('SELECT id_sesi, waktu_mulai FROM sesi_mandiri_berjalan WHERE uid = ? FOR UPDATE', [$saya])->fetch();
+    if ($lama && $lama['id_sesi'] !== param($in, 'p_ganti', 'string')) {
+        return ['conflict' => $lama['id_sesi'], 'stale' => sekarang_ms() - ke_ms($lama['waktu_mulai']) > 7200000];
+    }
+    $normal = aturan('normal');
+    $blok = param($in, 'p_blok', 'int') ?? 25;
+    if ($teknik === 'satu_blok' && !in_array($blok, $normal['durationsMin'], true)) {
+        gagal('invalid-argument', 'Durasi blok tidak valid.');
+    }
+    [$fokus, $jeda, $putaran] = match ($teknik) {
+        'pomodoro' => [25, 5, 4],
+        'fokus_panjang' => [50, 10, 2],
+        'satu_blok' => [$blok, 0, 1],
+    };
+    $jadwal = [];
+    for ($i = 0; $i < $putaran; $i++) {
+        $jadwal[2 * $i] = $checkIn ? jadwal_check_in($fokus, $normal) : [];
+    }
+    $rencana = compact('fokus', 'jeda', 'jadwal');
     $id = id_acak();
     $mulai = sekarang_ms();
-    // Sesi baru menggantikan sesi lama yang belum disimpan, supaya sesi tidak bisa paralel
-    q('INSERT INTO sesi_mandiri_berjalan (uid, id_sesi, teknik, check_in_aktif, waktu_mulai) VALUES (?, ?, ?, ?, ?)
+    q('INSERT INTO sesi_mandiri_berjalan (uid, id_sesi, teknik, check_in_aktif, waktu_mulai, rencana) VALUES (?, ?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE id_sesi = VALUES(id_sesi), teknik = VALUES(teknik),
-         check_in_aktif = VALUES(check_in_aktif), waktu_mulai = VALUES(waktu_mulai)',
-        [$saya, $id, $teknik, $checkIn ? 1 : 0, ke_waktu($mulai)]);
-    return ['id' => $id, 'startedAt' => $mulai];
+         check_in_aktif = VALUES(check_in_aktif), waktu_mulai = VALUES(waktu_mulai), rencana = VALUES(rencana)',
+        [$saya, $id, $teknik, $checkIn ? 1 : 0, ke_waktu($mulai), json_encode($rencana)]);
+    return ['id' => $id, 'startedAt' => $mulai, 'checkIns' => $jadwal];
+}
+
+// Rekonstruksi waktu fokus dan batas Check-In dari data server saja.
+function posisi_mandiri(array $r, int $mulai, int $now): array
+{
+    $ms = 0;
+    $batas = null;
+    $terlewat = false;
+    $aktif = [];
+    $istirahat = null;
+    $window = aturan('normal')['responseWindowMs'];
+    foreach ($r['jadwal'] as $i => $jadwal) {
+        if ($i) {
+            $lanjut = $r['lanjut'][$i] ?? $akhir + $r['jeda'] * 60000;
+            if ($now >= $akhir && $now < $lanjut) $istirahat = $i;
+            $mulai = $lanjut;
+        }
+        $akhir = $mulai + $r['fokus'] * 60000;
+        $ms += max(0, min($akhir, $now) - $mulai);
+        foreach ($jadwal as $j => $offset) {
+            $key = "$i-$j";
+            $buka = $mulai + $offset;
+            if (isset($r['jawab'][$key])) continue;
+            if ($now >= $buka - 1000 && $now <= $buka + $window + 1500) $aktif[] = $key;
+            if ($now === $buka) $terlewat = true;
+            if ($now > $buka + $window) $batas ??= $buka;
+        }
+    }
+    return compact('terlewat', 'ms', 'batas', 'aktif', 'istirahat', 'akhir');
+}
+
+function aksi_update_mandiri(array $in): ?int
+{
+    $uid = uid_wajib();
+    $id = param($in, 'p_id', 'string');
+    $s = q('SELECT waktu_mulai, rencana FROM sesi_mandiri_berjalan WHERE uid = ? AND id_sesi = ? FOR UPDATE', [$uid, $id])->fetch();
+    if (!$s) gagal('invalid-argument', 'Sesi sudah berakhir atau diambil alih.');
+    $aksi = param($in, 'p_aksi', 'string');
+    if ($aksi === 'batal') {
+        q('DELETE FROM sesi_mandiri_berjalan WHERE uid = ? AND id_sesi = ?', [$uid, $id]);
+        return null;
+    }
+    if (!$s['rencana']) gagal('invalid-argument', 'Jadwal tidak tersedia.');
+    $r = json_decode($s['rencana'], true);
+    $now = sekarang_ms();
+    $pos = posisi_mandiri($r, ke_ms($s['waktu_mulai']), $now);
+    $key = param($in, 'p_key', 'string');
+    if ($aksi === 'jawab' && (isset($r['jawab'][$key]) || in_array($key, $pos['aktif'], true))) {
+        $r['jawab'][$key] = true;
+    } elseif ($aksi === 'lewati' && $key !== null && isset($r['lanjut'][$key])) {
+        return $r['lanjut'][$key];
+    } elseif ($aksi === 'lewati' && $pos['istirahat'] !== null && (string) $pos['istirahat'] === $key) {
+        $r['lanjut'][$key] = $now;
+    } else {
+        gagal('invalid-argument', 'Waktu tindakan ini sudah berubah.');
+    }
+    q('UPDATE sesi_mandiri_berjalan SET rencana = ? WHERE uid = ?', [json_encode($r), $uid]);
+    return $now;
 }
 
 function aksi_simpan_sesi_mandiri(array $in): string
@@ -50,6 +128,16 @@ function aksi_simpan_sesi_mandiri(array $in): string
         || $selesai === null || $selesai < $mulai || $selesai > sekarang_ms() + 5000
         || $menit > intdiv($selesai - $mulai, 60000)) {
         gagal('invalid-argument', 'Data sesi tidak valid.');
+    }
+    // Sesi dari sebelum migrasi tidak memiliki jadwal server. Pertahankan validasi lama.
+    if ($s['rencana'] !== null) {
+        $pos = posisi_mandiri(json_decode($s['rencana'], true), $mulai, $selesai);
+        if ($menit !== intdiv($pos['ms'], 60000) || $selesai > $pos['akhir']
+            || ($penuh && $selesai !== $pos['akhir'])
+            || $pos['batas'] !== null
+            || ($alasan === 'lewat_checkin' && !$pos['terlewat'])) {
+            gagal('invalid-argument', 'Hasil tidak sesuai jadwal sesi.');
+        }
     }
     $poin = $s['check_in_aktif'] ? intdiv($menit, $aturan['minutesPerPoint']) : 0;
     q('INSERT INTO sesi_mandiri (id_sesi, uid, teknik, menit_fokus, waktu_mulai, waktu_selesai, selesai_penuh,

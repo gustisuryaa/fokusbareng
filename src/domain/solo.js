@@ -55,13 +55,13 @@ export function formatDuration(ms) {
 }
 
 // id dan now berasal dari mulai_sesi_mandiri, jadi waktu mulai sesi tercatat di server
-export function createSession({ id = null, techniqueId, blockMin, checkIn, sound = true, now, random = Math.random }) {
+export function createSession({ id = null, techniqueId, blockMin, checkIn, sound = true, now, serverSchedule, random = Math.random }) {
   const technique = getTechnique(techniqueId)
   if (!technique) throw new Error(`Teknik tidak dikenal: ${techniqueId}`)
   const segments = buildSegments(technique, blockMin)
   // Jadwal Check-In per segmen fokus, relatif ke awal segmen itu
-  const checkIns = {}
-  if (checkIn) {
+  const checkIns = serverSchedule ?? {}
+  if (checkIn && !serverSchedule) {
     segments.forEach((segment, index) => {
       if (segment.kind !== SEGMENT.FOCUS) return
       checkIns[index] = generateCheckInSchedule(segment.ms / MINUTE, SOLO_RULES, random).map((item) => item.offsetMs)
@@ -80,6 +80,7 @@ export function createSession({ id = null, techniqueId, blockMin, checkIn, sound
     // Waktu mulai segmen yang bergeser (misalnya istirahat dilewati). Segmen lain mulai saat sebelumnya habis.
     starts: { 0: now },
     checkIns,
+    verified: Boolean(serverSchedule),
     answered: {},
   }
 }

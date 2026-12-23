@@ -29,6 +29,8 @@ CREATE TABLE pengguna (
   versi_sesi INT UNSIGNED NOT NULL DEFAULT 0,
   reset_diminta DATETIME(3) NULL,
   reset_hash BINARY(32) NULL,
+  reset_coba TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  reset_berikut DATETIME(3) NULL,
   UNIQUE KEY uq_reset_hash (reset_hash),
   KEY ix_reset_diminta (reset_diminta),
   google_sub  VARCHAR(255) NULL,      -- ID akun Google (klaim "sub" di token); NULL untuk akun sandi
@@ -148,6 +150,7 @@ CREATE TABLE sesi_mandiri_berjalan (
   check_in_aktif BOOLEAN     NOT NULL,
   waktu_mulai    DATETIME(3) NOT NULL,
   PRIMARY KEY (uid),
+  rencana JSON NULL,
   UNIQUE (id_sesi),
   CONSTRAINT fk_berjalan_pengguna FOREIGN KEY (uid) REFERENCES pengguna (uid) ON DELETE CASCADE
 ) ENGINE = InnoDB;

@@ -4,25 +4,43 @@ require_once __DIR__ . '/db.php';
 
 function kirim_reset(callable $kirim): bool
 {
-    $akun = q('SELECT uid, email, reset_diminta FROM pengguna WHERE reset_hash IS NULL
-               AND reset_diminta > NOW(3) - INTERVAL 15 MINUTE AND kata_sandi IS NOT NULL
-               ORDER BY reset_diminta LIMIT 1')->fetch();
-    if (!$akun) return false;
-    $token = bin2hex(random_bytes(32));
-    $hash = hash('sha256', $token, true);
-    $klaim = q('UPDATE pengguna SET reset_hash = ? WHERE uid = ? AND reset_diminta = ? AND reset_hash IS NULL',
-        [$hash, $akun['uid'], $akun['reset_diminta']]);
-    if (!$klaim->rowCount()) return false;
+    // Klaim 30 detik. Lepaskan kunci DB sebelum menunggu jaringan.
+    db()->beginTransaction();
+    try {
+        $akun = q('SELECT uid, email, reset_diminta, reset_coba FROM pengguna WHERE reset_hash IS NULL
+                   AND reset_diminta > NOW(3) - INTERVAL 15 MINUTE AND kata_sandi IS NOT NULL
+                   AND reset_coba < 5 AND (reset_berikut IS NULL OR reset_berikut <= NOW(3))
+                   ORDER BY reset_diminta LIMIT 1 FOR UPDATE SKIP LOCKED')->fetch();
+        if (!$akun) {
+            db()->commit();
+            return false;
+        }
+        q('UPDATE pengguna SET reset_berikut = NOW(3) + INTERVAL 30 SECOND, reset_coba = reset_coba + 1 WHERE uid = ?', [$akun['uid']]);
+        db()->commit();
+    } catch (Throwable $e) {
+        if (db()->inTransaction()) db()->rollBack();
+        throw $e;
+    }
+
+    // Payload dan kunci idempotensi stabil bila proses mati setelah Resend menerima pesan.
+    $id = $akun['uid'] . '/' . $akun['reset_diminta'];
+    $key = getenv('RESEND_API_KEY') ?: bin2hex(random_bytes(32));
+    $token = hash_hmac('sha256', 'reset/' . $id, $key);
     $url = 'https://fokusbareng.my.id/atur-sandi#token=' . $token;
-    if (!$kirim($akun['email'], $url)) {
-        error_log('Pengiriman email reset gagal. Periksa konfigurasi Resend.');
-        q('UPDATE pengguna SET reset_hash = NULL WHERE reset_hash = ?', [$hash]);
-        sleep(30);
+    $where = ' WHERE uid = ? AND reset_diminta = ? AND reset_coba = ? AND reset_hash IS NULL';
+    $claim = [$akun['uid'], $akun['reset_diminta'], $akun['reset_coba'] + 1];
+    if ($kirim($akun['email'], $url, hash('sha256', $id))) {
+        q('UPDATE pengguna SET reset_hash = ?, reset_berikut = NULL' . $where,
+          [hash('sha256', $token, true), ...$claim]);
+    } else {
+        $delay = 15 * (2 ** (int) $akun['reset_coba']);
+        q('UPDATE pengguna SET reset_berikut = NOW(3) + INTERVAL ? SECOND' . $where, [$delay, ...$claim]);
+        error_log('Pengiriman reset gagal. Periksa layanan email.');
     }
     return true;
 }
 
-function kirim_resend(string $email, string $url): bool
+function kirim_resend(string $email, string $url, string $id): bool
 {
     $pesan = [
         'from' => 'FokusBareng <noreply@fokusbareng.my.id>',
@@ -33,17 +51,39 @@ function kirim_resend(string $email, string $url): bool
     $ctx = stream_context_create(['http' => [
         'method' => 'POST', 'timeout' => 8, 'follow_location' => 0,
         'header' => ['Content-Type: application/json', 'User-Agent: FokusBareng/1.0',
-                     'Authorization: Bearer ' . getenv('RESEND_API_KEY')],
+                     'Idempotency-Key: ' . $id, 'Authorization: Bearer ' . getenv('RESEND_API_KEY')],
         'content' => json_encode($pesan, JSON_THROW_ON_ERROR),
     ]]);
     $hasil = @file_get_contents('https://api.resend.com/emails', false, $ctx);
     return $hasil !== false && isset(json_decode($hasil, true)['id']);
 }
 
+function proses_email(callable $kirim): void
+{
+    $reconnect = false;
+    while (true) {
+        try {
+            if ($reconnect) db(true);
+            $reconnect = false;
+            $sent = kirim_reset($kirim);
+            if ($pulse = getenv('RESET_PULSE')) {
+                $delayed = dirname($pulse) . '/delayed';
+                $late = q('SELECT 1 FROM pengguna WHERE reset_hash IS NULL AND kata_sandi IS NOT NULL
+                    AND reset_diminta BETWEEN NOW(3) - INTERVAL 15 MINUTE AND NOW(3) - INTERVAL 2 MINUTE LIMIT 1')->fetchColumn();
+                if ($late) touch($delayed);
+                elseif (is_file($delayed)) unlink($delayed);
+                touch($pulse);
+            }
+            sleep($sent ? 1 : 2);
+        } catch (Throwable $e) {
+            error_log('Pengirim reset terhenti sementara. Memeriksa ulang koneksi.');
+            $reconnect = true;
+            sleep(5);
+        }
+    }
+}
+
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     if (!getenv('RESEND_API_KEY')) exit("RESEND_API_KEY belum diisi.\n");
-    while (true) {
-        kirim_reset('kirim_resend');
-        sleep(2);
-    }
+    proses_email('kirim_resend');
 }

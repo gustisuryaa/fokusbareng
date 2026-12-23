@@ -118,8 +118,32 @@ docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_US
 Aktifkan domain pengirim `fokusbareng.my.id` di [Resend](https://resend.com/domains), nonaktifkan pelacakan klik untuk tautan pemulihan, lalu simpan kunci khusus pengiriman domain tersebut sebagai `RESEND_API_KEY` di `.env` root. Jangan gunakan awalan VITE atau memasukkan kunci ke Git. Jalankan kedua layanan bersama setiap kali memperbarui versi atau kunci.
 
 ```sh
+# Selesaikan migrasi keandalan di bawah terlebih dahulu.
 docker compose --profile email up -d --build --wait web email
 docker compose --profile email ps web email
 ```
 
 Tanpa kunci, permintaan pemulihan memberi tahu pengguna bahwa pengiriman belum tersedia. Dengan kunci, web hanya mengantrekan permintaan. Layanan email mengirim dari `noreply@fokusbareng.my.id` ke alamat yang tersimpan di akun. Tautan selalu membuka situs HTTPS publik. Periksa log layanan email dan status pengiriman Resend bila email tidak diterima. Uji dengan alamat milik sendiri sebelum dipakai umum. Pastikan tautan kedua kali ditolak dan sesi lama berakhir. Akun Google tetap dipulihkan melalui Google.
+
+## Keandalan sesi dan email
+
+Volume baru langsung memakai skema lengkap. Pada volume lama, sesudah migrasi Google dan reset sandi, buat backup privat dengan `sh scripts/backup.sh`. Pulihkan dan uji di MySQL 8.4 terpisah. Bandingkan seluruh nilai lama, termasuk riwayat, poin, akun, sesi dan tier. Sebelum mengganti image, periksa apakah kolom berikut sudah tersedia.
+
+```sh
+docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' <<'SQL'
+SHOW COLUMNS FROM pengguna LIKE 'reset%';
+SHOW COLUMNS FROM sesi_mandiri_berjalan LIKE 'rencana';
+SQL
+```
+
+Jika reset_coba, reset_berikut dan rencana belum ada, jalankan migrasi berikut sekali pada jendela pemeliharaan. Bila hanya sebagian sudah ada, periksa hasil tiap ALTER dan jalankan hanya pernyataan yang masih diperlukan. Jangan mengimpor ulang skema penuh.
+
+```sh
+docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < database/migrasi-keandalan.sql
+docker compose --profile email --profile tunnel up -d --build --wait web db email tunnel
+curl -fsS http://127.0.0.1:8080/api/ready
+```
+
+Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Versi lama masih dapat membaca kolom lama. Jika perlu mundur, hentikan penerimaan sesi baru dan kembalikan image sebelumnya tanpa membuang volume. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
+
+Jadwal sesi baru disimpan di server. Sesi pra-migrasi memiliki rencana NULL dan tetap bisa disimpan. Sesi yang berumur lebih dari dua jam ditandai sebagai sesi lama saat pengguna mencoba memulai lagi. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.

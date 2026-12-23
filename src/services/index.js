@@ -36,6 +36,7 @@ export const {
   getServerOffset,
   onConnectionChange,
   startSoloSession,
+  updateSoloSession,
   saveSoloSession,
   listSoloSessions,
 } = services

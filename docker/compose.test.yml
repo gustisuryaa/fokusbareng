@@ -6,3 +6,12 @@ services:
     ports: !override ["127.0.0.1::3306"]
   phpmyadmin:
     ports: !override ["127.0.0.1::80"]
+  email:
+    command: ["php", "/tmp/email-test.php"]
+    volumes:
+      - type: bind
+        source: ./backend/tests/email-test.php
+        target: /tmp/email-test.php
+        read_only: true
+        bind:
+          create_host_path: false
