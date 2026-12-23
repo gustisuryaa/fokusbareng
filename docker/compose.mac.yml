@@ -1,0 +1,12 @@
+# Untuk Mac yang sudah dikonfigurasi dengan Resend. Lihat README bagian Docker manual.
+services:
+  email:
+    profiles: !reset []
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:?Isi RESEND_API_KEY atau nonaktifkan docker-compose.override.yml}
+  web:
+    depends_on:
+      email:
+        condition: service_started
+      phpmyadmin:
+        condition: service_started

@@ -183,8 +183,14 @@ base=$(url)
 check ready 200 ready
 check_profile 200 '"name":"Uji SJK"'
 compose down
-compose up -d --wait --wait-timeout 150 web db phpmyadmin email
+# Uji pengaturan Mac tanpa memilih profil email atau menyebut layanan pendamping.
+unset COMPOSE_PROFILES
+export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.mac.yml:$root/docker/compose.test.yml"
+compose up -d --wait --wait-timeout 150 web
+test "$(compose ps --format '{{.Health}}' email)" = healthy
+compose exec -T web test -f /run/fb/heartbeat
 check_admin
+echo "Startup Mac: web menyalakan email dan phpMyAdmin."
 base=$(url)
 check health 200 ok
 check ready 200 ready

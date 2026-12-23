@@ -60,7 +60,7 @@ docker compose --profile tunnel --profile email up -d --wait web db email tunnel
 sh scripts/monitor-expo.sh --split
 ```
 
-Perintah tunnel tanpa `--wait` juga tetap berlaku. Tunggu web dan DB sehat sebelum menjalankan monitor. Tambahkan `phpmyadmin` ke daftar layanan bila perlu mengaksesnya secara lokal. Jangan melakukan uji stop pada host yang sedang melayani pengunjung.
+Perintah tunnel tanpa `--wait` juga tetap berlaku. Tunggu web dan DB sehat sebelum menjalankan monitor. Pada [Mac dengan startup otomatis](../README.md#startup-otomatis-di-mac-dengan-resend), `docker compose --profile tunnel up -d --wait` menjalankan kelima layanan. Di instalasi standar, tambahkan `phpmyadmin` ke daftar layanan bila perlu mengaksesnya secara lokal. Jangan melakukan uji stop pada host yang sedang melayani pengunjung.
 
 - **FokusBareng - Web** mengikuti HTTP 200 dari /api/health pada 127.0.0.1 port 8080. Ini memeriksa Apache dan PHP lokal. Gangguan domain atau tunnel saja tidak terdeteksi.
 - **FokusBareng - Database MySQL** menjalankan SELECT di container db dengan akun aplikasi. Jika Docker tidak bisa melakukan exec atau akun tidak bisa membaca tabel pengguna, check ini juga gagal.

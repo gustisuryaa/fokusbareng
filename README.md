@@ -127,6 +127,21 @@ docker compose up -d --build --wait web db phpmyadmin
 
 Jika RESEND_API_KEY terisi, gunakan `sh scripts/sjk.sh` agar layanan email juga aktif.
 
+#### Startup otomatis di Mac dengan Resend
+
+Untuk Mac yang sudah memiliki `RESEND_API_KEY`, aktifkan [konfigurasi Mac](docker/compose.mac.yml) sekali per clone dengan `ln -s docker/compose.mac.yml docker-compose.override.yml` dari folder proyek. Jika sudah ada berkas override, periksa isinya dahulu. Git mengabaikan tautan lokal ini.
+
+Setelah itu, pilih salah satu perintah berikut.
+
+```sh
+docker compose up -d --wait                    # web, MySQL, email dan phpMyAdmin
+docker compose --profile tunnel up -d --wait   # termasuk tunnel publik
+```
+
+Memilih `up -d --wait web` juga menyalakan ketiga layanan pendamping. Di Docker Desktop, gunakan tombol Start pada grup proyek jika semua container sudah dibuat. Tombol Start satu container hanya menjalankan container itu. phpMyAdmin tetap di [127.0.0.1:8081](http://127.0.0.1:8081).
+
+Untuk kembali ke konfigurasi standar tanpa Resend, hentikan pengirim dengan `docker compose stop email`. Jika override adalah tautan yang dibuat di atas, lepaskan dengan `test -L docker-compose.override.yml && unlink docker-compose.override.yml` sebelum mengosongkan kunci. Jalankan kembali `sh scripts/sjk.sh`.
+
 Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/runbook-expo.md`.
 
 Login Google (opsional, mati selama `GOOGLE_CLIENT_ID` kosong): `backend/README.md` bagian Login Google dan `docs/runbook-expo.md` bagian 9.
