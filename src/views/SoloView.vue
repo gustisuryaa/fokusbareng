@@ -7,6 +7,7 @@ import { useRouter } from 'vue-router'
 import TechniquePicker from '@/components/solo/TechniquePicker.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
+import SheetDialog from '@/components/ui/SheetDialog.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
@@ -72,37 +73,33 @@ const historyRows = computed(() =>
 )
 
 const starting = ref(false)
+const conflict = ref(null)
 
-async function startSession() {
+async function startSession(choice = {}) {
   if (starting.value) return
   starting.value = true
   // Dipanggil di dalam klik supaya peramban mengizinkan bunyi Check-In nanti
   if (checkIn.value && sound.value) unlockSound()
   try {
     const options = { technique: techniqueId.value, checkIn: checkIn.value, blockMin: blockMin.value }
-    let result = await startSoloSession(options)
+    const result = await startSoloSession({ ...options, ...choice })
     if (disposed || owner !== soloStore.owner) return
     if (result.conflict) {
-      const notice = result.stale ? 'Ada sesi lama yang belum disimpan.' : 'Ada sesi yang belum selesai di perangkat lain.'
-      if (!window.confirm(notice + ' Jika kamu mulai lagi, hasil yang belum disimpan akan hilang. Mulai sesi baru?')) return
-      result = await startSoloSession({ ...options, replace: result.conflict })
-      if (disposed || owner !== soloStore.owner) return
-      if (result.conflict) return showToast('Sesi berubah. Periksa perangkat lain sebelum mencoba lagi.')
+      conflict.value = result
+      if (choice.resume || choice.replace) showToast('Sesi berubah. Periksa lagi sebelum melanjutkan.')
+      return
     }
+    conflict.value = null
     const { id, startedAt, checkIns } = result
-    seedSoloClock(id, startedAt)
-    setSoloSession(
-      createSession({
-        id,
-        techniqueId: options.technique,
-        blockMin: options.blockMin,
-        checkIn: options.checkIn,
-        serverSchedule: checkIns,
-        sound: sound.value,
-        now: startedAt,
-      }),
-      owner,
-    )
+    seedSoloClock(id, result.serverNow ?? startedAt)
+    const session = createSession({
+      id, techniqueId: result.technique ?? options.technique,
+      blockMin: result.blockMin ?? options.blockMin, checkIn: result.checkIn ?? options.checkIn,
+      serverSchedule: checkIns, sound: sound.value, now: startedAt,
+    })
+    Object.assign(session.starts, result.starts)
+    Object.assign(session.answered, result.answered)
+    setSoloSession(session, owner)
     router.push({ name: 'solo-session' })
   } catch (error) {
     if (!disposed && owner === soloStore.owner) showToast(error.message || 'Sesi gagal dimulai. Coba lagi.')
@@ -249,14 +246,29 @@ onMounted(() => {
             </span>
             <span class="body-14-semibold d-heading-24">{{ totalText }}</span>
           </p>
-          <AppButton class="solo__start" :disabled="starting" @click="startSession">Mulai sesi</AppButton>
+          <AppButton class="solo__start" :disabled="starting" @click="startSession()">Mulai sesi</AppButton>
         </div>
       </section>
     </main>
+    <SheetDialog :open="Boolean(conflict)" labelledby="resume-title" :dismissible="!starting" @close="conflict = null">
+      <div v-if="conflict" class="solo__resume">
+        <h2 id="resume-title" class="heading-24">Ada sesi yang belum selesai</h2>
+        <p v-if="conflict.canResume">Jika dilanjutkan di sini, timer tetap mengikuti jadwal semula dan perangkat sebelumnya berhenti. Memulai sesi baru akan menghapus progres sesi ini.</p>
+        <p v-else>Sesi lama hanya bisa diselesaikan di perangkat asal. Memulai sesi baru akan menghapus progresnya.</p>
+        <AppButton v-if="conflict.canResume" :disabled="starting" @click="startSession({ resume: conflict.conflict })">Lanjutkan di sini</AppButton>
+        <AppButton variant="secondary" danger :disabled="starting" @click="startSession({ replace: conflict.conflict })">Ganti dengan sesi baru</AppButton>
+        <AppButton variant="secondary" :disabled="starting" @click="conflict = null">Batal</AppButton>
+      </div>
+    </SheetDialog>
   </div>
 </template>
 
 <style scoped>
+.solo__resume {
+  display: grid;
+  gap: var(--space-16);
+}
+
 /* Ponsel dan tablet */
 .solo {
   width: 100%;

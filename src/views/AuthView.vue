@@ -1,4 +1,5 @@
 <script setup>
+import { showToast } from '@/composables/useToast'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Masuk M05·D04 (state f, l, v, x, j), Daftar M06·D05 (state f, v), Daftar gagal M07,
 // Masuk via undangan M08·D16. Satu view untuk Masuk dan Daftar, dipilih lewat prop mode.
@@ -68,10 +69,10 @@ const MESSAGES = {
   password: `Kata sandi minimal ${PASSWORD_MIN_LENGTH} karakter dan maksimal 72 byte.`,
   wrongCredential: 'Email atau kata sandi salah. Coba lagi.',
   tooManyAttempts: 'Terlalu banyak percobaan masuk. Tunggu beberapa menit, lalu coba lagi.',
-  emailTaken: 'Email ini sudah terdaftar.',
+  emailTaken: 'Pendaftaran belum berhasil. Coba masuk atau pulihkan kata sandi.',
   network: 'Tidak bisa terhubung ke server. Cek koneksi internet, lalu coba lagi.',
   // [USULAN] Teks login Google, belum ada di Figma
-  emailHasPassword: 'Email ini sudah terdaftar dengan kata sandi. Masuk dengan email dan kata sandi.',
+  emailHasPassword: 'Gunakan cara masuk yang kamu pilih saat mendaftar.',
   useGoogle: 'Email ini terdaftar lewat Google. Gunakan tombol Google di atas. Jika belum muncul, coba muat lagi.',
   googleFailed: 'Masuk dengan Google belum berhasil. Coba lagi, atau pakai email dan kata sandi.',
   googleUnavailable: 'Masuk dengan Google sedang tidak bisa dipakai. Coba lagi nanti.',
@@ -87,7 +88,8 @@ function validate() {
     errors.name = form.name.trim().length === 0 ? MESSAGES.nameRequired : MESSAGES.nameTooLong
   }
   errors.email = isEmailValid(form.email) ? '' : MESSAGES.email
-  errors.password = isPasswordValid(form.password) ? '' : MESSAGES.password
+  errors.password = isPasswordValid(form.password, { login: !isRegister.value })
+    ? '' : isRegister.value ? MESSAGES.password : 'Periksa kembali kata sandimu.'
 
   // Fokus ke field pertama yang salah supaya pengguna keyboard langsung tahu
   const firstInvalid = [
@@ -109,6 +111,7 @@ async function submit() {
       await signUp({ name: form.name.trim(), email: form.email, password: form.password })
     } else {
       await signIn({ email: form.email, password: form.password })
+      if (DATA_SOURCE === 'php' && !isPasswordValid(form.password)) showToast('Perbarui sandi lewat Lupa kata sandi agar akunmu lebih aman.')
     }
     await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
@@ -318,7 +321,8 @@ const submitLabel = computed(() => {
   padding: var(--space-24) var(--space-20) var(--space-28);
 }
 
-.auth__banner,
+.auth__banner { margin-top: var(--space-16); }
+
 .versus {
   margin-top: var(--space-32);
 }
@@ -338,7 +342,7 @@ const submitLabel = computed(() => {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
-  margin-top: var(--space-20);
+  margin-top: var(--space-16);
 }
 
 .auth__spacer {
@@ -444,15 +448,9 @@ const submitLabel = computed(() => {
   pointer-events: none;
 }
 
-@media (max-width: 639px) {
-  .auth__fields {
-    gap: var(--space-12);
-    margin-top: var(--space-16);
-  }
-
-  .auth__banner {
-    margin-top: var(--space-16);
-  }
+@media (min-width: 640px) {
+  .auth__fields { margin-top: var(--space-20); }
+  .auth__banner { margin-top: var(--space-32); }
 }
 
 /* Sisakan ruang form Daftar agar tab tetap sejajar saat berganti halaman di tablet. */
@@ -540,7 +538,7 @@ const submitLabel = computed(() => {
   }
 
   .auth__heading h1 {
-    font-size: 32px;
+    font-size: var(--font-size-32);
     line-height: 1.2;
   }
 

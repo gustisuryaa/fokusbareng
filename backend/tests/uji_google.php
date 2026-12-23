@@ -125,11 +125,11 @@ try {
     ok('email yang sudah dipakai (sandi atau Google lain) tidak ditautkan');
 
     // Akun Google tidak punya sandi; jalur sandi lama tetap jalan
-    harus_gagal('auth/use-google', fn () => aksi('masuk', ['email' => $email, 'password' => 'apa saja']));
-    harus_gagal('auth/use-google', fn () => aksi('daftar', ['name' => 'X', 'email' => $email, 'password' => 'rahasia1']));
+    harus_gagal('auth/invalid-credential', fn () => aksi('masuk', ['email' => $email, 'password' => 'apa saja']));
+    harus_gagal('auth/email-already-in-use', fn () => aksi('daftar', ['name' => 'X', 'email' => $email, 'password' => 'rahasia-panjang1']));
     sama(aksi('masuk', ['email' => 'sandi' . DOMAIN_UJI, 'password' => 'rahasia'])['uid'], $uidSandi);
     harus_gagal('auth/invalid-credential', fn () => aksi('masuk', ['email' => 'sandi' . DOMAIN_UJI, 'password' => 'salah-salah']));
-    harus_gagal('auth/email-already-in-use', fn () => aksi('daftar', ['name' => 'X', 'email' => 'sandi' . DOMAIN_UJI, 'password' => 'rahasia1']));
+    harus_gagal('auth/email-already-in-use', fn () => aksi('daftar', ['name' => 'X', 'email' => 'sandi' . DOMAIN_UJI, 'password' => 'rahasia-panjang1']));
     ok('akun Google ditolak di jalur sandi, jalur email dan sandi tetap bekerja');
 
     // Token palsu atau rusak

@@ -274,5 +274,18 @@ docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("http
 - Container web butuh internet keluar ke `www.googleapis.com` untuk mengambil kunci Google (disimpan satu jam). Tanpa itu login Google gagal, login email dan sandi tidak terpengaruh.
 - Akun buatan Google tidak punya sandi, jadi tidak ada "lupa sandi" untuk akun itu: mereka masuk lewat Google lagi.
 - Email yang sudah terdaftar dengan sandi **tidak** ditautkan ke Google. Pengguna itu tetap masuk dengan email dan sandi.
-- Bila nanti kamu memasang Content-Security-Policy: izinkan `https://accounts.google.com/gsi/` di `script-src`, `frame-src`, `connect-src`, dan `style-src`.
+- CSP di [Apache](../docker/apache.conf) mengizinkan skrip `/gsi/client`, gaya `/gsi/style`, serta koneksi dan iframe `/gsi/` di accounts.google.com sesuai [panduan Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
 - **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu `docker compose up -d --build`. Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi.
+
+### Pantauan domain dan email
+
+Jalankan masing-masing di terminal terpisah. Mode publik dapat dijalankan dari mesin lain dengan shell POSIX dan curl agar gangguan tunnel atau laptop ikut terdeteksi. Mode email memerlukan Docker pada host aplikasi.
+
+```sh
+sh scripts/monitor-expo.sh --public
+sh scripts/monitor-expo.sh --email
+```
+
+Mode publik memeriksa HTTPS setiap 15 detik dan hanya menerima HTTP 200 dengan isi persis `{"status":"ready"}`. Mode email mengikuti healthcheck pengirim. Tanpa HC_PING_URL hasil hanya tampil di terminal. Untuk notifikasi, gunakan URL check privat berbeda untuk setiap mode melalui prompt tersembunyi pada bagian Healthchecks, dengan menambahkan opsi mode setelah nama skrip. Jangan pakai ulang URL web atau DB. Uji alarm dan pemulihannya dengan `sh scripts/test-monitor.sh` sebelum menguji pengiriman notifikasi nyata.
+
+Sesudah memperbarui web, cek header pada domain utama HTTPS. HSTS berlaku satu hari khusus domain utama. CSP membatasi sumber skrip ke aplikasi dan Google Identity Services. Uji tombol Google, login biasa, undangan, halaman pemulihan dan timer setelah deploy. Jangan aktifkan preload atau perluas HSTS ke subdomain tanpa memeriksa cakupan HTTPS.

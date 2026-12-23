@@ -20,4 +20,5 @@ jobs:
       - run: npm ci
       - run: find backend -name '*.php' -exec php -l {} +
       - run: VITE_DATA_SOURCE=php VITE_GOOGLE_CLIENT_ID=ci.apps.googleusercontent.com npm run build
+      - run: sh scripts/test-monitor.sh
       - run: sh scripts/gladi.sh

@@ -376,6 +376,7 @@ onMounted(() => {
 }
 
 .dashboard__hero {
+  margin-top: var(--space-20);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -751,8 +752,8 @@ button.dashboard__hero:active {
     margin-top: var(--space-4);
   }
 }
-@media (max-width: 639px) {
-  .dashboard__hero { margin-top: var(--space-20); }
+@media (min-width: 640px) {
+  .dashboard__hero { margin-top: 0; }
 }
 
 @media (min-width: 1024px) {

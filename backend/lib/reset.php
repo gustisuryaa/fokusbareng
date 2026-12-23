@@ -1,7 +1,7 @@
 <?php
 // Respons sama untuk semua alamat. Pengiriman di luar request agar waktu respons
 // tidak bergantung pada apakah akun memiliki kata sandi.
-function aksi_minta_reset(array $in): void
+function aksi_minta_reset(array $in): array
 {
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
@@ -14,6 +14,7 @@ function aksi_minta_reset(array $in): void
     q('UPDATE pengguna SET reset_diminta = NOW(3), reset_coba = 0, reset_berikut = NULL, reset_hash = NULL
        WHERE email = ? AND kata_sandi IS NOT NULL
        AND (reset_diminta IS NULL OR reset_diminta < NOW(3) - INTERVAL 15 MINUTE)', [$email]);
+    return ['delayed' => $pulse && is_file(dirname($pulse) . '/delayed')];
 }
 
 function aksi_reset_sandi(array $in): void

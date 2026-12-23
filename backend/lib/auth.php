@@ -26,8 +26,8 @@ function simpan_sesi_login(string $uid, int $versi = 0): void
 
 function validasi_sandi(string $sandi): void
 {
-    if (mb_strlen($sandi) < 6) {
-        gagal('invalid-argument', 'Kata sandi terlalu pendek.');
+    if (mb_strlen($sandi) < 15) {
+        gagal('invalid-argument', 'Gunakan minimal 15 karakter.');
     }
     if (str_contains($sandi, "\0") || strlen($sandi) > 72) {
         gagal('invalid-argument', 'Kata sandi tidak valid atau melebihi 72 byte.');
@@ -47,13 +47,9 @@ function aksi_daftar(array $in): array
         gagal('auth/invalid-email', 'Email tidak valid.');
     }
     validasi_sandi($sandi);
-    $ada = q('SELECT kata_sandi FROM pengguna WHERE email = ?', [$email])->fetch();
+    $ada = q('SELECT 1 FROM pengguna WHERE email = ?', [$email])->fetch();
     if ($ada) {
-        // Akun buatan Google tidak punya sandi: arahkan ke tombol Google, bukan "masuk saja"
-        if ($ada['kata_sandi'] === null) {
-            gagal('auth/use-google', 'Email ini terdaftar lewat Google.');
-        }
-        gagal('auth/email-already-in-use', 'Email ini sudah terdaftar.');
+        gagal('auth/email-already-in-use', 'Pendaftaran belum berhasil. Coba masuk atau pulihkan kata sandi.');
     }
 
     $uid = id_acak(28);
@@ -109,9 +105,8 @@ function aksi_masuk(array $in): array
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     $sandi = (string) param($in, 'password', 'string');
     $baris = q('SELECT uid, email, kata_sandi, versi_sesi FROM pengguna WHERE email = ?', [$email])->fetch();
-    if (!$baris) gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
-    if ($baris['kata_sandi'] === null) {
-        gagal('auth/use-google', 'Akun ini masuk lewat Google.');
+    if (!$baris || $baris['kata_sandi'] === null || strlen($sandi) > 72) {
+        gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
     }
     $GLOBALS['versi_login'] = $baris['versi_sesi'];
     // Setelah reset, batas percobaan untuk sandi lama tidak memblokir sandi baru.

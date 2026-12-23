@@ -76,7 +76,7 @@ Docker mengimpor `database/fokusbareng.sql` hanya saat volume kosong. Perubahan 
 Tambahan di samping email dan kata sandi, bukan pengganti. Rencana, keputusan, dan daftar tugasnya ada di `../docs/rencana-google-login.md`. Mati selama `GOOGLE_CLIENT_ID` kosong: tombol tidak muncul dan aksi `masuk_google` membalas `503 auth/google-unavailable`.
 
 - **Nyalakan:** isi `GOOGLE_CLIENT_ID` (Client ID jenis Web application, bukan rahasia) di `.env` root untuk Docker, atau di `backend/.env` untuk MAMP. Front end membaca `VITE_GOOGLE_CLIENT_ID` (Docker mengisinya dari `GOOGLE_CLIENT_ID` saat build, jadi pakai `docker compose up -d --build`).
-- **Akun:** dikunci oleh `sub` dari Google, bukan email. Email yang sudah punya kata sandi tidak ditautkan ke Google (`400 auth/account-exists-with-different-credential`). Akun buatan Google tidak punya sandi (`kata_sandi` NULL); masuk atau daftar dengan sandi untuk email itu membalas `auth/use-google`.
+- **Akun:** dikunci oleh `sub` dari Google, bukan email. Email yang sudah punya kata sandi tidak ditautkan ke Google (`400 auth/account-exists-with-different-credential`). Akun buatan Google tidak punya sandi (`kata_sandi` NULL); login dengan sandi mengembalikan `auth/invalid-credential` dan pendaftaran duplikat mengembalikan `auth/email-already-in-use` untuk kedua jenis akun.
 - **Kunci Google:** server mengambil sertifikat dari `https://www.googleapis.com/oauth2/v1/certs` dan menyimpannya satu jam di berkas sementara. Container web perlu akses internet keluar; bila Google tidak terjangkau dan cache kosong, balasannya `503 auth/google-unavailable`.
 - **Skema:** kolom `google_sub` dan `kata_sandi` boleh NULL. Volume baru sudah mendapatkannya dari `fokusbareng.sql`. Volume yang sudah berisi data dimigrasi sekali, **sebelum** image web yang baru dipasang (jalankan setelah cadangan, lihat `../docs/runbook-expo.md` bagian 5):
 
@@ -107,6 +107,10 @@ Di MAMP pakai PHP bawaan MAMP, misalnya `/Applications/MAMP/bin/php/php8.2.0/bin
 `profil_saya` menghitung poin duel normal, menang, seri, kalah, waktu fokus, sesi mandiri dan duel terakhir untuk pemilik sesi. Layar room mengambil nama pemain melalui `nama_pengguna`. Lobi kosong dibaca tiap 2,5 detik. Lobi berdua dan duel aktif dibaca setiap detik selama server merespons tepat waktu. Gunakan `FB_TEST_DB=1` hanya dengan DB_HOST, DB_PORT, DB_NAME, DB_USER dan DB_PASS yang diarahkan ke database uji kosong. Koneksi gagal akan menggagalkan rangkaian tes.
 
 ## Pemulihan kata sandi
+
+Pendaftaran dan reset memerlukan sedikitnya 15 karakter dan maksimal 72 byte. Akun lama dengan sandi 6–14 karakter masih dapat masuk. Login menampilkan anjuran memperbarui sandi. Batas percobaan berlaku untuk satu container web. Pindahkan pencatatan ke penyimpanan bersama sebelum menambah replika.
+
+Jika heartbeat berhenti lebih dari 40 detik, web menolak permintaan pemulihan sementara. Bila antrean terlambat atau percobaan habis, respons berisi `delayed: true` untuk semua alamat. Permintaan tetap diproses untuk menghindari satu alamat memblokir pengguna lain. Setelah lima kegagalan worker mencatat jumlah permintaan yang kehabisan percobaan tanpa identitas. Status bermasalah bertahan sampai permintaan diganti atau berumur satu jam.
 
 Untuk volume lama, cadangkan data lalu jalankan migrasi sekali sebelum mengganti web. Lewati migrasi jika kolom `versi_sesi`, `reset_hash` dan `reset_diminta` sudah ada. Jangan mengimpor ulang skema penuh ke volume lama.
 
@@ -146,4 +150,4 @@ curl -fsS http://127.0.0.1:8080/api/ready
 
 Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Versi lama masih dapat membaca kolom lama. Jika perlu mundur, hentikan penerimaan sesi baru dan kembalikan image sebelumnya tanpa membuang volume. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
 
-Jadwal sesi baru disimpan di server. Sesi pra-migrasi memiliki rencana NULL dan tetap bisa disimpan. Sesi yang berumur lebih dari dua jam ditandai sebagai sesi lama saat pengguna mencoba memulai lagi. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.
+Jadwal sesi baru disimpan di server. Sesi pra-migrasi memiliki rencana NULL dan tetap bisa disimpan. Untuk melanjutkan di perangkat lain, mulai sesi lalu pilih **Lanjutkan di sini**. Server mempertahankan waktu mulai, jawaban dan jeda yang sudah dicatat, lalu mengganti ID sesi dalam satu transaksi. Perangkat lama berhenti saat sinkronisasi berikutnya berhasil. Tindakan yang belum sampai ke server tetap tunduk pada batas waktu. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.

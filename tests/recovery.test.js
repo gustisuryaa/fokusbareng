@@ -33,6 +33,7 @@ vi.mock('@/services', async () => ({
   saveSoloSession: vi.fn(),
   listSoloSessions: vi.fn(async () => ({})),
   startSoloSession: vi.fn(),
+  updateSoloSession: vi.fn(),
   onConnectionChange: vi.fn(() => () => {}),
   getServerOffset: vi.fn(async () => 0),
 }))
@@ -343,4 +344,81 @@ it('Mandiri menunggu jam server sebelum menilai Check-In saat jam perangkat maju
   await vi.advanceTimersByTimeAsync(1500)
   expect(state.ready.value).toBe(true)
   expect(state.ended.value).toBe(false)
+})
+
+it('jawaban yang kehilangan respons dikonfirmasi setelah muat ulang walau batas sudah lewat', async () => {
+  const session = createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+    now: Date.now() - 259000, serverSchedule: [[240000]] })
+  setSoloSession(session, soloStore.owner)
+  api.updateSoloSession.mockRejectedValueOnce({ code: 'unavailable' }).mockResolvedValueOnce(Date.now())
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  await state.handleAnswer()
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(soloStore.session.pending.key).toBe('0-0')
+  app.unmount()
+  const restored = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(500)
+  expect(api.updateSoloSession).toHaveBeenCalledTimes(2)
+  expect(soloStore.session.answered['0-0']).toBe(true)
+  expect(restored.ended.value).toBe(false)
+})
+
+it('jawaban yang tidak sampai dan ditolak setelah batas tetap dihitung terlewat', async () => {
+  setSoloSession(createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+    now: Date.now() - 259000, serverSchedule: [[240000]] }), soloStore.owner)
+  api.updateSoloSession.mockRejectedValueOnce({ code: 'unavailable' }).mockRejectedValueOnce({ code: 'invalid-argument' })
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  await state.handleAnswer()
+  await vi.advanceTimersByTimeAsync(3500)
+  expect(state.ended.value).toBe(true)
+  expect(soloStore.result.summary.entry.endReason).toBe('missed_checkin')
+})
+
+it('perangkat lama berhenti saat sinkronisasi mendeteksi pengambilalihan', async () => {
+  setSoloSession(createSession({ id: 's', techniqueId: 'long', now: Date.now(), serverSchedule: {} }), soloStore.owner)
+  api.getServerOffset.mockRejectedValueOnce({ code: 'solo-ended' })
+  mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  expect(api.getServerOffset).toHaveBeenCalledWith('s')
+  expect(soloStore.session).toBeNull()
+  expect(router.replace).toHaveBeenCalledWith({ name: 'solo' })
+  expect(api.saveSoloSession).not.toHaveBeenCalled()
+})
+
+it('timer tetap berjalan saat sinkronisasi kedua gagal dan bisa dicoba lagi', async () => {
+  setSoloSession(createSession({ id: 's', techniqueId: 'long', now: Date.now(), serverSchedule: {} }), soloStore.owner)
+  api.getServerOffset.mockResolvedValueOnce(0).mockRejectedValueOnce({ code: 'unavailable' })
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(10500)
+  expect(state.ready.value).toBe(true)
+  expect(state.failed.value).toBe(true)
+  await state.refreshOffset()
+  expect(state.failed.value).toBe(false)
+})
+
+it('mengulang lewati jeda memakai waktu asli dari server', async () => {
+  const start = Date.now() - 26 * 60000
+  setSoloSession(createSession({ id: 's', techniqueId: 'pomodoro', now: start, serverSchedule: {} }), soloStore.owner)
+  api.updateSoloSession.mockRejectedValueOnce({ code: 'unavailable' }).mockResolvedValueOnce(start + 26 * 60000)
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  await state.handleSkip()
+  await vi.advanceTimersByTimeAsync(3500)
+  expect(soloStore.session.starts[2]).toBe(start + 26 * 60000)
+  expect(state.isBreak.value).toBe(false)
+})
+
+it('lanjut perangkat lain memakai teknik, jawaban dan jeda dari server', async () => {
+  const now = Date.now()
+  api.startSoloSession.mockResolvedValueOnce({ conflict: 'lama', canResume: true })
+    .mockResolvedValueOnce({ id: 'baru', technique: 'long', startedAt: now - 3200000, serverNow: now,
+      checkIn: true, checkIns: { 0: [240000], 2: [] }, answered: { '0-0': true }, starts: { 2: now - 1000 } })
+  const state = mount(Solo, {})
+  await state.startSession()
+  expect(state.conflict.value.conflict).toBe('lama')
+  await state.startSession({ resume: 'lama' })
+  expect(api.startSoloSession).toHaveBeenLastCalledWith(expect.objectContaining({ resume: 'lama' }))
+  expect(soloStore.session).toMatchObject({ id: 'baru', techniqueId: 'long', answered: { '0-0': true }, starts: { 2: now - 1000 } })
 })

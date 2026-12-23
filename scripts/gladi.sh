@@ -44,6 +44,15 @@ check() {
 }
 check health 200 ok
 check ready 200 ready
+for asset in public/*; do
+  curl -fsS "$base/${asset#public/}" -o "$tmp/asset"
+  cmp "$asset" "$tmp/asset"
+done
+curl -fsSI "$base/" > "$tmp/headers"
+grep -qi '^Content-Security-Policy: .*frame-ancestors' "$tmp/headers"
+if grep -qi '^Strict-Transport-Security:' "$tmp/headers"; then exit 1; fi
+curl -fsSI -H 'Host: fokusbareng.my.id' -H 'X-Forwarded-Proto: https' "$base/" > "$tmp/headers"
+grep -qi '^Strict-Transport-Security: max-age=86400' "$tmp/headers"
 for host in fokusbareng.my.id www.fokusbareng.my.id; do
   for proto in http https; do
     route='/room/latihan?mode=demo&asal=expo'
@@ -96,10 +105,26 @@ check_profile() {
 }
 check_profile 200 '"name":"Uji SJK"'
 # Hanya database uji acak. Simulasikan skema lama, verifikasi data dan jalur email HTTP.
-sql fokusbareng -e 'ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana; ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut;'
+compose stop email
+sql fokusbareng -e "INSERT INTO sesi_mandiri SELECT 'gladi-migrasi',uid,'satu_blok',15,NOW() - INTERVAL 15 MINUTE,NOW(),1,1,3,'selesai' FROM pengguna WHERE email='$suffix@example.test';
+ ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana;
+ ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut, DROP COLUMN reset_diminta, DROP COLUMN reset_hash, DROP COLUMN versi_sesi;"
+# Bandingkan seluruh kolom lama pada semua tabel, termasuk relasi, tier dan riwayat.
+sql fokusbareng -e "SELECT CONCAT('SELECT ',GROUP_CONCAT(column_name ORDER BY ordinal_position),' FROM ',table_name,';')
+ FROM information_schema.columns WHERE table_schema=DATABASE() GROUP BY table_name ORDER BY table_name" > "$tmp/legacy.sql"
+test "$(wc -l < "$tmp/legacy.sql")" -eq 10
+sql fokusbareng < "$tmp/legacy.sql" > "$tmp/before"
 check ready 503 unavailable
 check health 200 ok
+sql fokusbareng < database/migrasi-reset-sandi.sql
+check ready 503 unavailable
 sql fokusbareng < database/migrasi-keandalan.sql
+sql fokusbareng < "$tmp/legacy.sql" > "$tmp/after"
+LC_ALL=C sort "$tmp/before" > "$tmp/old"
+LC_ALL=C sort "$tmp/after" > "$tmp/new"
+cmp "$tmp/old" "$tmp/new"
+echo "Semua kolom lama 10 tabel cocok setelah dua migrasi."
+compose start --wait email
 check ready 200 ready
 check_profile 200 '"name":"Uji SJK"'
 curl -fsS -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\"}" "$base/api/index.php?aksi=minta_reset"
@@ -109,11 +134,25 @@ for n in 1 2 3 4 5 6 7 8 9 10; do
   sleep 1
 done
 grep -Eq '#token=[a-f0-9]{64}$' "$tmp/link"
-sed 's/^.*#token=\(.*\)$/{"token":"\1","password":"sandi-uji-baru"}/' "$tmp/link" > "$tmp/reset"
+sed 's/^.*#token=\(.*\)$/{"token":"\1","password":"sandi-uji-baru-2026"}/' "$tmp/link" > "$tmp/reset"
 curl -fsS -H 'Content-Type: application/json' -d @"$tmp/reset" "$base/api/index.php?aksi=reset_sandi"
 check_profile 401 'auth/not-signed-in'
-curl -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\",\"password\":\"sandi-uji-baru\"}" "$base/api/index.php?aksi=masuk" -o "$tmp/akun"
+curl -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\",\"password\":\"sandi-uji-baru-2026\"}" "$base/api/index.php?aksi=masuk" -o "$tmp/akun"
 check_profile 200 '"name":"Uji SJK"'
+# Kegagalan final tetap terpantau setelah token kedaluwarsa, tanpa mengirim email.
+sql fokusbareng -e "UPDATE pengguna SET reset_diminta=NOW()-INTERVAL 16 MINUTE,reset_coba=5,reset_berikut=NOW()-INTERVAL 10 MINUTE WHERE email='$suffix@example.test'"
+for n in 1 2 3 4 5; do
+  if compose exec -T email test -f /run/fb/delayed; then break; fi
+  sleep 1
+done
+curl -fsS -H 'Content-Type: application/json' -d '{"email":"tidak-ada@example.test"}' "$base/api/index.php?aksi=minta_reset" > "$tmp/delay"
+grep -q '"delayed":true' "$tmp/delay"
+sql fokusbareng -e "UPDATE pengguna SET reset_diminta=NULL,reset_coba=0,reset_berikut=NULL WHERE email='$suffix@example.test'"
+for n in 1 2 3 4 5; do
+  if compose exec -T email test ! -f /run/fb/delayed; then break; fi
+  sleep 1
+done
+compose exec -T email test ! -f /run/fb/delayed
 before=$(counts fokusbareng)
 test -n "$before"
 dump=$(sh scripts/backup.sh)

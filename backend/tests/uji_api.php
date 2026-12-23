@@ -138,6 +138,14 @@ try {
     q('UPDATE pengguna SET reset_berikut = NOW(3) WHERE uid = ?', [$C]);
     cek(kirim_reset(fn () => true));
     ok('klaim reset pulih, payload stabil dan akun lain tidak tertahan');
+    q('UPDATE pengguna SET reset_diminta = NOW(3), reset_coba = 0, reset_hash = NULL WHERE uid = ?', [$C]);
+    for ($attempt = 1; $attempt <= 5; $attempt++) {
+        q('UPDATE pengguna SET reset_berikut = NOW(3) WHERE uid = ?', [$C]);
+        cek(kirim_reset(fn () => false));
+    }
+    cek(!kirim_reset(fn () => true));
+    sama((int) q('SELECT reset_coba FROM pengguna WHERE uid = ?', [$C])->fetchColumn(), 5);
+    ok('berhenti setelah lima kegagalan');
     $alamat = ['email' => "$B@uji.test"];
     sebagai(null, 'minta_reset', ['email' => 'tidak-ada@example.test']);
     cek(!kirim_reset(fn () => true));
@@ -149,8 +157,9 @@ try {
     }));
     sebagai(null, 'minta_reset', $alamat);
     cek(!kirim_reset(fn () => true));
-    $ubah = ['token' => $token, 'password' => 'sandi-baru'];
+    $ubah = ['token' => $token, 'password' => 'sandi-baru-lulus'];
     harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', ['token' => str_repeat('0', 64)] + $ubah));
+    harus_gagal('invalid-argument', fn () => sebagai(null, 'reset_sandi', ['password' => 'lama123'] + $ubah));
     sebagai(null, 'reset_sandi', $ubah);
     harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', $ubah));
     sama(aksi_masuk($alamat + $ubah)['uid'], $B);
@@ -168,10 +177,10 @@ try {
     $_SESSION = [];
     harus_gagal('auth/invalid-email', fn () => aksi_daftar(['name' => 'X', 'email' => 'bukan-email', 'password' => 'rahasia']));
     harus_gagal('invalid-argument', fn () => aksi_daftar(['name' => 'X', 'email' => 'x@uji.test', 'password' => '123']));
-    foreach (["abc\0def", 'ééé', str_repeat('a', 73)] as $sandi) {
+    foreach (["abc\0def", 'ééé', str_repeat('a', 14), str_repeat('a', 73)] as $sandi) {
         harus_gagal('invalid-argument', fn () => aksi_daftar(['name' => 'X', 'email' => 'x@uji.test', 'password' => $sandi]));
     }
-    harus_gagal('auth/email-already-in-use', fn () => aksi_daftar(['name' => 'X', 'email' => "$A@uji.test", 'password' => 'rahasia']));
+    harus_gagal('auth/email-already-in-use', fn () => aksi_daftar(['name' => 'X', 'email' => "$A@uji.test", 'password' => 'rahasia-panjang']));
     harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$A@uji.test", 'password' => 'salah']));
     harus_gagal('auth/not-signed-in', fn () => sebagai(null, 'buat_room'));
     sama(sebagai($A, 'nama_pengguna', ['p_uid' => $A]), 'Gusti');
@@ -395,6 +404,14 @@ try {
     $lewati = ['p_id' => $uji['id'], 'p_aksi' => 'lewati', 'p_key' => '2'];
     $lanjut = sebagai($C, 'update_mandiri', $lewati);
     sama(sebagai($C, 'update_mandiri', $lewati), $lanjut);
+    $resumed = sebagai($C, 'mulai_sesi_mandiri', ['p_teknik' => 'block', 'p_check_in' => true, 'p_lanjut' => $uji['id']]);
+    sama($resumed['technique'], 'long');
+    sama($resumed['starts'][2], $lanjut);
+    sama($resumed['checkIn'], false);
+    harus_gagal('invalid-argument', fn () => sebagai($C, 'update_mandiri', $lewati));
+    harus_gagal('solo-ended', fn () => sebagai($C, 'update_mandiri', ['p_id' => $uji['id'], 'p_aksi' => 'waktu']));
+    cek(sebagai($C, 'update_mandiri', ['p_id' => $resumed['id'], 'p_aksi' => 'waktu']) >= $resumed['serverNow']);
+    $uji = $resumed;
     $rekap = ['p_id' => $uji['id'], 'p_selesai' => $lanjut, 'p_penuh' => false, 'p_alasan' => 'manual'];
     harus_gagal('invalid-argument', fn () => sebagai($C, 'simpan_sesi_mandiri', $rekap + ['p_menit' => 55]));
     sama(sebagai($C, 'simpan_sesi_mandiri', $rekap + ['p_menit' => 50]), $uji['id']);
@@ -433,6 +450,13 @@ try {
     mundur('sesi_mandiri_berjalan', 'waktu_mulai', $lama['checkIns'][0][0], 'uid = ?', [$A]);
     sebagai($A, 'update_mandiri', $aksi);
     sebagai($A, 'update_mandiri', $aksi);
+    $resumed = sebagai($A, 'mulai_sesi_mandiri', $opsi + ['p_lanjut' => $lama['id']]);
+    sama($resumed['answered']['0-0'], true);
+    sama($resumed['checkIns'], $lama['checkIns']);
+    sama($resumed['blockMin'], 25);
+    cek($resumed['serverNow'] > $resumed['startedAt']);
+    sama(sebagai($A, 'mulai_sesi_mandiri', $opsi + ['p_lanjut' => $lama['id']])['conflict'], $resumed['id']);
+    $lama = $resumed;
     $s2 = sebagai($A, 'mulai_sesi_mandiri', $opsi + ['p_ganti' => $lama['id']]);
     mundur('sesi_mandiri_berjalan', 'waktu_mulai', 15 * $MIN, 'uid = ?', [$A]);
     $now = $s2['startedAt'];

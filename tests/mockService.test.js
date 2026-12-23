@@ -91,16 +91,16 @@ describe('mock services', () => {
   })
 
   it('daftar, masuk, keluar', async () => {
-    const user = await mock.signUp({ name: 'Gusti', email: 'Gusti@students.uii.ac.id', password: 'rahasia1' })
+    const user = await mock.signUp({ name: 'Gusti', email: 'Gusti@students.uii.ac.id', password: 'rahasia-panjang1' })
     expect(user.name).toBe('Gusti')
     await mock.signOut()
     await expect(mock.signIn({ email: 'gusti@students.uii.ac.id', password: 'salah' })).rejects.toMatchObject({
       code: 'auth/invalid-credential',
     })
-    await expect(mock.signUp({ name: 'Lain', email: 'gusti@students.uii.ac.id', password: 'rahasia2' })).rejects.toMatchObject({
+    await expect(mock.signUp({ name: 'Lain', email: 'gusti@students.uii.ac.id', password: 'rahasia-panjang2' })).rejects.toMatchObject({
       code: 'auth/email-already-in-use',
     })
-    expect((await mock.signIn({ email: 'gusti@students.uii.ac.id', password: 'rahasia1' })).uid).toBe(user.uid)
+    expect((await mock.signIn({ email: 'gusti@students.uii.ac.id', password: 'rahasia-panjang1' })).uid).toBe(user.uid)
   })
 
   it('bentuk room sama dengan struktur-data.md', () => {

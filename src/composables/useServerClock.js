@@ -12,7 +12,7 @@ export function seedSoloClock(id, startedAt) {
   seed = { id, origin: startedAt - performance.now() }
 }
 
-export function useServerClock(session = null) {
+export function useServerClock(session = null, onSessionEnd) {
   const solo = Boolean(session)
   let origin = solo && seed && seed.id === session.id ? seed.origin : null
   if (solo) seed = null
@@ -29,14 +29,16 @@ export function useServerClock(session = null) {
     if (syncing) return
     syncing = true
     try {
-      const next = await getServerOffset()
+      const next = await getServerOffset(session?.verified ? session.id : undefined)
       if (!unmounted && Number.isFinite(next)) {
         origin = Date.now() + next - performance.now()
         ready.value = true
         failed.value = false
         now.value = read()
       }
-    } catch {
+    } catch (error) {
+      if (unmounted) return
+      if (error?.code === 'solo-ended') return onSessionEnd?.()
       failed.value = true
     } finally {
       syncing = false

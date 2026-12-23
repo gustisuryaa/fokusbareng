@@ -257,8 +257,8 @@ export function onConnectionChange(callback) {
 
 // Belajar Mandiri
 
-export const startSoloSession = ({ technique, checkIn, blockMin, replace }) =>
-  rpc('mulai_sesi_mandiri', { p_teknik: technique, p_check_in: checkIn, p_blok: blockMin, p_ganti: replace })
+export const startSoloSession = ({ technique, checkIn, blockMin, replace, resume }) =>
+  rpc('mulai_sesi_mandiri', { p_teknik: technique, p_check_in: checkIn, p_blok: blockMin, p_ganti: replace, p_lanjut: resume })
 
 export const updateSoloSession = (id, action, key) =>
   rpc('update_mandiri', { p_id: id, p_aksi: action, p_key: key })
@@ -327,9 +327,9 @@ export function listenRoom(roomId, callback, onRead) {
 }
 
 // Selisih jam perangkat dan server, dihitung dari waktu pulang-pergi satu panggilan
-export async function getServerOffset() {
+export async function getServerOffset(soloId) {
   const sentAt = Date.now()
-  const server = Number(await rpc('waktu_server'))
+  const server = Number(soloId ? await updateSoloSession(soloId, 'waktu') : await rpc('waktu_server'))
   const receivedAt = Date.now()
   offsetMs = server - Math.round((sentAt + receivedAt) / 2)
   return offsetMs

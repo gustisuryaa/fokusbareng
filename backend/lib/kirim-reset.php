@@ -33,7 +33,7 @@ function kirim_reset(callable $kirim): bool
         q('UPDATE pengguna SET reset_hash = ?, reset_berikut = NULL' . $where,
           [hash('sha256', $token, true), ...$claim]);
     } else {
-        $delay = 15 * (2 ** (int) $akun['reset_coba']);
+        $delay = $claim[2] >= 5 ? 0 : 15 * (2 ** (int) $akun['reset_coba']);
         q('UPDATE pengguna SET reset_berikut = NOW(3) + INTERVAL ? SECOND' . $where, [$delay, ...$claim]);
         error_log('Pengiriman reset gagal. Periksa layanan email.');
     }
@@ -61,6 +61,7 @@ function kirim_resend(string $email, string $url, string $id): bool
 function proses_email(callable $kirim): void
 {
     $reconnect = false;
+    $previousFailures = 0;
     while (true) {
         try {
             if ($reconnect) db(true);
@@ -70,6 +71,14 @@ function proses_email(callable $kirim): void
                 $delayed = dirname($pulse) . '/delayed';
                 $late = q('SELECT 1 FROM pengguna WHERE reset_hash IS NULL AND kata_sandi IS NOT NULL
                     AND reset_diminta BETWEEN NOW(3) - INTERVAL 15 MINUTE AND NOW(3) - INTERVAL 2 MINUTE LIMIT 1')->fetchColumn();
+                // Pertahankan alarm satu jam, termasuk proses yang mati saat klaim terakhir.
+                $failures = (int) q('SELECT COUNT(*) FROM pengguna WHERE reset_diminta > NOW(3) - INTERVAL 1 HOUR
+                    AND reset_hash IS NULL AND reset_coba >= 5 AND reset_berikut <= NOW(3)')->fetchColumn();
+                if ($failures !== $previousFailures) {
+                    error_log("Reset kehabisan percobaan dalam satu jam terakhir: $failures");
+                    $previousFailures = $failures;
+                }
+                $late = $late || $failures;
                 if ($late) touch($delayed);
                 elseif (is_file($delayed)) unlink($delayed);
                 touch($pulse);

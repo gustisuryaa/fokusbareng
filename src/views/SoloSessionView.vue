@@ -8,6 +8,7 @@ import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import CheckInDialog from '@/components/arena/CheckInDialog.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
 import { playCheckInChime, playFinishChime } from '@/composables/useCheckInSound'
@@ -38,7 +39,13 @@ import { TAB_ID, setSoloResult, setSoloSession, soloStore } from '@/stores/soloS
 
 const router = useRouter()
 const owner = soloStore.owner
-const { now, read, ready, failed, refreshOffset } = useServerClock(soloStore.session)
+const { now, read, ready, failed, refreshOffset } = useServerClock(soloStore.session, () => {
+  if (!isActive()) return
+  handedOff = true
+  setSoloSession(null, owner)
+  showToast('Sesi sudah selesai atau dilanjutkan di perangkat lain.')
+  backToSolo()
+})
 const busy = ref(false)
 
 // Salinan lokal tetap ada setelah sesi berakhir, supaya dialog "Waktu habis" masih bisa tampil
@@ -117,18 +124,36 @@ watch(
   },
 )
 
-async function handleAnswer() {
-  if (!active.value || busy.value) return
-  const key = active.value.key
+let retryTimer
+async function syncAction() {
+  if (!isActive() || busy.value || !session.value.pending) return
+  clearTimeout(retryTimer)
+  const { action, key } = session.value.pending
   busy.value = true
   try {
-    if (session.value.verified) await updateSoloSession(session.value.id, 'jawab', key)
-    update(answerCheckIn(session.value, key))
+    const at = await updateSoloSession(session.value.id, action, key)
+    if (!isActive()) return
+    const next = action === 'jawab' ? answerCheckIn(session.value, key) : skipBreak(session.value, at)
+    update({ ...next, pending: null })
   } catch (error) {
-    showToast(error.message || 'Jawaban belum terkirim. Coba lagi.')
+    if (!isActive()) return
+    if (error.code === 'invalid-argument') {
+      update({ ...session.value, pending: null })
+      showToast(error.message)
+    } else if (error.code !== 'auth/not-signed-in') {
+      retryTimer = setTimeout(syncAction, error.retryMs ?? 3000)
+    }
   } finally {
     busy.value = false
   }
+}
+
+function handleAnswer() {
+  if (!active.value || busy.value || session.value.pending) return
+  const key = active.value.key
+  if (!session.value.verified) return update(answerCheckIn(session.value, key))
+  update({ ...session.value, pending: { action: 'jawab', key } })
+  return syncAction()
 }
 
 function update(next) {
@@ -137,19 +162,11 @@ function update(next) {
   setSoloSession(next, owner)
 }
 
-async function handleSkip() {
-  if (busy.value) return
-  busy.value = true
-  try {
-    const at = session.value.verified
-      ? await updateSoloSession(session.value.id, 'lewati', String(segment.value.index + 1))
-      : read()
-    update(skipBreak(session.value, at))
-  } catch (error) {
-    showToast(error.message || 'Istirahat belum dilewati.')
-  } finally {
-    busy.value = false
-  }
+function handleSkip() {
+  if (busy.value || session.value.pending || !isBreak.value) return
+  if (!session.value.verified) return update(skipBreak(session.value, read()))
+  update({ ...session.value, pending: { action: 'lewati', key: String(segment.value.index + 1) } })
+  return syncAction()
 }
 
 // Hasil dibawa ke Rangkuman, yang menyimpannya ke database. go = false saat dialog "Waktu habis" tampil dulu.
@@ -200,7 +217,7 @@ function confirmEnd() {
 }
 
 watch(now, (time) => {
-  if (!isActive() || !ready.value || busy.value) return
+  if (!isActive() || !ready.value || busy.value || session.value.pending) return
   const stop = getStopPoint(session.value, time, { strict: resuming })
   if (stop) {
     stopSession(stop)
@@ -218,7 +235,7 @@ watch(now, (time) => {
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena
 onBeforeRouteLeave(() => {
-  if (!isActive() || !ready.value) return true
+  if (!isActive() || !ready.value || session.value.pending) return true
   exitOpen.value = true
   return false
 })
@@ -250,6 +267,11 @@ function onHide() {
 
 function onReturn() {
   if (!isActive() || !ready.value || !session.value.hiddenAt) return
+  if (session.value.pending) {
+    resuming = true
+    syncAction()
+    return
+  }
   const time = read()
   const stop = getStopPoint(session.value, time)
   if (stop) {
@@ -283,19 +305,26 @@ onMounted(() => {
   // Tab yang terakhir membuka sesi menjadi pemiliknya; tab lama pindah ke Dasbor.
   // hiddenAt dari tab sebelumnya dinilai di detak pertama.
   update({ ...session.value, tabId: TAB_ID })
+  syncAction()
   window.addEventListener('pagehide', onHide)
   window.addEventListener('beforeunload', onBeforeUnload)
 })
 
 onBeforeUnmount(() => {
+  handedOff = true
+  clearTimeout(retryTimer)
   window.removeEventListener('pagehide', onHide)
   window.removeEventListener('beforeunload', onBeforeUnload)
 })
 </script>
 
 <template>
-  <main v-if="session && !ready" class="session__body" role="status">
-    <p>{{ failed ? 'Koneksi terputus. Waktu sesi tetap berjalan di server.' : 'Menyinkronkan waktu sesi…' }}</p>
+  <main v-if="session && session.pending" class="session__body" role="status">
+    <p><AppIcon name="alert" /> Menunggu konfirmasi server. Timer tetap berjalan.</p>
+    <AppButton :disabled="busy" @click="syncAction">Coba lagi</AppButton>
+  </main>
+  <main v-else-if="session && !ready" class="session__body" role="status">
+    <p><AppIcon v-if="failed" name="alert" /> {{ failed ? 'Koneksi terputus. Waktu sesi tetap berjalan di server.' : 'Menyinkronkan waktu sesi…' }}</p>
     <AppButton v-if="failed" @click="refreshOffset">Coba lagi</AppButton>
   </main>
   <div v-else-if="session && segment" class="session">
@@ -306,6 +335,10 @@ onBeforeUnmount(() => {
 
     <main class="session__body">
       <h1 class="visually-hidden">Sesi Belajar Mandiri</h1>
+      <div v-if="failed && !ended" role="status">
+        <p><AppIcon name="alert" /> Sinkronisasi terputus. Timer tetap berjalan.</p>
+        <AppButton @click="refreshOffset">Coba lagi</AppButton>
+      </div>
       <div class="session__chips">
         <p class="caption-12-semibold session__chip">{{ technique.name }}</p>
         <p class="caption-12-semibold session__chip" :class="{ 'session__chip--break': isBreak }">{{ statusText }}</p>

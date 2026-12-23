@@ -2,7 +2,7 @@
 // Pelakunya selalu pengguna yang sedang masuk di tab ini.
 
 import { ERROR_CODES, ServiceError } from '../errors.js'
-import { PASSWORD_MIN_LENGTH, isEmailValid } from '../../lib/validation.js'
+import { isPasswordValid, isEmailValid } from '../../lib/validation.js'
 import { mergeReadableNotes } from '../../domain/referee.js'
 import * as ops from './ops.js'
 import { addAuthListener, addRoomListener, clone, commit, notifyAuth, randomId, setSession, state } from './store.js'
@@ -33,7 +33,7 @@ export async function signUp({ name, email, password }) {
   if (cleanName.length < 1 || cleanName.length > 60) {
     throw new ServiceError(ERROR_CODES.INVALID_ARGUMENT, 'Nama harus 1 sampai 60 karakter.')
   }
-  if (!isEmailValid(key) || String(password ?? '').length < PASSWORD_MIN_LENGTH) {
+  if (!isEmailValid(key) || !isPasswordValid(password)) {
     throw new ServiceError(ERROR_CODES.INVALID_ARGUMENT, 'Email atau kata sandi tidak valid.')
   }
   if (state.db.accounts[key]) {

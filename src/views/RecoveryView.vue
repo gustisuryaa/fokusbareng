@@ -18,6 +18,7 @@ const password = ref('')
 const confirm = ref('')
 const busy = ref(false)
 const done = ref(false)
+const delayed = ref(false)
 const error = ref('')
 const field = ref('')
 const emailInput = ref(null)
@@ -67,7 +68,7 @@ async function submit() {
   error.value = ''
   try {
     if (reset) await resetPassword(token, password.value)
-    else await requestPasswordReset(email.value.trim())
+    else delayed.value = (await requestPasswordReset(email.value.trim()))?.delayed
     password.value = confirm.value = ''
     rememberInvite()
     done.value = true
@@ -92,6 +93,7 @@ async function submit() {
       <template v-else-if="done">
         <h1 class="heading-28" role="status">{{ reset ? 'Kata sandi diperbarui' : 'Periksa emailmu' }}</h1>
         <p v-if="reset">Semua sesi sebelumnya telah berakhir. Masuk lagi dengan kata sandi baru. Jika room belum terbuka, buka kembali undangan asli.</p>
+        <p v-else-if="delayed" role="status">Pengiriman sedang terlambat. Periksa kotak masuk dan spam. Jika tautan belum tiba dalam 15 menit, minta lagi.</p>
         <p v-else>Jika email ini terdaftar dengan kata sandi, kamu akan menerima tautan yang berlaku 15 menit. Periksa juga folder spam. Jika belum masuk, coba lagi setelah 15 menit.</p>
       </template>
       <template v-else>

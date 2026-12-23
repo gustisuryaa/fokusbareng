@@ -25,7 +25,11 @@ monitor() {
   heartbeat=0
   while :; do
     state=/fail
-    if [ "$service" = email ]; then
+    if [ "$service" = public ]; then
+      reply=$(curl -q --noproxy '*' -sS --max-time 5 -w '%{http_code}' https://fokusbareng.my.id/api/ready) || reply=''
+      [ "$reply" != '{"status":"ready"}200' ] || state=ok
+      printf '%s public=%s\n' "$(date '+%F %T')" "$state"
+    elif [ "$service" = email ]; then
       status=$(docker compose --profile email ps --format '{{.Health}}' email 2>/dev/null) || status=''
       [ "$status" != healthy ] || state=ok
       printf '%s email=%s\n' "$(date '+%F %T')" "$state"
@@ -62,12 +66,16 @@ monitor() {
       fi
       previous=$state
     fi
-    sleep 2 || break
+    if [ "$service" = public ]; then sleep 15 || break; else sleep 2 || break; fi
   done
 }
 url=${HC_PING_URL:-}
 unset HC_PING_URL
 case "${1:-}" in
+  --public)
+    [ -z "$url" ] || validate_url "$url"
+    monitor public "$url"
+    ;;
   --email)
     cd "$(dirname "$0")/.."
     [ -z "$url" ] || validate_url "$url"
@@ -95,5 +103,5 @@ case "${1:-}" in
     [ -z "$url" ] || validate_url "$url"
     monitor ready "$url"
     ;;
-  *) echo "Gunakan sh scripts/monitor-expo.sh [--split|--email]" >&2; exit 1 ;;
+  *) echo "Gunakan sh scripts/monitor-expo.sh [--split|--email|--public]" >&2; exit 1 ;;
 esac

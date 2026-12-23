@@ -29,7 +29,9 @@ describe('angka di backend/aturan.json sama dengan gameRules.js', () => {
   it('mode normal', () => expect(aturan.normal).toEqual(expected(NORMAL_RULES)))
   it('mode demo', () => expect(aturan.demo).toEqual(expected(DEMO_RULES)))
   it('Belajar Mandiri', () => {
-    expect(aturan.solo).toEqual({ minutesPerPoint: SOLO_RULES.minutesPerPoint, maxFocusMin: SOLO_RULES.maxFocusMin })
+    expect(aturan.solo).toEqual({ minutesPerPoint: SOLO_RULES.minutesPerPoint, maxFocusMin: SOLO_RULES.maxFocusMin,
+      techniques: Object.fromEntries(SOLO_RULES.techniques.map(t => [t.id, [t.focusMin, t.breakMin, t.rounds]])),
+    })
   })
 })
 

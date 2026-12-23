@@ -11,6 +11,12 @@ sleep() {
 }
 curl() {
   case "$*" in
+    *https://fokusbareng.my.id/api/ready)
+      case "$tick" in
+        2) echo '{"status":"ready"}200' ;;
+        4) echo '<html>error</html>200' ;;
+        *) return 28 ;;
+      esac ;;
     */api/health) [ "$tick" != 6 ] || return 7; echo 200 ;;
     */api/ready)
       case "$tick" in
@@ -76,3 +82,19 @@ echo "Monitor lokal dan simulasi cloud lulus."
 6 ok'
 ) > "$tmp/output"
 echo "Status web dan MySQL terpisah."
+(
+  tick=0
+  set --
+  unset HC_PING_URL
+  sleep() { return 1; }
+  . ./scripts/monitor-expo.sh
+  docker() { echo unhealthy; }
+  : > "$tmp/events"
+  for tick in 2 4 6; do monitor public dummy; done
+  monitor email dummy
+  test "$(cat "$tmp/events")" = '2 ok
+4 fail
+6 fail
+6 fail'
+) > "$tmp/output"
+echo "Monitor domain dan pengirim lulus."
