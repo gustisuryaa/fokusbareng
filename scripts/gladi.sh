@@ -50,9 +50,12 @@ for asset in public/*; do
 done
 curl -fsSI "$base/" > "$tmp/headers"
 grep -qi '^Content-Security-Policy: .*frame-ancestors' "$tmp/headers"
+if grep -qi 'cloudflareinsights' "$tmp/headers"; then exit 1; fi
 if grep -qi '^Strict-Transport-Security:' "$tmp/headers"; then exit 1; fi
 curl -fsSI -H 'Host: fokusbareng.my.id' -H 'X-Forwarded-Proto: https' "$base/" > "$tmp/headers"
 grep -qi '^Strict-Transport-Security: max-age=86400' "$tmp/headers"
+grep -Fiq "script-src 'self' https://accounts.google.com/gsi/client; script-src-elem 'self' https://accounts.google.com/gsi/client https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/;" "$tmp/headers"
+grep -Fiq "connect-src 'self' https://accounts.google.com/gsi/;" "$tmp/headers"
 for host in fokusbareng.my.id www.fokusbareng.my.id; do
   for proto in http https; do
     route='/room/latihan?mode=demo&asal=expo'
