@@ -3,6 +3,7 @@ import { createRenderer, h, nextTick, reactive, ssrContextKey } from 'vue'
 import { authStore } from '@/stores/authStore'
 import { selectSoloOwner, setSoloSession, setSoloResult, soloStore } from '@/stores/soloStore'
 import { createSession } from '@/domain/solo'
+import Recovery from '@/views/RecoveryView.vue'
 import Arena from '@/views/ArenaView.vue'
 import Lobby from '@/views/LobbyView.vue'
 import Result from '@/views/ResultView.vue'
@@ -11,16 +12,19 @@ import SoloSession from '@/views/SoloSessionView.vue'
 import SoloSummary from '@/views/SoloSummaryView.vue'
 import * as api from '@/services'
 
-const router = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), guard: null }))
+const route = vi.hoisted(() => ({ query: { mode: 'demo' }, hash: '' }))
+const router = vi.hoisted(() => ({ resolve: ({ query }) => ({ href: query.redirect }), replace: vi.fn(), push: vi.fn(), guard: null }))
 vi.mock('vue-router', () => ({
   useRouter: () => router,
-  useRoute: () => ({ query: { mode: 'demo' } }),
+  useRoute: () => route,
   onBeforeRouteLeave: (fn) => { router.guard = fn },
   RouterLink: {},
 }))
 vi.mock('@/services', async () => ({
   ...await import('@/services/errors'),
   DATA_SOURCE: 'php',
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
   openRoom: vi.fn(),
   listenRoom: vi.fn(),
   readRoom: vi.fn(),
@@ -421,4 +425,77 @@ it('lanjut perangkat lain memakai teknik, jawaban dan jeda dari server', async (
   await state.startSession({ resume: 'lama' })
   expect(api.startSoloSession).toHaveBeenLastCalledWith(expect.objectContaining({ resume: 'lama' }))
   expect(soloStore.session).toMatchObject({ id: 'baru', techniqueId: 'long', answered: { '0-0': true }, starts: { 2: now - 1000 } })
+})
+
+it.each([2, 10, 11])('Mandiri menghitung %i detik di luar tab tanpa waktu menunggu jawaban', async seconds => {
+  const response = Promise.withResolvers()
+  api.updateSoloSession.mockReturnValueOnce(response.promise)
+  setSoloSession(createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+    now: Date.now() - 241000, serverSchedule: [[240000]] }), soloStore.owner)
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  const action = state.handleAnswer()
+  state.onHide()
+  await vi.advanceTimersByTimeAsync(seconds * 1000)
+  state.onReturn()
+  await vi.advanceTimersByTimeAsync(10000)
+  response.resolve(Date.now())
+  await action
+  await vi.advanceTimersByTimeAsync(500)
+  if (seconds > 10) expect(soloStore.result.summary.entry.endReason).toBe('left_tab')
+  else expect(soloStore.session?.answered['0-0']).toBe(true)
+})
+
+it('muat ulang saat konfirmasi tertunda tidak memperpanjang waktu keluar tab', async () => {
+  const response = Promise.withResolvers()
+  api.updateSoloSession.mockRejectedValueOnce({ code: 'unavailable' }).mockReturnValueOnce(response.promise)
+  setSoloSession(createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+    now: Date.now() - 241000, serverSchedule: [[240000]] }), soloStore.owner)
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  await state.handleAnswer()
+  state.onHide()
+  app.unmount()
+  await vi.advanceTimersByTimeAsync(2000)
+  mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(12000)
+  response.resolve(Date.now())
+  await vi.advanceTimersByTimeAsync(500)
+  expect(soloStore.session?.answered['0-0']).toBe(true)
+})
+
+it.each([
+  ['/room/latihan?mode=demo', 899999, '/room/latihan?mode=demo'],
+  ['/room/latihan', 900000, '/masuk'],
+  ['//example.test', 100, '/masuk'],
+  [null, 100, '/masuk'],
+])('pemulihan ulang menjaga tujuan %s sesuai waktu server (%i ms)', async (path, elapsed, expected) => {
+  const storage = new Map()
+  vi.stubGlobal('localStorage', {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key),
+  })
+  Object.assign(route, { name: 'reset', query: {}, hash: '#token=invalid' })
+  expect(mount(Recovery, {}).invalid.value).toBe(true)
+  app.unmount()
+  const start = 1000000
+  for (const [query, serverNow] of [[{ redirect: path }, start], [{ retry: '1' }, start + 50]]) {
+    Object.assign(route, { name: 'forgot', query })
+    api.requestPasswordReset.mockResolvedValueOnce({ serverNow })
+    const form = mount(Recovery, {})
+    form.email.value = 'latihan@example.test'
+    await form.submit()
+    expect(form.done.value).toBe(true)
+    app.unmount()
+  }
+  Object.assign(route, { name: 'reset', query: {}, hash: '#token=' + 'a'.repeat(64) })
+  api.resetPassword.mockResolvedValueOnce({ serverNow: start + elapsed })
+  const form = mount(Recovery, {})
+  form.password.value = form.confirm.value = 'sandi-latihan-baru'
+  await form.submit()
+  expect(form.done.value).toBe(true)
+  expect(form.loginUrl.value).toBe(expected)
+  expect(storage.size).toBe(0)
+  Object.assign(route, { name: undefined, query: { mode: 'demo' }, hash: '' })
 })

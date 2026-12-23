@@ -99,7 +99,7 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 
 - [ ] `docker compose --profile tunnel pull`. Versi `cloudflared` dipatok di `docker-compose.yml`. Bila tag-nya tidak ada, perintah ini gagal sekarang, bukan di hari expo.
 - [ ] `docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel`
-- [ ] `docker compose --profile tunnel --profile email ps -a`: `db` berstatus `Up ... (healthy)`, `web` dan `tunnel` berstatus `Up`.
+- [ ] `docker compose --profile tunnel --profile email ps -a`: pastikan web, db dan email healthy serta tunnel berjalan.
 - [ ] Dari ponsel di **data seluler** (bukan Wi-Fi rumah): buka `https://fokusbareng.my.id`, daftar, buat room, ajak ponsel kedua lewat tautan, main satu battle demo.
 - [ ] Buat cadangan (bagian 5). Simpan di luar folder proyek.
 - [ ] Setelah uji terakhir, jangan pasang pembaruan macOS, Docker Desktop, atau `cloudflared` sampai expo selesai.
@@ -177,7 +177,7 @@ sh scripts/backup.sh
 
 `sh scripts/gladi.sh` memakai proyek Compose acak, port lokal dinamis dan volume uji baru. Tunnel tidak dinyalakan. Siapkan Docker Desktop dengan Compose yang mendukung `!override`, PHP 8.3 dengan pdo_mysql dan mbstring, Node 24 dan paket dari `npm ci`. Skrip otomatis mencari PHP di MAMP bila perintah php tidak ditemukan.
 
-Skrip memeriksa [otorisasi 28 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Pastikan muncul `Otorisasi: 28 aksi, 20 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
+Skrip memeriksa [otorisasi 29 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Delapan aksi terbuka untuk publik. Pastikan muncul `Otorisasi: 29 aksi, 21 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
 
 Gladi juga memeriksa halaman login phpMyAdmin, koneksi dari container itu ke tabel pengguna, pengalihan HTTP dan www termasuk parameter undangan, serta profil akun sintetis dengan cookie yang sama setelah stop/start MySQL dan web. Untuk demo langsung ikuti [urutan SJK](#uji-sjk-dan-laptop-windows) pada laptop latihan.
 
@@ -229,10 +229,11 @@ Sebelum memperbarui web, buat cadangan privat dan uji migrasi sesuai [panduan ba
 1. Untuk akun email, buka **Masuk → Lupa kata sandi?**. Buka tautan asli dari email dalam 15 menit. Bila halaman dimuat ulang, buka kembali email. Periksa folder spam.
 2. Akun Google masuk kembali lewat Google. Jangan mengubah sandi melalui SQL atau meminta pengguna memberikan token.
 3. Jika pemulihan terganggu, jalankan `docker compose --profile email ps email` dan `docker compose --profile email logs --tail 30 email`. Periksa status pengiriman Resend. Pantau lokal dengan `sh scripts/monitor-expo.sh --email`.
+   Jika pengirim berhenti saat web dan database sehat, jalankan `docker compose --profile email up -d --no-deps --wait email`. Tambahkan `phpmyadmin` setelah `email` jika diperlukan untuk demo. Pastikan monitor mencetak `email=ok`. Pemeriksaan `/api/ready` dan mode `--split` tidak memantau pengiriman email.
 4. Pengirim memperbarui penanda setiap siklus berhasil. Jika penanda lebih lama dari 40 detik, permintaan baru ditolak sementara. Antrean di atas dua menit membuat pengirim tidak sehat. Periksa koneksi database, kunci dan domain sebelum mencoba lagi. Jangan menjalankan dua proyek dengan tunnel yang sama.
 5. Batas aplikasi per container adalah 120 permintaan per menit untuk masing-masing aksi pemulihan dan satu permintaan per akun lokal per 15 menit. Pantau HTTP 429 dan pemakaian Resend. Saat meninjau Cloudflare, pisahkan kedua aksi ini dari polling duel dan uji jaringan kampus bersama.
 
-**Akun demo.** Buat beberapa akun lewat halaman Daftar sebelum hari H. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
+**Akun demo.** Buat beberapa akun lewat halaman Daftar sebelum hari H. Daftar dan reset membutuhkan sandi minimal 15 karakter dan maksimal 72 byte. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Catat email dan sandinya di kertas atau catatan pribadi. **Jangan** menulis sandi di repo ini.
 
 | Akun | Email | Dipakai di |
 |---|---|---|
@@ -241,10 +242,10 @@ Sebelum memperbarui web, buat cadangan privat dan uji migrasi sesuai [panduan ba
 | Demo 3 | `demo3@fokusbareng.my.id` | Ponsel presenter |
 
 - Pakai dua profil peramban (atau satu jendela biasa dan satu private), masing-masing dengan akun berbeda. Presenter tidak perlu keluar lalu masuk lagi.
-- Alamat `@fokusbareng.my.id` hanya nama. Aplikasi tidak mengirim email dan tidak memeriksa kotak surat.
-- Sesudah expo, hapus semua akun uji dengan reset data (bagian 5).
+- Gunakan alamat latihan yang dikuasai tim. Aplikasi mengirim tautan pemulihan lewat Resend untuk akun bersandi saat pengirim aktif.
+- Pisahkan data latihan di proyek Docker uji. Jangan mereset database utama untuk membersihkan akun demo.
 
-## 9. Login Google (opsional, belum aktif)
+## 9. Login Google (opsional)
 
 Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, semuanya jalan seperti biasa dan tidak ada kode Google yang dimuat di peramban. Email dan kata sandi tetap ada. Rencana dan keputusan: `docs/rencana-google-login.md`.
 

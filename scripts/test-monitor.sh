@@ -88,13 +88,15 @@ echo "Status web dan MySQL terpisah."
   unset HC_PING_URL
   sleep() { return 1; }
   . ./scripts/monitor-expo.sh
-  docker() { echo unhealthy; }
+  docker() { echo "$email_health"; }
   : > "$tmp/events"
   for tick in 2 4 6; do monitor public dummy; done
-  monitor email dummy
+  for email_health in unhealthy "" healthy; do monitor email dummy; done
   test "$(cat "$tmp/events")" = '2 ok
 4 fail
 6 fail
-6 fail'
+6 fail
+6 fail
+6 ok'
 ) > "$tmp/output"
 echo "Monitor domain dan pengirim lulus."

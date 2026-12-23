@@ -2,7 +2,7 @@
 // Hanya dijalankan oleh layanan email. Token mentah tidak disimpan di DB atau log.
 require_once __DIR__ . '/db.php';
 
-function kirim_reset(callable $kirim): bool
+function sendNextReset(callable $kirim): bool
 {
     // Klaim 30 detik. Lepaskan kunci DB sebelum menunggu jaringan.
     db()->beginTransaction();
@@ -40,7 +40,7 @@ function kirim_reset(callable $kirim): bool
     return true;
 }
 
-function kirim_resend(string $email, string $url, string $id): bool
+function sendWithResend(string $email, string $url, string $id): bool
 {
     $pesan = [
         'from' => 'FokusBareng <noreply@fokusbareng.my.id>',
@@ -58,7 +58,7 @@ function kirim_resend(string $email, string $url, string $id): bool
     return $hasil !== false && isset(json_decode($hasil, true)['id']);
 }
 
-function proses_email(callable $kirim): void
+function runEmailWorker(callable $kirim): void
 {
     $reconnect = false;
     $previousFailures = 0;
@@ -66,7 +66,7 @@ function proses_email(callable $kirim): void
         try {
             if ($reconnect) db(true);
             $reconnect = false;
-            $sent = kirim_reset($kirim);
+            $sent = sendNextReset($kirim);
             if ($pulse = getenv('RESET_PULSE')) {
                 $delayed = dirname($pulse) . '/delayed';
                 $late = q('SELECT 1 FROM pengguna WHERE reset_hash IS NULL AND kata_sandi IS NOT NULL
@@ -94,5 +94,5 @@ function proses_email(callable $kirim): void
 
 if (PHP_SAPI === 'cli' && realpath($_SERVER['SCRIPT_FILENAME']) === __FILE__) {
     if (!getenv('RESEND_API_KEY')) exit("RESEND_API_KEY belum diisi.\n");
-    proses_email('kirim_resend');
+    runEmailWorker('sendWithResend');
 }

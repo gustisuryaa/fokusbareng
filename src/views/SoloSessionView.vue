@@ -57,7 +57,7 @@ const exitOpen = ref(false)
 let handedOff = false
 const isActive = () => Boolean(session.value) && !ended.value && !handedOff && owner === soloStore.owner
 // Sesi dibuka lagi setelah tab ditutup atau dimuat ulang: aturan keluar tab berlaku walau tanpa Check-In
-let resuming = Boolean(session.value?.hiddenAt)
+let resumedAt = document.visibilityState === 'visible' ? performance.now() : null
 
 const toleranceSec = SOLO_RULES.leaveTabToleranceMs / 1000
 
@@ -216,17 +216,21 @@ function confirmEnd() {
   endSession(read(), END_REASON.MANUAL)
 }
 
+// Saat muat ulang, waktu sinkronisasi tidak termasuk waktu di luar tab.
+watch(ready, (synced) => {
+  if (synced && isActive() && session.value.hiddenAt != null && resumedAt != null) {
+    recordReturn(read() - Math.round(performance.now() - resumedAt), true)
+  }
+})
+
 watch(now, (time) => {
   if (!isActive() || !ready.value || busy.value || session.value.pending) return
-  const stop = getStopPoint(session.value, time, { strict: resuming })
+  const stop = getStopPoint(session.value, time)
   if (stop) {
     stopSession(stop)
     return
   }
-  if (resuming) {
-    resuming = false
-    update(showSession(session.value))
-  }
+  if (session.value.absences) update({ ...session.value, absences: null })
   if (position.value?.done) {
     if (soundOn.value) playFinishChime()
     endSession(position.value.endAt, END_REASON.COMPLETED)
@@ -261,14 +265,31 @@ watch(
 
 function onHide() {
   if (!isActive()) return
-  if (!ready.value) return
+  if (!ready.value) {
+    resumedAt = null
+    return
+  }
   update(hideSession(session.value, read()))
 }
 
+// Jadwal fokus bisa berubah setelah server mengonfirmasi lewati istirahat.
+function recordReturn(time, strict = false) {
+  const current = session.value
+  const next = showSession(current)
+  if ((strict || current.checkIn) && time - current.hiddenAt > SOLO_RULES.leaveTabToleranceMs) {
+    next.absences = [...(current.absences ?? []), { hiddenAt: current.hiddenAt, until: time }]
+  }
+  update(next)
+}
+
 function onReturn() {
-  if (!isActive() || !ready.value || !session.value.hiddenAt) return
+  if (!isActive() || session.value.hiddenAt == null) return
+  if (!ready.value) {
+    resumedAt = performance.now()
+    return
+  }
   if (session.value.pending) {
-    resuming = true
+    recordReturn(read())
     syncAction()
     return
   }

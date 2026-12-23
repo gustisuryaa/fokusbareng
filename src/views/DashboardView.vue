@@ -639,7 +639,7 @@ button.dashboard__hero:active {
     justify-content: center;
     min-width: 0;
     margin: 0;
-    padding: clamp(20px, 2.6vw, 40px);
+    padding: var(--space-32);
     background-color: var(--bg-surface);
     border-radius: var(--radius-32);
   }

@@ -51,6 +51,15 @@ function pengguna(string $nama): string
         [$uid, $nama, $uid . '@uji.test', password_hash('rahasia', PASSWORD_DEFAULT), ke_waktu(sekarang_ms() - 86400000)]);
     return $uid;
 }
+$readOnly = fopen(__FILE__, 'r');
+harus_gagal('unavailable', fn () => storeAttemptCount($readOnly, '1'));
+fclose($readOnly);
+
+$plan = ['jadwal' => [[240000]], 'fokus' => 15];
+foreach ([238999 => false, 239000 => true, 260000 => true, 261500 => true, 261501 => false] as $at => $accepted) {
+    sama(soloPosition($plan, 0, $at)['aktif'], $accepted ? ['0-0'] : []);
+}
+
 // Menggeser kolom waktu sebuah baris sebanyak $ms ke masa lalu
 function mundur(string $tabel, string $kolom, int $ms, string $where, array $param): void
 {
@@ -124,48 +133,48 @@ try {
     putenv('RESEND_API_KEY=local-test');
     sebagai(null, 'minta_reset', ['email' => "$A@uji.test"]);
     try {
-        kirim_reset(function ($email, $url) use (&$awal) {
+        sendNextReset(function ($email, $url) use (&$awal) {
             $awal = $url;
             throw new RuntimeException('simulasi berhenti');
         });
         cek(false);
     } catch (RuntimeException $e) { sama($e->getMessage(), 'simulasi berhenti'); }
     sebagai(null, 'minta_reset', ['email' => "$C@uji.test"]);
-    cek(kirim_reset(function ($email) use ($C) { sama($email, "$C@uji.test"); return false; }));
-    cek(!kirim_reset(fn () => true));
+    cek(sendNextReset(function ($email) use ($C) { sama($email, "$C@uji.test"); return false; }));
+    cek(!sendNextReset(fn () => true));
     q('UPDATE pengguna SET reset_berikut = NOW(3) WHERE uid = ?', [$A]);
-    cek(kirim_reset(function ($email, $url) use ($awal) { cek($awal === $url); return true; }));
+    cek(sendNextReset(function ($email, $url) use ($awal) { cek($awal === $url); return true; }));
     q('UPDATE pengguna SET reset_berikut = NOW(3) WHERE uid = ?', [$C]);
-    cek(kirim_reset(fn () => true));
+    cek(sendNextReset(fn () => true));
     ok('klaim reset pulih, payload stabil dan akun lain tidak tertahan');
     q('UPDATE pengguna SET reset_diminta = NOW(3), reset_coba = 0, reset_hash = NULL WHERE uid = ?', [$C]);
     for ($attempt = 1; $attempt <= 5; $attempt++) {
         q('UPDATE pengguna SET reset_berikut = NOW(3) WHERE uid = ?', [$C]);
-        cek(kirim_reset(fn () => false));
+        cek(sendNextReset(fn () => false));
     }
-    cek(!kirim_reset(fn () => true));
+    cek(!sendNextReset(fn () => true));
     sama((int) q('SELECT reset_coba FROM pengguna WHERE uid = ?', [$C])->fetchColumn(), 5);
     ok('berhenti setelah lima kegagalan');
     $alamat = ['email' => "$B@uji.test"];
     sebagai(null, 'minta_reset', ['email' => 'tidak-ada@example.test']);
-    cek(!kirim_reset(fn () => true));
-    sebagai(null, 'minta_reset', $alamat);
-    cek(kirim_reset(function ($tujuan, $url) use (&$token, $alamat) {
+    cek(!sendNextReset(fn () => true));
+    cek(is_int(sebagai(null, 'minta_reset', $alamat)['serverNow']));
+    cek(sendNextReset(function ($tujuan, $url) use (&$token, $alamat) {
         sama($tujuan, $alamat['email']);
         $token = explode('#token=', $url)[1];
         return true;
     }));
-    sebagai(null, 'minta_reset', $alamat);
-    cek(!kirim_reset(fn () => true));
+    cek(is_int(sebagai(null, 'minta_reset', $alamat)['serverNow']));
+    cek(!sendNextReset(fn () => true));
     $ubah = ['token' => $token, 'password' => 'sandi-baru-lulus'];
     harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', ['token' => str_repeat('0', 64)] + $ubah));
     harus_gagal('invalid-argument', fn () => sebagai(null, 'reset_sandi', ['password' => 'lama123'] + $ubah));
-    sebagai(null, 'reset_sandi', $ubah);
+    cek(is_int(sebagai(null, 'reset_sandi', $ubah)['serverNow']));
     harus_gagal('reset-invalid', fn () => sebagai(null, 'reset_sandi', $ubah));
     sama(aksi_masuk($alamat + $ubah)['uid'], $B);
     sama((int) q('SELECT versi_sesi FROM pengguna WHERE uid = ?', [$B])->fetchColumn(), 1);
-    sebagai(null, 'minta_reset', $alamat);
-    cek(kirim_reset(function ($email, $url) use (&$ubah) {
+    cek(is_int(sebagai(null, 'minta_reset', $alamat)['serverNow']));
+    cek(sendNextReset(function ($email, $url) use (&$ubah) {
         $ubah['token'] = explode('#token=', $url)[1];
         return true;
     }));

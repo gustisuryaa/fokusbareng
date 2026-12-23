@@ -71,7 +71,7 @@ try {
     if (!is_object($objek)) gagal('invalid-argument', 'Data tidak valid.');
     $input = (array) $objek;
 
-    if (in_array($aksi, ['minta_reset', 'reset_sandi'], true)) batasi_reset($aksi);
+    if (in_array($aksi, ['minta_reset', 'reset_sandi'], true)) limitResetRequests($aksi);
     $login = in_array($aksi, AKSI_AKUN, true) && $aksi !== 'keluar';
     $GLOBALS['uid'] = null;
     if ($login || ($aksi !== 'waktu_server' && isset($_COOKIE[session_name()]))) {

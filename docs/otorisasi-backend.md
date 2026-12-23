@@ -15,19 +15,19 @@ Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
 | Pemeriksaan jenis konten mencocokkan awalan teks. Server menerima array JSON sebagai masukan. | API hanya menerima POST dengan tipe media `application/json`, objek JSON maksimal 16 KiB dan kedalaman terbatas. Bila ada, Origin harus cocok dengan skema dan host, dan Sec-Fetch-Site harus bernilai `same-origin`. |
 | Batas gagal login membaca dan menulis penghitung secara terpisah. | Penguncian berkas mencakup pemeriksaan dan pembaruan satu akun. Setelah lima kegagalan, percobaan berikutnya menerima 429 dan Retry-After sampai jendela lima menit berakhir. |
 
-## Matriks 28 aksi
+## Matriks 29 aksi
 
-Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Enam aksi pertama dapat dipanggil tanpa login. Dua puluh aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
+Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Delapan aksi pertama dapat dipanggil tanpa login. Sebanyak 21 aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
 
 | Aksi | Pemanggil | Batas data atau tindakan |
 |---|---|---|
-| `daftar` | Publik | Akun baru. Nama 1–60 karakter, sandi minimal 6 karakter dan maksimal 72 byte. |
-| `masuk` | Publik | Sandi harus cocok dengan akun. Penghitung memakai email akun yang tersimpan. |
+| `daftar` | Publik | Akun baru. Nama 1–60 karakter, sandi minimal 15 karakter dan maksimal 72 byte. |
+| `masuk` | Publik | Sandi harus cocok dengan akun. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Penghitung memakai email akun yang tersimpan. |
 | `masuk_google` | Publik | Hanya jika diaktifkan. Verifikasi token dan cocokkan identitas Google secara persis. Tidak menautkan akun hanya berdasarkan email. |
 | `keluar` | Publik | Hanya sesi pada cookie permintaan. Tanpa sesi tetap bisa membersihkan cookie. |
 | `sesi` | Publik | UID, nama dan email milik sesi atau null. |
 | `minta_reset` | Publik | Respons sama untuk semua email valid. Hanya akun lokal dengan kata sandi yang masuk antrean, maksimal sekali per 15 menit. |
-| `reset_sandi` | Publik | Token acak sekali pakai berlaku 15 menit. Sukses mengganti sandi membatalkan sesi lama. |
+| `reset_sandi` | Publik | Token sekali pakai berlaku 15 menit. Sandi baru minimal 15 karakter dan maksimal 72 byte. Sukses mengganti sandi membatalkan sesi lama. |
 | `waktu_server` | Publik | Waktu server dalam milidetik. |
 | `nama_pengguna` | Diri sendiri atau sesama peserta | Hanya nama tampilan. Akun tak terkait dan akun tak ditemukan memberi galat 404 yang sama. |
 | `buat_room` | Pengguna login | Server menjadikan pembuat sebagai host dan peserta pertama. |
@@ -46,11 +46,16 @@ Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberik
 | `riwayat_saya` | Pemilik akun | Riwayat duel normal milik sesi, termasuk penyelesaian duel tertunda. |
 | `profil_saya` | Pemilik akun | Ringkasan duel dan Mandiri milik sesi. |
 | `poin_room` | Peserta | Poin sendiri sesudah hasil. Mode demo menghasilkan null. |
-| `mulai_sesi_mandiri` | Pemilik akun | Mengganti sesi aktif sendiri. Server membuat ID dan waktu mulai. |
+| `mulai_sesi_mandiri` | Pemilik akun | Membuat sesi atau mengonfirmasi ID sesi sendiri untuk melanjutkan atau menggantinya. |
+| `update_mandiri` | Pemilik akun | ID sesi berjalan harus cocok. Server memeriksa waktu, mencatat Check-In, melewati istirahat atau membatalkan sesi. |
 | `simpan_sesi_mandiri` | Pemilik akun | ID sesi harus cocok dengan akun, durasi diperiksa dan poin dihitung server. Pengulangan tidak menambah poin. |
 | `daftar_sesi_mandiri` | Pemilik akun | Daftar sesi tersimpan milik akun saat ini. |
 
-## Bukti dan batas pengujian
+## Pengujian 23 Desember 2026
+
+Gladi Docker dengan MySQL 8.4 meluluskan 175 tes termasuk tiga integrasi database. Skrip HTTP dengan tiga akun sintetis memeriksa 29 aksi dan memastikan 21 aksi memerlukan login. Beberapa jalur diuji melalui penolakan. Pengirim memakai simulasi lokal.
+
+## Bukti dan batas pengujian 15 Desember 2026
 
 - **Lokal tanpa Docker.** Build Vue mode PHP dan lint 12 berkas PHP lulus. Vitest melaporkan 153 lulus dan tiga integrasi MySQL dilewati.
 - **Simulasi terisolasi.** Salinan backend memakai adaptor SQL sementara untuk SQLite. Skrip [otorisasi](../scripts/otorisasi.mjs) menjalankan 100 panggilan melalui PHP-CGI dengan tiga akun sintetis. Seluruh 26 aksi tercakup, termasuk 20 penolakan tanpa login, pergantian akun, cookie, asal permintaan, batas host, privasi Notes dan data Mandiri. Sebagian aksi diuji melalui jalur penolakan. Login Google di API ini sengaja nonaktif. Header HTTPS disimulasikan.

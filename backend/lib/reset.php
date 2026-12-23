@@ -14,10 +14,10 @@ function aksi_minta_reset(array $in): array
     q('UPDATE pengguna SET reset_diminta = NOW(3), reset_coba = 0, reset_berikut = NULL, reset_hash = NULL
        WHERE email = ? AND kata_sandi IS NOT NULL
        AND (reset_diminta IS NULL OR reset_diminta < NOW(3) - INTERVAL 15 MINUTE)', [$email]);
-    return ['delayed' => $pulse && is_file(dirname($pulse) . '/delayed')];
+    return ['serverNow' => sekarang_ms(), 'delayed' => $pulse && is_file(dirname($pulse) . '/delayed')];
 }
 
-function aksi_reset_sandi(array $in): void
+function aksi_reset_sandi(array $in): array
 {
     $token = (string) param($in, 'token', 'string');
     $sandi = (string) param($in, 'password', 'string');
@@ -30,10 +30,11 @@ function aksi_reset_sandi(array $in): void
     if (!$uid) gagal('reset-invalid', $pesan);
     q('UPDATE pengguna SET kata_sandi = ?, versi_sesi = versi_sesi + 1,
        reset_coba = 0, reset_berikut = NULL, reset_hash = NULL, reset_diminta = NULL WHERE uid = ?', [password_hash($sandi, PASSWORD_DEFAULT), $uid]);
+    return ['serverNow' => sekarang_ms()];
 }
 
 // Batas terpisah untuk dua aksi pemulihan di satu container. Polling duel tidak ikut dihitung.
-function batasi_reset(string $aksi): void
+function limitResetRequests(string $aksi): void
 {
     $file = fopen(sys_get_temp_dir() . '/fb-' . $aksi . '-limit', 'c+');
     if (!$file) gagal('unavailable', 'Coba lagi nanti.', 503);
@@ -46,10 +47,7 @@ function batasi_reset(string $aksi): void
             header('Retry-After: ' . (60 - time() % 60));
             gagal('rate-limited', 'Terlalu banyak permintaan pemulihan. Coba lagi sebentar.', 429);
         }
-        rewind($file);
-        ftruncate($file, 0);
-        fwrite($file, json_encode([$minute, $count + 1]));
-        fflush($file);
+        storeAttemptCount($file, json_encode([$minute, $count + 1]));
     } finally {
         fclose($file);
     }

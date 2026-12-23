@@ -75,6 +75,8 @@ export const SOLO_RULES = Object.freeze({
   checkInSoundDefault: true,
   // Jendela jawab dan jarak Check-In sama dengan Arena
   checkIn: NORMAL_RULES.checkIn,
+  // Hanya untuk penerimaan jawaban di server, tanpa memperpanjang dialog.
+  serverGraceMs: Object.freeze({ early: SECOND, late: 1500 }),
   // Keluar tab saat Fokus lebih lama dari ini menghentikan sesi berpoin (diputuskan 30 Nov 2026)
   leaveTabToleranceMs: NORMAL_RULES.disconnectToleranceMs,
   historyLimit: 5,

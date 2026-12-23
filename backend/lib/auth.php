@@ -69,6 +69,13 @@ function berkas_percobaan(string $email): string
     return sys_get_temp_dir() . '/fokusbareng-masuk-' . sha1($email);
 }
 
+function storeAttemptCount($file, string $contents): void
+{
+    if (!rewind($file) || !ftruncate($file, 0) || fwrite($file, $contents) !== strlen($contents) || !fflush($file)) {
+        gagal('unavailable', 'Coba lagi nanti.', 503);
+    }
+}
+
 // Kunci satu akun selama pemeriksaan dan pencatatan. Jangan unlink berkas yang sedang
 // dikunci karena proses berikutnya bisa mendapat berkas baru dengan kunci berbeda.
 function periksa_sandi(string $email, string $sandi, string $hash): void
@@ -90,10 +97,7 @@ function periksa_sandi(string $email, string $sandi, string $hash): void
         }
         $benar = !str_contains($sandi, "\0") && password_verify($sandi, $hash);
         $data['jumlah']++;
-        $isi = $benar ? '' : json_encode($data);
-        if (!rewind($file) || !ftruncate($file, 0) || fwrite($file, $isi) !== strlen($isi) || !fflush($file)) {
-            gagal('unavailable', 'Pemeriksaan masuk belum tersedia.', 503);
-        }
+        storeAttemptCount($file, $benar ? '' : json_encode($data));
         if (!$benar) gagal('auth/invalid-credential', 'Email atau kata sandi salah.');
     } finally {
         fclose($file);

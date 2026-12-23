@@ -440,7 +440,7 @@ const submitLabel = computed(() => {
 
 .auth__forgot {
   align-self: flex-end;
-  margin-block: -8px;
+  margin-block: calc(-1 * var(--space-8));
 }
 
 .auth__submit--busy {

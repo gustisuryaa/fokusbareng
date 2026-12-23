@@ -175,7 +175,12 @@ export function getLeaveCut(session, now, { strict = false } = {}) {
 // Sesi berhenti di titik paling awal: Check-In terlewat atau keluar tab terlalu lama. null = sesi lanjut.
 export function getStopPoint(session, now, options) {
   const missed = getMissedCheckIn(session, now)
-  const leftAt = getLeaveCut(session, now, options)
+  let leftAt = null
+  for (const { hiddenAt, until } of session.absences ?? []) {
+    leftAt = getLeaveCut({ ...session, hiddenAt }, until, { strict: true })
+    if (leftAt !== null) break
+  }
+  leftAt ??= getLeaveCut(session, now, options)
   const stops = [
     missed && { at: missed.openAt, reason: END_REASON.MISSED_CHECKIN, window: missed },
     leftAt !== null && { at: leftAt, reason: END_REASON.LEFT_TAB },

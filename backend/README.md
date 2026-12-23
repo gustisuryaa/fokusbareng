@@ -12,13 +12,15 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | `aturan.json` | Angka aturan main, salinan `src/config/gameRules.js` (dijaga `tests/phpRules.test.js`) |
 | `api/index.php` | Satu pintu API: `POST /api/index.php?aksi=<nama>` dengan body JSON |
 | `lib/auth.php` | Daftar, masuk, masuk Google, keluar (session PHP + `password_hash`) |
+| `lib/reset.php` | Permintaan pemulihan, pembatasan laju dan penggantian sandi |
+| `lib/kirim-reset.php` | Pengiriman email pemulihan di luar proses web |
 | `lib/google.php` | Memeriksa ID token Google: tanda tangan RS256 dengan kunci publik Google, `iss`, `aud`, `exp`, email terverifikasi |
 | `lib/wasit.php` | Wasit server: port `evaluateBattle` dari `src/domain/referee.js`, penulis hasil dan poin |
 | `lib/room.php` | Aksi Lobi, Arena, riwayat, poin |
 | `lib/solo.php` | Belajar Mandiri |
 | `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
-Lihat [matriks 28 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran.
+Lihat [matriks 29 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran. Delapan aksi terbuka untuk publik dan 21 memerlukan login.
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
@@ -151,3 +153,13 @@ curl -fsS http://127.0.0.1:8080/api/ready
 Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Versi lama masih dapat membaca kolom lama. Jika perlu mundur, hentikan penerimaan sesi baru dan kembalikan image sebelumnya tanpa membuang volume. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
 
 Jadwal sesi baru disimpan di server. Sesi pra-migrasi memiliki rencana NULL dan tetap bisa disimpan. Untuk melanjutkan di perangkat lain, mulai sesi lalu pilih **Lanjutkan di sini**. Server mempertahankan waktu mulai, jawaban dan jeda yang sudah dicatat, lalu mengganti ID sesi dalam satu transaksi. Perangkat lama berhenti saat sinkronisasi berikutnya berhasil. Tindakan yang belum sampai ke server tetap tunduk pada batas waktu. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.
+
+### Check-In Mandiri
+
+Dialog menerima jawaban selama 20 detik. Untuk mengimbangi latensi, server menerima jawaban dari 1 detik sebelum jadwal sampai 1,5 detik setelah batas dialog, termasuk kedua ujungnya. Nilai `solo.serverGraceMs` di `aturan.json` mengikuti `SOLO_RULES.serverGraceMs`. Toleransi khusus penerimaan jawaban ini tidak menambah menit fokus atau durasi dialog dan tidak berlaku di Arena.
+
+Saat pengguna kembali ke tab, klien mencatat akhir ketidakhadiran meskipun konfirmasi belum tiba. Setelah tindakan selesai, klien menghitung waktu di luar tab sesuai jadwal yang dikonfirmasi. Waktu menunggu di tab yang terlihat tidak dihitung sebagai waktu pergi.
+
+### Tujuan setelah pemulihan
+
+Respons sukses `minta_reset` dan `reset_sandi` memuat `serverNow` dalam milidetik. Browser menyimpan tujuan room yang valid selama maksimal 15 menit sejak permintaan awal. Meminta ulang dari halaman tautan tidak berlaku tidak memperpanjang batas itu. Saat masuk, server tetap memeriksa masa berlaku room. Di perangkat lain, buka ulang undangan asli.

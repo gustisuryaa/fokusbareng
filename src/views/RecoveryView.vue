@@ -31,20 +31,24 @@ function warn(name, input, message) {
 }
 const googleEnabled = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 const loginUrl = ref('/masuk')
+const inviteTtlMs = 15 * 60_000
 const inviteKey = 'fokusbareng:reset-room'
 
 // Hanya simpan tujuan room sebentar. Token dan email tidak disalin ke penyimpanan browser.
-function rememberInvite() {
+function rememberInvite(serverNow) {
   try {
-    if (reset) {
-      const saved = JSON.parse(localStorage.getItem(inviteKey))
-      localStorage.removeItem(inviteKey)
-      if (saved?.until > Date.now() && validInvite(saved.path)) {
-        loginUrl.value = router.resolve({ name: 'login', query: { redirect: saved.path } }).href
-      }
-    } else if (validInvite(route.query.redirect)) {
-      localStorage.setItem(inviteKey, JSON.stringify({ path: route.query.redirect, until: Date.now() + 900000 }))
-    } else localStorage.removeItem(inviteKey)
+    if (!reset && validInvite(route.query.redirect)) {
+      localStorage.setItem(inviteKey, JSON.stringify({ path: route.query.redirect, until: serverNow + inviteTtlMs }))
+      return
+    }
+    const saved = JSON.parse(localStorage.getItem(inviteKey))
+    const valid = validInvite(saved?.path) && Number.isFinite(saved.until)
+      && saved.until > serverNow && saved.until <= serverNow + inviteTtlMs
+    if (!reset && route.query.retry === '1' && valid) return
+    localStorage.removeItem(inviteKey)
+    if (reset && valid) {
+      loginUrl.value = router.resolve({ name: 'login', query: { redirect: saved.path } }).href
+    }
   } catch {
     // Pengguna bisa membuka ulang undangan asli saat penyimpanan diblokir.
   }
@@ -67,10 +71,10 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    if (reset) await resetPassword(token, password.value)
-    else delayed.value = (await requestPasswordReset(email.value.trim()))?.delayed
+    const result = reset ? await resetPassword(token, password.value) : await requestPasswordReset(email.value.trim())
+    delayed.value = Boolean(result?.delayed)
     password.value = confirm.value = ''
-    rememberInvite()
+    if (Number.isFinite(result?.serverNow)) rememberInvite(result.serverNow)
     done.value = true
   } catch (e) {
     if (e.code === 'reset-invalid') invalid.value = true
@@ -88,7 +92,7 @@ async function submit() {
       <template v-if="invalid">
         <h1 class="heading-28">Tautan tidak berlaku</h1>
         <p role="alert">Tautan sudah dipakai, kedaluwarsa, atau tidak lengkap. Jika kamu memuat ulang halaman, buka kembali tautan dari email.</p>
-        <AppButton :to="{ name: 'forgot' }">Minta tautan baru</AppButton>
+        <AppButton :to="{ name: 'forgot', query: { retry: '1' } }">Minta tautan baru</AppButton>
       </template>
       <template v-else-if="done">
         <h1 class="heading-28" role="status">{{ reset ? 'Kata sandi diperbarui' : 'Periksa emailmu' }}</h1>

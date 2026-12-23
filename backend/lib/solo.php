@@ -30,8 +30,7 @@ function aksi_mulai_sesi_mandiri(array $in): array
             'answered' => (object) ($plan['jawab'] ?? []), 'starts' => (object) ($plan['lanjut'] ?? [])];
     }
     if ($lama && $lama['id_sesi'] !== $replace) {
-        return ['conflict' => $lama['id_sesi'], 'canResume' => $lama['rencana'] !== null,
-            'stale' => sekarang_ms() - ke_ms($lama['waktu_mulai']) > 7200000];
+        return ['conflict' => $lama['id_sesi'], 'canResume' => $lama['rencana'] !== null];
     }
     $normal = aturan('normal');
     $blok = param($in, 'p_blok', 'int') ?? $normal['defaultDurationMin'];
@@ -55,7 +54,7 @@ function aksi_mulai_sesi_mandiri(array $in): array
 }
 
 // Rekonstruksi waktu fokus dan batas Check-In dari data server saja.
-function posisi_mandiri(array $r, int $mulai, int $now): array
+function soloPosition(array $r, int $mulai, int $now): array
 {
     $ms = 0;
     $batas = null;
@@ -63,6 +62,7 @@ function posisi_mandiri(array $r, int $mulai, int $now): array
     $aktif = [];
     $istirahat = null;
     $window = aturan('normal')['responseWindowMs'];
+    $grace = aturan('solo')['serverGraceMs'];
     foreach ($r['jadwal'] as $i => $jadwal) {
         if ($i) {
             $lanjut = $r['lanjut'][$i] ?? $akhir + $r['jeda'] * 60000;
@@ -76,7 +76,7 @@ function posisi_mandiri(array $r, int $mulai, int $now): array
             $buka = $mulai + $offset;
             if (isset($r['jawab'][$key])) continue;
             // Toleransi server untuk latensi saat membuka dan menutup jendela jawaban.
-            if ($now >= $buka - 1000 && $now <= $buka + $window + 1500) $aktif[] = $key;
+            if ($now >= $buka - $grace['early'] && $now <= $buka + $window + $grace['late']) $aktif[] = $key;
             if ($now === $buka) $terlewat = true;
             if ($now > $buka + $window) $batas ??= $buka;
         }
@@ -104,7 +104,7 @@ function aksi_update_mandiri(array $in): ?int
     if (!$s['rencana']) gagal('invalid-argument', 'Jadwal tidak tersedia.');
     $r = json_decode($s['rencana'], true);
     $now = sekarang_ms();
-    $pos = posisi_mandiri($r, ke_ms($s['waktu_mulai']), $now);
+    $pos = soloPosition($r, ke_ms($s['waktu_mulai']), $now);
     $key = param($in, 'p_key', 'string');
     if ($aksi === 'jawab' && (isset($r['jawab'][$key]) || in_array($key, $pos['aktif'], true))) {
         $r['jawab'][$key] = true;
@@ -149,7 +149,7 @@ function aksi_simpan_sesi_mandiri(array $in): string
     }
     // Sesi dari sebelum migrasi tidak memiliki jadwal server. Pertahankan validasi lama.
     if ($s['rencana'] !== null) {
-        $pos = posisi_mandiri(json_decode($s['rencana'], true), $mulai, $selesai);
+        $pos = soloPosition(json_decode($s['rencana'], true), $mulai, $selesai);
         if ($menit !== intdiv($pos['ms'], 60000) || $selesai > $pos['akhir']
             || ($penuh && $selesai !== $pos['akhir'])
             || $pos['batas'] !== null
