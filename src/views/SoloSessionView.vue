@@ -53,11 +53,13 @@ const session = ref(soloStore.session)
 const ended = ref(false)
 const missedWindow = ref(null)
 const exitOpen = ref(false)
+const syncing = computed(() => !ready.value || Boolean(session.value?.pending))
 // Sesi diambil alih atau diakhiri tab lain: halaman ini keluar tanpa mengakhiri sesi
 let handedOff = false
 const isActive = () => Boolean(session.value) && !ended.value && !handedOff && owner === soloStore.owner
 // Sesi dibuka lagi setelah tab ditutup atau dimuat ulang: aturan keluar tab berlaku walau tanpa Check-In
-let resumedAt = document.visibilityState === 'visible' ? performance.now() : null
+const visibilityLog = []
+if (!ready.value) visibilityLog.push({ visible: document.visibilityState === 'visible', at: performance.now() })
 
 const toleranceSec = SOLO_RULES.leaveTabToleranceMs / 1000
 
@@ -212,15 +214,28 @@ function handleEnd() {
 
 // Diakhiri lewat tombol maupun navigasi, hasilnya selalu ke Rangkuman supaya tersimpan
 function confirmEnd() {
+  if (!isActive() || syncing.value) return
   exitOpen.value = false
-  endSession(read(), END_REASON.MANUAL)
+  const time = read()
+  const stop = getStopPoint(session.value, time)
+  if (stop) return stopSession(stop)
+  endSession(time, END_REASON.MANUAL)
 }
 
 // Saat muat ulang, waktu sinkronisasi tidak termasuk waktu di luar tab.
 watch(ready, (synced) => {
-  if (synced && isActive() && session.value.hiddenAt != null && resumedAt != null) {
-    recordReturn(read() - Math.round(performance.now() - resumedAt), true)
+  if (!synced || !isActive()) return
+  const origin = read() - performance.now()
+  let resumed = session.value.hiddenAt != null
+  for (const { visible, at } of visibilityLog) {
+    const time = Math.round(origin + at)
+    if (!visible) update(hideSession(session.value, time))
+    else if (session.value.hiddenAt != null) {
+      recordReturn(time, resumed)
+      resumed = false
+    }
   }
+  visibilityLog.length = 0
 })
 
 watch(now, (time) => {
@@ -239,7 +254,7 @@ watch(now, (time) => {
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena
 onBeforeRouteLeave(() => {
-  if (!isActive() || !ready.value || session.value.pending) return true
+  if (!isActive()) return true
   exitOpen.value = true
   return false
 })
@@ -266,7 +281,7 @@ watch(
 function onHide() {
   if (!isActive()) return
   if (!ready.value) {
-    resumedAt = null
+    visibilityLog.push({ visible: false, at: performance.now() })
     return
   }
   update(hideSession(session.value, read()))
@@ -283,11 +298,12 @@ function recordReturn(time, strict = false) {
 }
 
 function onReturn() {
-  if (!isActive() || session.value.hiddenAt == null) return
+  if (!isActive()) return
   if (!ready.value) {
-    resumedAt = performance.now()
+    visibilityLog.push({ visible: true, at: performance.now() })
     return
   }
+  if (session.value.hiddenAt == null) return
   if (session.value.pending) {
     recordReturn(read())
     syncAction()
@@ -407,39 +423,38 @@ onBeforeUnmount(() => {
       @answer="handleAnswer"
       @see-result="seeSummary"
     />
-
-    <SheetDialog
-      :open="exitOpen && !ended"
-      role="alertdialog"
-      labelledby="exit-title"
-      describedby="exit-desc"
-      @close="exitOpen = false"
-    >
-      <div class="exit">
-        <h2 id="exit-title" class="heading-28">Akhiri sesi sekarang?</h2>
-        <p id="exit-desc" class="body-16-regular exit__muted">{{ exitText }}</p>
-        <dl class="exit__facts">
-          <div>
-            <dt class="caption-12-semibold exit__muted">Waktu fokus</dt>
-            <dd class="title-20">{{ exitFocusMin }} mnt</dd>
-          </div>
-          <div :class="{ exit__muted: exitPoints === 0 }">
-            <dt class="caption-12-semibold exit__muted">Poin</dt>
-            <dd class="title-20">{{ exitPoints > 0 ? `+${exitPoints}` : 0 }}</dd>
-          </div>
-        </dl>
-        <div class="exit__actions">
-          <AppButton size="lg" block data-autofocus @click="exitOpen = false">Lanjut fokus</AppButton>
-          <AppButton variant="secondary" block @click="confirmEnd">Akhiri sesi</AppButton>
-        </div>
-        <p class="body-14-regular exit__muted only-desktop">Tekan Esc untuk lanjut fokus.</p>
-      </div>
-    </SheetDialog>
   </div>
-
   <div v-else class="session session--loading" aria-busy="true">
     <p class="body-16-regular session__muted">Memuat sesi…</p>
   </div>
+
+  <SheetDialog
+    :open="exitOpen && !ended"
+    role="alertdialog"
+    labelledby="exit-title"
+    describedby="exit-desc"
+    @close="exitOpen = false"
+  >
+    <div class="exit">
+      <h2 id="exit-title" class="heading-28">Akhiri sesi sekarang?</h2>
+      <p id="exit-desc" class="body-16-regular exit__muted">{{ syncing ? 'Tunggu konfirmasi server sebelum mengakhiri sesi. Timer tetap berjalan.' : exitText }}</p>
+      <dl v-if="!syncing" class="exit__facts">
+        <div>
+          <dt class="caption-12-semibold exit__muted">Waktu fokus</dt>
+          <dd class="title-20">{{ exitFocusMin }} mnt</dd>
+        </div>
+        <div :class="{ exit__muted: exitPoints === 0 }">
+          <dt class="caption-12-semibold exit__muted">Poin</dt>
+          <dd class="title-20">{{ exitPoints > 0 ? `+${exitPoints}` : 0 }}</dd>
+        </div>
+      </dl>
+      <div class="exit__actions">
+        <AppButton size="lg" block data-autofocus @click="exitOpen = false">Lanjut fokus</AppButton>
+        <AppButton variant="secondary" block :disabled="syncing" @click="confirmEnd">Akhiri sesi</AppButton>
+      </div>
+      <p class="body-14-regular exit__muted only-desktop">Tekan Esc untuk lanjut fokus.</p>
+    </div>
+  </SheetDialog>
 </template>
 
 <style scoped>

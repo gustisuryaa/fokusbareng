@@ -205,6 +205,15 @@ try {
     harus_gagal('auth/invalid-credential', fn () => aksi_masuk(['email' => "$C@uji.test", 'password' => 'salah'])); ok('batas percobaan masuk');
 
     // ---------- Alur room ----------
+    $expired = sebagai($A, 'buat_room', ['p_mode' => 'demo']);
+    sama(q('SELECT status FROM status_room WHERE id_room = ?', [$expired])->fetchColumn(), 'menunggu');
+    mundur('room', 'kedaluwarsa_pada', aturan('demo')['roomTtlMs'] + 1000, 'id_room = ?', [$expired]);
+    sama(q('SELECT status FROM status_room WHERE id_room = ?', [$expired])->fetchColumn(), 'kedaluwarsa');
+    sama(sebagai($A, 'ambil_room', ['p_id' => $expired]), null);
+    sama(sebagai($B, 'buka_room', ['p_id' => $expired]), 'invalid');
+    harus_gagal('permission-denied', fn () => sebagai($A, 'simpan_notes', ['p_id' => $expired, 'p_isi' => 'Uji']));
+    sama(ambil_room_baris($expired)['status'], 'menunggu');
+    ok('lobi kedaluwarsa tidak aktif dan riwayat tetap utuh');
     $id = sebagai($A, 'buat_room', ['p_durasi' => 25, 'p_mode' => 'normal']);
     cek(strlen($id) === 20);
     harus_gagal('invalid-argument', fn () => sebagai($A, 'buat_room', ['p_durasi' => 30, 'p_mode' => 'normal'])); ok('durasi 30 ditolak');
@@ -430,6 +439,7 @@ try {
     sama(sebagai($C, 'mulai_sesi_mandiri', $opsiC + ['p_ganti' => $uji['id']])['conflict'], $baru['id']);
     $buka = $baru['checkIns'][0][0];
     mundur('sesi_mandiri_berjalan', 'waktu_mulai', $buka + 21000, 'uid = ?', [$C]);
+    cek(sebagai($C, 'mulai_sesi_mandiri', $opsiC)['needsSummary']);
     $lewat = ['p_id' => $baru['id'], 'p_selesai' => $baru['startedAt'] - 21000, 'p_penuh' => false,
         'p_menit' => intdiv($buka, $MIN), 'p_alasan' => 'lewat_checkin'];
     sama(sebagai($C, 'simpan_sesi_mandiri', $lewat), $baru['id']);
@@ -447,13 +457,16 @@ try {
     harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 25, $now, false, 'manual'));
     // Jalur sesi yang sudah dimulai sebelum migrasi.
     q('UPDATE sesi_mandiri_berjalan SET rencana = NULL WHERE uid = ?', [$A]);
+    $legacy = sebagai($A, 'mulai_sesi_mandiri', $opsiC + ['p_lanjut' => $s1['id']]);
+    sama([$legacy['conflict'], $legacy['canResume'], $legacy['needsSummary']], [$s1['id'], false, false]);
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']);
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']); // simpan ulang aman
     harus_gagal('invalid-argument', fn () => $simpan($B, $s1['id'], 1, $now, false, 'manual'));
 
     $lama = sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'block', 'p_check_in' => true]);
     $opsi = ['p_teknik' => 'block', 'p_blok' => 15, 'p_check_in' => false];
-    sama(sebagai($A, 'mulai_sesi_mandiri', $opsi)['conflict'], $lama['id']);
+    $active = sebagai($A, 'mulai_sesi_mandiri', $opsi);
+    sama([$active['conflict'], $active['startedAt'], $active['needsSummary']], [$lama['id'], $lama['startedAt'], false]);
     $aksi = ['p_id' => $lama['id'], 'p_aksi' => 'jawab', 'p_key' => '0-0'];
     harus_gagal('invalid-argument', fn () => sebagai($A, 'update_mandiri', $aksi));
     mundur('sesi_mandiri_berjalan', 'waktu_mulai', $lama['checkIns'][0][0], 'uid = ?', [$A]);
@@ -468,6 +481,7 @@ try {
     $lama = $resumed;
     $s2 = sebagai($A, 'mulai_sesi_mandiri', $opsi + ['p_ganti' => $lama['id']]);
     mundur('sesi_mandiri_berjalan', 'waktu_mulai', 15 * $MIN, 'uid = ?', [$A]);
+    cek(sebagai($A, 'mulai_sesi_mandiri', $opsi)['needsSummary']);
     $now = $s2['startedAt'];
     harus_gagal('invalid-argument', fn () => $simpan($A, $lama['id'], 15, $now, true, 'selesai'));
     harus_gagal('invalid-argument', fn () => $simpan($A, $s2['id'], 15, $now, false, 'lewat_checkin'));

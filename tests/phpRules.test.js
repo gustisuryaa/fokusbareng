@@ -42,3 +42,8 @@ describe('CHECK di database/fokusbareng.sql sama dengan gameRules.js', () => {
   })
   it('poin sesi mandiri', () => expect(skema).toContain(`menit_fokus DIV ${SOLO_RULES.minutesPerPoint} ELSE 0`))
 })
+
+it('status lobi sama pada instalasi baru dan migrasi', () => {
+  const migration = readFileSync(new URL('../database/migrasi-status-room.sql', import.meta.url), 'utf8')
+  expect(skema).toContain(migration.trim())
+})

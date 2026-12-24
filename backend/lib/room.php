@@ -94,6 +94,7 @@ function aksi_ambil_room(array $in): ?array
     if (!adalah_peserta($id, $saya)) {
         gagal('permission-denied', 'Kamu bukan peserta room ini.', 403);
     }
+    if ($r['status'] === 'menunggu' && sekarang_ms() > ke_ms($r['kedaluwarsa_pada'])) return null;
     $data = null;
     if ($r['status'] === 'berjalan') {
         $now = sekarang_ms();

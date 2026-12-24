@@ -169,3 +169,9 @@ DELIMITER ;
 
 INSERT INTO tier (nama_tier, poin_minimum) VALUES
   ('Teralihkan', 0), ('Terjaga', 90), ('Teguh', 240), ('Tajam', 480), ('Jawara', 900);
+
+CREATE SQL SECURITY INVOKER VIEW status_room AS
+SELECT id_room, mode, kedaluwarsa_pada,
+       CASE WHEN status = 'menunggu' AND kedaluwarsa_pada < UTC_TIMESTAMP(3)
+            THEN 'kedaluwarsa' ELSE status END AS status
+FROM room;

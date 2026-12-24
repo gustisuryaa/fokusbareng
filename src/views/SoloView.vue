@@ -252,10 +252,15 @@ onMounted(() => {
     </main>
     <SheetDialog :open="Boolean(conflict)" labelledby="resume-title" :dismissible="!starting" @close="conflict = null">
       <div v-if="conflict" class="solo__resume">
-        <h2 id="resume-title" class="heading-24">Ada sesi yang belum selesai</h2>
-        <p v-if="conflict.canResume">Jika dilanjutkan di sini, timer tetap mengikuti jadwal semula dan perangkat sebelumnya berhenti. Memulai sesi baru akan menghapus progres sesi ini.</p>
-        <p v-else>Sesi lama hanya bisa diselesaikan di perangkat asal. Memulai sesi baru akan menghapus progresnya.</p>
-        <AppButton v-if="conflict.canResume" :disabled="starting" @click="startSession({ resume: conflict.conflict })">Lanjutkan di sini</AppButton>
+        <h2 id="resume-title" class="heading-24">{{ conflict.needsSummary || !conflict.canResume ? 'Sesi lama belum tersimpan' : 'Ada sesi yang belum selesai' }}</h2>
+        <p v-if="conflict.startedAt">Dimulai {{ dateFormat.format(conflict.startedAt) }}.</p>
+        <p v-if="!conflict.canResume">Jadwal sesi lama hanya ada di perangkat asal. Buka Belajar Mandiri di perangkat itu untuk menyimpan hasilnya.</p>
+        <p v-else-if="conflict.needsSummary">Waktu sesi atau batas Check-In sudah lewat. Buka hasilnya di sini untuk menyimpan menit fokus sesuai jadwal semula.</p>
+        <p v-else>Jika dilanjutkan di sini, timer tetap mengikuti jadwal semula dan perangkat sebelumnya berhenti.</p>
+        <p>Mengganti sesi akan menghapus progres yang belum tersimpan.</p>
+        <AppButton v-if="conflict.canResume" :disabled="starting" @click="startSession({ resume: conflict.conflict })">
+          {{ conflict.needsSummary ? 'Buka hasil sesi' : 'Lanjutkan di sini' }}
+        </AppButton>
         <AppButton variant="secondary" danger :disabled="starting" @click="startSession({ replace: conflict.conflict })">Ganti dengan sesi baru</AppButton>
         <AppButton variant="secondary" :disabled="starting" @click="conflict = null">Batal</AppButton>
       </div>

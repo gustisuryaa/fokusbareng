@@ -30,7 +30,12 @@ function aksi_mulai_sesi_mandiri(array $in): array
             'answered' => (object) ($plan['jawab'] ?? []), 'starts' => (object) ($plan['lanjut'] ?? [])];
     }
     if ($lama && $lama['id_sesi'] !== $replace) {
-        return ['conflict' => $lama['id_sesi'], 'canResume' => $lama['rencana'] !== null];
+        $start = ke_ms($lama['waktu_mulai']);
+        $now = sekarang_ms();
+        $plan = $lama['rencana'] === null ? null : json_decode($lama['rencana'], true, 512, JSON_THROW_ON_ERROR);
+        $position = $plan ? soloPosition($plan, $start, $now) : null;
+        return ['conflict' => $lama['id_sesi'], 'canResume' => $plan !== null, 'startedAt' => $start,
+            'needsSummary' => $position && ($position['batas'] !== null || $now >= $position['akhir'])];
     }
     $normal = aturan('normal');
     $blok = param($in, 'p_blok', 'int') ?? $normal['defaultDurationMin'];

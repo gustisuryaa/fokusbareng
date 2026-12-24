@@ -6,7 +6,7 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 
 | Berkas | Isi |
 |---|---|
-| `../database/fokusbareng.sql` | Skema MySQL 8 (10 tabel, trigger maks dua peserta, data tier) |
+| `../database/fokusbareng.sql` | Skema MySQL 8 (10 tabel, view `status_room`, trigger maks dua peserta, data tier) |
 | `config.php` | Membaca koneksi database dan `GOOGLE_CLIENT_ID` dari `.env` (salinan `.env.example`); variabel lingkungan dengan nama sama menimpanya |
 | `.htaccess` | Menutup `.env`, `config.php`, `lib/`, dan `tests/` dari peramban; hanya `api/` yang terbuka |
 | `aturan.json` | Angka aturan main, salinan `src/config/gameRules.js` (dijaga `tests/phpRules.test.js`) |
@@ -152,13 +152,25 @@ curl -fsS http://127.0.0.1:8080/api/ready
 
 Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Versi lama masih dapat membaca kolom lama. Jika perlu mundur, hentikan penerimaan sesi baru dan kembalikan image sebelumnya tanpa membuang volume. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
 
-Jadwal sesi baru disimpan di server. Sesi pra-migrasi memiliki rencana NULL dan tetap bisa disimpan. Untuk melanjutkan di perangkat lain, mulai sesi lalu pilih **Lanjutkan di sini**. Server mempertahankan waktu mulai, jawaban dan jeda yang sudah dicatat, lalu mengganti ID sesi dalam satu transaksi. Perangkat lama berhenti saat sinkronisasi berikutnya berhasil. Tindakan yang belum sampai ke server tetap tunduk pada batas waktu. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.
+Jadwal sesi baru disimpan di server. Sesi pra-migrasi dengan `rencana` NULL hanya bisa disimpan dari perangkat asal yang masih menyimpan jadwal. Jika jadwal ada di server dan waktu sesi atau batas Check-In sudah lewat, pilih **Buka hasil sesi**. Untuk melanjutkan sesi aktif di perangkat lain, mulai sesi lalu pilih **Lanjutkan di sini**. Server mempertahankan waktu mulai, jawaban dan jeda yang sudah dicatat, lalu mengganti ID sesi dalam satu transaksi. Perangkat lama berhenti saat sinkronisasi berikutnya berhasil. Tindakan yang belum sampai ke server tetap tunduk pada batas waktu. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.
 
 ### Check-In Mandiri
 
 Dialog menerima jawaban selama 20 detik. Untuk mengimbangi latensi, server menerima jawaban dari 1 detik sebelum jadwal sampai 1,5 detik setelah batas dialog, termasuk kedua ujungnya. Nilai `solo.serverGraceMs` di `aturan.json` mengikuti `SOLO_RULES.serverGraceMs`. Toleransi khusus penerimaan jawaban ini tidak menambah menit fokus atau durasi dialog dan tidak berlaku di Arena.
 
 Saat pengguna kembali ke tab, klien mencatat akhir ketidakhadiran meskipun konfirmasi belum tiba. Setelah tindakan selesai, klien menghitung waktu di luar tab sesuai jadwal yang dikonfirmasi. Waktu menunggu di tab yang terlihat tidak dihitung sebagai waktu pergi.
+
+Setiap periode keluar tab dihitung terpisah, termasuk selama sinkronisasi awal. Tombol Kembali membuka konfirmasi selama sesi aktif. Pengguna bisa membatalkan dialog, tetapi harus menunggu sinkronisasi selesai sebelum mengakhiri sesi.
+
+### Status lobi di phpMyAdmin
+
+Buka `status_room` untuk melihat status saat ini. Lobi yang melewati batas waktu tampil sebagai `kedaluwarsa`. API mengembalikan `null` saat peserta mencoba memuat ulang lobi itu. Tabel `room` tetap menyimpan status historis dan relasinya.
+
+Untuk volume lama yang belum memiliki view ini, ikuti prosedur cadangan dan pemulihan di atas. Jalankan satu kali setelah memilih database FokusBareng.
+
+```sh
+docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < database/migrasi-status-room.sql
+```
 
 ### Tujuan setelah pemulihan
 

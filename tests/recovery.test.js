@@ -375,7 +375,9 @@ it('jawaban yang tidak sampai dan ditolak setelah batas tetap dihitung terlewat'
   const state = mount(SoloSession, {})
   await vi.advanceTimersByTimeAsync(250)
   await state.handleAnswer()
-  await vi.advanceTimersByTimeAsync(3500)
+  expect(router.guard()).toBe(false)
+  await vi.advanceTimersByTimeAsync(3000)
+  state.confirmEnd()
   expect(state.ended.value).toBe(true)
   expect(soloStore.result.summary.entry.endReason).toBe('missed_checkin')
 })
@@ -498,4 +500,43 @@ it.each([
   expect(form.loginUrl.value).toBe(expected)
   expect(storage.size).toBe(0)
   Object.assign(route, { name: undefined, query: { mode: 'demo' }, hash: '' })
+})
+
+it.each([[2000, 5500, false], [2000, 10000, false], [2000, 11000, true], [11000, 2000, true]])(
+  'sebelum jam siap, pisahkan dua periode keluar tab (%i dan %i ms)', async (first, second, stopped) => {
+    const session = createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+      now: Date.now() - 120000, serverSchedule: [[240000]] })
+    setSoloSession({ ...session, hiddenAt: Date.now() - first }, soloStore.owner)
+    const clock = Promise.withResolvers()
+    api.getServerOffset.mockReturnValueOnce(clock.promise)
+    const state = mount(SoloSession, {})
+    await vi.advanceTimersByTimeAsync(3500)
+    document.visibilityState = 'hidden'
+    document.dispatchEvent(new Event('visibilitychange'))
+    await vi.advanceTimersByTimeAsync(1000)
+    clock.resolve(0)
+    await vi.advanceTimersByTimeAsync(second - 1000)
+    document.visibilityState = 'visible'
+    document.dispatchEvent(new Event('visibilitychange'))
+    expect(state.ended.value).toBe(stopped)
+    if (stopped) expect(soloStore.result.summary.entry.endReason).toBe('left_tab')
+    else expect(soloStore.session.hiddenAt).toBeNull()
+  },
+)
+
+it('Kembali saat jawaban tertunda meminta konfirmasi dan menunggu hasil server', async () => {
+  setSoloSession(createSession({ id: 's', techniqueId: 'block', blockMin: 15, checkIn: true,
+    now: Date.now() - 299000, serverSchedule: [[290000]] }), soloStore.owner)
+  api.updateSoloSession.mockRejectedValueOnce({ code: 'unavailable' }).mockResolvedValueOnce(Date.now())
+  const state = mount(SoloSession, {})
+  await vi.advanceTimersByTimeAsync(250)
+  await state.handleAnswer()
+  expect(router.guard()).toBe(false)
+  expect(state.exitOpen.value).toBe(true)
+  state.confirmEnd()
+  expect(state.ended.value).toBe(false)
+  await vi.advanceTimersByTimeAsync(3500)
+  expect(soloStore.session.answered['0-0']).toBe(true)
+  state.confirmEnd()
+  expect(soloStore.result.summary.entry.endReason).toBe('manual')
 })

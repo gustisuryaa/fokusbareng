@@ -115,6 +115,7 @@ echo "Pengirim berhenti dengan kode $exit_code"
 test "$exit_code" = 0
 compose exec -T web test ! -e /run/fb/heartbeat
 sql fokusbareng -e "INSERT INTO sesi_mandiri SELECT 'gladi-migrasi',uid,'satu_blok',15,NOW() - INTERVAL 15 MINUTE,NOW(),1,1,3,'selesai' FROM pengguna WHERE email='$suffix@example.test';
+ DROP VIEW status_room;
  ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana;
  ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut, DROP COLUMN reset_diminta, DROP COLUMN reset_hash, DROP COLUMN versi_sesi;"
 # Bandingkan seluruh kolom lama pada semua tabel, termasuk relasi, tier dan riwayat.
@@ -131,7 +132,9 @@ sql fokusbareng < "$tmp/legacy.sql" > "$tmp/after"
 LC_ALL=C sort "$tmp/before" > "$tmp/old"
 LC_ALL=C sort "$tmp/after" > "$tmp/new"
 cmp "$tmp/old" "$tmp/new"
-echo "Semua kolom lama 10 tabel cocok setelah dua migrasi."
+sql fokusbareng < database/migrasi-status-room.sql
+test "$(sql fokusbareng -e 'SELECT COUNT(*) FROM status_room')" = "$(sql fokusbareng -e 'SELECT COUNT(*) FROM room')"
+echo "Semua kolom lama 10 tabel cocok setelah migrasi dan status room tersedia."
 compose start --wait email
 check ready 200 ready
 check_profile 200 '"name":"Uji SJK"'
@@ -167,6 +170,7 @@ dump=$(sh scripts/backup.sh)
 sql -e 'CREATE DATABASE pemulihan CHARACTER SET utf8mb4'
 sql pemulihan < "$dump"
 test "$before" = "$(counts pemulihan)"
+test "$(sql pemulihan -e 'SELECT COUNT(*) FROM status_room')" = "$(sql pemulihan -e 'SELECT COUNT(*) FROM room')"
 echo "Restore ke database uji cocok ($before)"
 compose stop db
 check health 200 ok
