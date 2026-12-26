@@ -37,7 +37,7 @@ const pointsRule = `Duel penuh: menang +${POINTS.win} · Seri +${POINTS.draw} ·
 
 const lastMatchText = computed(() => {
   const last = profile.value?.lastMatch
-  if (!last) return 'Hasil duel pertamamu akan muncul di sini.'
+  if (!last) return ''
   if (last.outcome === 'win') return `Terakhir: menang lawan ${last.opponentName}.`
   if (last.outcome === 'loss') return `Terakhir: kalah dari ${last.opponentName}. Jangan lupa jalankan Notes-nya.`
   return `Terakhir: seri dengan ${last.opponentName}.`
@@ -91,7 +91,7 @@ async function loadProfile() {
     }
     loadError.value = profile.value
       ? 'Belum bisa memperbarui. Data terakhir masih ditampilkan.'
-      : 'Konten belum bisa dimuat'
+      : 'Profil belum bisa dimuat.'
     if (error.code === ERROR_CODES.RATE_LIMITED) loadError.value += ' ' + error.message
   } finally {
     clearTimeout(timer)
@@ -141,15 +141,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="dashboard" :class="{ 'dashboard--loading': loading && !profile }">
+  <div class="dashboard" :class="{ 'loading-data': loading && !profile }">
     <header class="dashboard__header">
       <BrandLogo class="heading-24 only-desktop" />
       <div class="dashboard__header-actions">
-        <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ statValue(tier.points, ' poin') }}</p>
         <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
       </div>
       <button type="button" class="dashboard__retry body-14-semibold" :disabled="loading" @click="loadProfile">
-        Perbarui
+        {{ loading && profile ? 'Memperbarui…' : 'Perbarui' }}
       </button>
     </header>
 
@@ -161,7 +160,7 @@ onMounted(() => {
       <button type="button" class="dashboard__retry body-14-semibold" @click="loadProfile">Coba lagi</button>
     </p>
 
-    <main class="dashboard__body">
+    <main :aria-busy="loading" class="dashboard__body">
       <h1 v-if="!isDesktop" class="visually-hidden">Dasbor FokusBareng</h1>
       <!-- Panel gelar. Di ponsel, mengetuknya membuka sheet Tangga gelar. -->
       <section class="dashboard__tier" aria-label="Gelar">
@@ -175,14 +174,14 @@ onMounted(() => {
           @click="!isDesktop && (ladderOpen = true)"
         >
           <TierRing :progress="profile ? tier.progress : 0">
-            <span class="angka-hero-s d-angka-hero-m">{{ statValue(tier.points) }}</span>
+            <span class="angka-hero-s d-angka-hero-m placeholder">{{ statValue(tier.points) }}</span>
             <span class="caption-12-semibold dashboard__muted">Poin</span>
           </TierRing>
-          <span class="dashboard__tier-name">
+          <span class="dashboard__tier-name placeholder">
             <TierBadge v-if="!unavailable" :tier="tier.current.id" :size="isDesktop ? 32 : 24" />
             <span class="heading-28 d-heading-40">{{ !unavailable ? tier.current.name : '–' }}</span>
           </span>
-          <span class="dashboard__next body-14-regular d-body-16-regular">
+          <span class="dashboard__next body-14-regular d-body-16-regular placeholder">
             <span class="dashboard__muted dashboard__nowrap">{{ nextTierText }}</span>
             <span v-if="!unavailable && (tier.next || !isDesktop)" class="dashboard__next-tier">
               <template v-if="tier.next">
@@ -193,7 +192,7 @@ onMounted(() => {
             </span>
           </span>
         </component>
-        <p v-if="!unavailable" class="body-14-regular dashboard__muted dashboard__last">
+        <p v-if="lastMatchText" class="body-14-regular dashboard__muted dashboard__last">
           {{ lastMatchText }}
           <RouterLink
             v-if="profile?.lastMatch?.outcome === 'loss'"
@@ -214,7 +213,6 @@ onMounted(() => {
       <div class="dashboard__side">
         <div class="dashboard__intro only-desktop">
           <h1 class="heading-48">Siap fokus?</h1>
-          <p class="body-16-regular dashboard__muted">Undang teman untuk duel atau mulai sesi belajar mandiri.</p>
           <div class="dashboard__desktop-actions">
             <AppButton :disabled="creating" :aria-busy="creating" @click="handleCreateRoom">
               <AppIcon name="plus" />
@@ -229,7 +227,10 @@ onMounted(() => {
 
         <section class="dashboard__record" aria-label="Rekor">
           <p class="body-14-semibold">Rekor duel</p>
-          <dl class="dashboard__stats">
+          <p v-if="profile && !profile.wins && !profile.losses && !profile.draws" class="body-14-regular dashboard__muted">
+            Belum ada duel. Buat room dan undang teman untuk mulai.
+          </p>
+          <dl v-else class="dashboard__stats">
             <div class="dashboard__stat">
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--win" />Menang</dt>
               <dd class="angka-stat">{{ statValue(profile?.wins) }}</dd>
@@ -341,28 +342,6 @@ onMounted(() => {
 
 .dashboard__retry:active {
   background-color: var(--bg-pressed);
-}
-
-/* Gunakan ukuran konten asli, termasuk saat teks gelar turun baris. */
-.dashboard--loading :is(.dashboard__points-chip, .angka-hero-s, .dashboard__tier-name, .dashboard__next, dd, .dashboard__last) {
-  position: relative;
-  visibility: hidden;
-  min-width: 2ch;
-}
-
-.dashboard--loading :is(.dashboard__points-chip, .angka-hero-s, .dashboard__tier-name, .dashboard__next, dd, .dashboard__last)::after {
-  content: '';
-  position: absolute;
-  inset: 16% 0;
-  visibility: visible;
-  background: var(--line-subtle);
-  border-radius: var(--radius-pill);
-  opacity: 0.5;
-  animation: dashboard-placeholder var(--motion-slower) ease-in-out infinite alternate;
-}
-
-@keyframes dashboard-placeholder {
-  to { opacity: 0.7; }
 }
 
 .dashboard__body {
@@ -606,15 +585,6 @@ button.dashboard__hero:active {
 
   .dashboard__header-actions {
     margin-left: auto;
-  }
-
-  .dashboard__points-chip {
-    display: flex;
-    align-items: center;
-    min-height: var(--tap-min);
-    padding: 0 var(--space-16);
-    background-color: var(--bg-surface);
-    border-radius: var(--radius-pill);
   }
 
   .dashboard__error {

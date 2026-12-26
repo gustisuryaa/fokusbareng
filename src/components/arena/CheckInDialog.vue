@@ -5,7 +5,6 @@ import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
 
 defineProps({
-  open: { type: Boolean, default: false },
   // 'ask' = minta jawaban, 'missed' = waktu habis
   mode: { type: String, default: 'ask', validator: (value) => ['ask', 'missed'].includes(value) },
   secondsLeft: { type: Number, default: 0 },
@@ -20,7 +19,8 @@ defineEmits(['answer', 'see-result'])
 
 <template>
   <SheetDialog
-    :open="open"
+    :key="mode"
+    open
     role="alertdialog"
     labelledby="checkin-title"
     describedby="checkin-desc"

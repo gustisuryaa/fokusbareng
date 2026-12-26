@@ -38,7 +38,7 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
       </template>
       <template v-else>
         <span class="versus-card__avatar versus-card__avatar--empty" aria-hidden="true"><AppIcon name="user" /></span>
-        <span class="body-16-bold d-heading-24 versus-card__muted">Menunggu</span>
+        <span class="body-16-bold d-heading-24 versus-card__muted">Lawan</span>
         <span class="caption-12-semibold versus-card__muted">Belum masuk</span>
       </template>
     </div>

@@ -73,15 +73,17 @@ watch(
   () => props.open,
   async (isOpen) => {
     if (isOpen) {
+      // Tunggu dialog sebelumnya mengembalikan fokus saat Check-In mengambil alih.
+      await nextTick()
+      if (!props.open || !panel.value) return
       returnFocusTo = document.activeElement
       document.body.style.overflow = 'hidden'
-      await nextTick()
       // Elemen bertanda data-autofocus didahulukan, misalnya tombol "Tetap fokus"
       const marked = panel.value?.querySelector('[data-autofocus]')
       const markedTarget = marked?.matches(FOCUSABLE) ? marked : marked?.querySelector(FOCUSABLE)
       const target = markedTarget ?? getFocusable()[0] ?? panel.value
       target?.focus()
-    } else {
+    } else if (returnFocusTo) {
       restoreFocus()
     }
   },
@@ -89,7 +91,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  if (props.open) restoreFocus()
+  if (returnFocusTo) restoreFocus()
 })
 </script>
 

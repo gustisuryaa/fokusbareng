@@ -112,10 +112,10 @@ async function submit() {
           <TextField ref="emailInput" v-model="email" :error="field === 'email' ? error : ''" label="Email" type="email" placeholder="nama@email.com" autocomplete="email" :disabled="busy" />
         </template>
         <p v-if="error && !field" role="alert">{{ error }}</p>
-        <AppButton type="submit" :disabled="busy">{{ busy ? 'Memproses…' : reset ? 'Simpan kata sandi' : 'Kirim tautan reset' }}</AppButton>
+        <AppButton type="submit" :disabled="busy">{{ busy ? 'Memproses…' : reset ? 'Simpan kata sandi' : 'Kirim tautan pemulihan' }}</AppButton>
       </template>
       <a v-if="reset && done" :href="loginUrl" class="body-14-semibold">Masuk dengan kata sandi baru</a>
-      <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali ke Masuk</RouterLink>
+      <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali untuk masuk</RouterLink>
     </form>
   </main>
 </template>

@@ -14,13 +14,6 @@ watch(() => route.name && route.path, (_, previous) => {
   target.focus({ preventScroll: true })
 }, { flush: 'post' })
 
-const splashStart = performance.getEntriesByName('first-paint', 'paint')[0]?.startTime ?? performance.now()
-
-function prepareSplashExit(element) {
-  // Waktu tunggu sesi dan rute sudah termasuk durasi logo.
-  element.style.setProperty('--elapsed', `${performance.now() - splashStart}ms`)
-}
-
 // Panel lawan tiruan hanya ada di `npm run dev` dengan data mock, tidak ikut ke build produksi
 const showDevPanel = import.meta.env.DEV && DATA_SOURCE === 'mock'
 const DevOpponentPanel = showDevPanel
@@ -31,7 +24,7 @@ const DevOpponentPanel = showDevPanel
 <template>
   <ConnectionGate v-if="!authStore.ready && authStore.offline" />
   <RouterView v-else v-slot="{ Component, route }">
-    <Transition name="splash" @before-leave="prepareSplashExit">
+    <Transition name="splash">
       <div v-if="!Component" class="app-splash" role="status" aria-label="Memuat FokusBareng">
         <span class="app-splash__credit caption-13-regular">dari <strong class="title-20">E-Duel</strong></span>
       </div>
@@ -68,7 +61,7 @@ const DevOpponentPanel = showDevPanel
   }
 
   .splash-leave-active {
-    --splash-exit: var(--motion-base) ease-in max(0ms, var(--motion-splash-hold) - var(--elapsed));
+    --splash-exit: var(--motion-base) ease-in;
     transition: opacity var(--splash-exit);
   }
 

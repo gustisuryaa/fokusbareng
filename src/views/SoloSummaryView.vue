@@ -51,7 +51,7 @@ const titleText = computed(() => {
 })
 
 const descriptionText = computed(() => {
-  const { round, roundCount, blockMin, missedNumber } = summary.value
+  const { blockMin, missedNumber } = summary.value
   if (status.value === 'saving') return 'Tunggu sebentar. Waktu fokusmu sedang dicatat.'
   if (status.value === 'failed') return result.value.message || 'Waktu fokusmu belum tercatat. Periksa koneksi dan coba lagi.'
   switch (entry.value.endReason) {
@@ -61,12 +61,8 @@ const descriptionText = computed(() => {
       return `Check-In ke-${missedNumber} tidak dijawab. Menit fokus sebelum itu tetap dihitung.`
     case END_REASON.LEFT_TAB:
       return `Kamu meninggalkan tab lebih dari ${toleranceSec} detik saat fokus. Menit fokus sebelum itu tetap dihitung.`
-    default: {
-      const where = blockMin === null ? `di putaran ${round} dari ${roundCount}` : 'sebelum blok selesai'
-      // M38: di bawah menit poin pertama
-      const rest = entry.value.focusMin < minutesPerPoint ? 'Menit fokusmu tetap tercatat.' : 'Menit fokus sebelum itu tetap tercatat.'
-      return `Kamu berhenti ${where}. ${rest}`
-    }
+    default:
+      return 'Waktu fokusmu tetap tercatat meski sesi berakhir lebih awal.'
   }
 })
 

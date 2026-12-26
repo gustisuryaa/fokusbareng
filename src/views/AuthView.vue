@@ -38,7 +38,7 @@ const heading = computed(() => {
   if (name === 'result') return ['Hasil duel', 'Lihat hasil duelmu setelah masuk.']
   return isRegister.value
     ? ['Buat akun', 'Simpan progres dan poin belajarmu.']
-    : ['Masuk ke akunmu', 'Lanjutkan belajar atau mulai duel.']
+    : ['Masuk ke akunmu', '']
 })
 const responseWindowSec = NORMAL_RULES.checkIn.responseWindowMs / 1000
 

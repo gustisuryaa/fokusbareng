@@ -115,7 +115,7 @@ const losePoints = rules.points.lose
         <span class="caption-12-semibold stage-phone__amber">Notes dari pemenang</span>
         <span class="heading-28">Pemain B menang</span>
         <span class="stage-phone__note title-20">{{ winnerNotes }}</span>
-        <span class="caption-13-regular stage-phone__muted">Ditulis Pemain B sebelum battle dimulai.</span>
+        <span class="caption-13-regular stage-phone__muted">Ditulis Pemain B sebelum duel dimulai.</span>
         <span class="stage-phone__btn body-16-bold">Oke, aku jalankan</span>
       </div>
     </template>

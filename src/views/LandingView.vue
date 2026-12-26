@@ -157,7 +157,7 @@ const steps = [
   },
   {
     title: 'Tulis Notes',
-    body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu battle mulai.`,
+    body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu duel mulai.`,
     preview: 'notes',
     stageTitle: 'Notes untuk lawan',
     stageBody: `Taruhan maksimal ${rules.notes.maxLength} karakter. Lawan baru bisa membacanya setelah hasil keluar.`,
@@ -200,7 +200,7 @@ const refereeRules = [
   { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
 
-const pointsText = `Battle penuh: menang dapat ${rules.points.win} poin, seri ${rules.points.draw}, kalah ${rules.points.lose}. Bila battle berakhir lebih cepat, poinnya sebanding dengan menit yang berjalan. Duel yang berakhir sebelum Check-In pertama tidak mendapat poin. Dengan Check-In aktif, Belajar Mandiri memberi 1 poin tiap ${SOLO_RULES.minutesPerPoint} menit.`
+const pointsText = `Duel penuh: menang dapat ${rules.points.win} poin, seri ${rules.points.draw}, kalah ${rules.points.lose}. Bila duel berakhir lebih cepat, poinnya sebanding dengan menit yang berjalan. Duel yang berakhir sebelum Check-In pertama tidak mendapat poin. Dengan Check-In aktif, Belajar Mandiri memberi 1 poin tiap ${SOLO_RULES.minutesPerPoint} menit.`
 
 const MINUTE = 60_000
 function rhythmOf(technique) {
@@ -301,15 +301,14 @@ function tierBadgeSize(tierId) {
         <div class="landing__hero-text">
           <h1 id="hero-title" class="heading-40 d-display-56 d-display-fluid">Fokus bareng teman. Yang lengah duluan, kalah.</h1>
           <p class="body-16-regular landing__muted landing__lead">
-            Buat room, kirim tautan, lalu jaga layar tetap menyala sampai timer habis. Check-In muncul acak supaya
-            kalian benar-benar belajar. Yang kalah menjalankan Notes pemenang, misalnya traktir es teh di kantin FTI.
+            Buat room, undang teman, dan jawab Check-In acak sampai waktu habis. Yang kalah menjalankan Notes pemenang.
           </p>
           <div class="landing__cta">
             <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
             <AppButton variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
           </div>
           <p class="caption-13-regular landing__muted">
-            Untuk mahasiswa Informatika UII. Jalan di peramban ponsel dan laptop, tanpa instal.
+            Untuk mahasiswa Informatika UII · Tanpa instalasi
           </p>
         </div>
         <ArenaPreview class="landing__visual" />
@@ -385,7 +384,7 @@ function tierBadgeSize(tierId) {
           <div class="landing__heading landing__side">
             <h2 id="rules-title" class="heading-28 d-heading-40">Wasitnya otomatis, jadi tidak ada debat.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
-              Setiap jawaban Check-In dicatat dengan waktu server. Hasil battle ditentukan dari catatan itu, bukan dari
+              Setiap jawaban Check-In dicatat dengan waktu server. Hasil duel ditentukan dari catatan itu, bukan dari
               pengakuan pemain.
             </p>
           </div>
@@ -537,7 +536,7 @@ function tierBadgeSize(tierId) {
         <p class="caption-13-regular landing__muted">Kelompok 6 · E-Duel</p>
         <h2 class="body-14-semibold landing__footer-title">Data yang kami simpan</h2>
         <p class="caption-13-regular landing__muted landing__footer-data">
-          Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat battle dan sesi belajar mandiri
+          Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat duel dan sesi belajar mandiri
           disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database MySQL dan hanya dipakai untuk
           FokusBareng.
         </p>

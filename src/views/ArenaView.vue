@@ -114,7 +114,7 @@ watch(connected, (online) => {
 
 function onRoomRead(error) {
   if (error) {
-    roomIssue.value = error.message || 'Status battle belum bisa diperiksa.'
+    roomIssue.value = error.message || 'Status duel belum bisa diperiksa.'
     return
   }
   roomIssue.value = ''
@@ -157,12 +157,12 @@ const toleranceSec = computed(() => toleranceMs.value / 1000)
 
 const helper = computed(() => {
   if (roomIssue.value) return { text: roomIssue.value, tone: 'warn' }
-  if (verifying.value) return { text: 'Memeriksa status battle…', tone: 'warn' }
+  if (verifying.value) return { text: 'Memeriksa status duel…', tone: 'warn' }
   if (selfOfflineSince.value !== null) {
     return { text: 'Koneksi terputus. Mencoba menyambungkan kembali…', tone: 'warn' }
   }
   if (selfReconnectedAt.value && now.value - selfReconnectedAt.value < NOTICE_MS) {
-    return { text: 'Koneksi pulih. Battle dilanjutkan.', tone: 'ok' }
+    return { text: 'Koneksi pulih. Duel dilanjutkan.', tone: 'ok' }
   }
   if (opponentOffline.value) {
     return { text: `Koneksi lawan terputus. Lawan kalah otomatis kalau belum kembali dalam ${toleranceSec.value} detik.`, tone: 'warn' }
@@ -270,7 +270,7 @@ function onBeforeUnload(event) {
 
 useSessionScreen({
   soundOn,
-  onUnsupported: () => showToast('Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama battle.'),
+  onUnsupported: () => showToast('Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama duel.'),
 })
 
 let stopListening = null
@@ -334,7 +334,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
             >
               <template v-if="helper">{{ helper.text }}</template>
               <template v-else>
-                <span class="only-mobile">Tetap di tab ini. Check-In muncul acak. Keluar dari Arena dihitung kalah.</span>
+                <span class="only-mobile">Tetap di tab ini. Jawab Check-In dalam {{ responseSec }} detik. Keluar dari Arena dihitung kalah.</span>
                 <span class="only-desktop">
                   Tetap di tab ini. Check-In muncul acak, jawab dalam {{ responseSec }} detik. Keluar dari Arena dihitung kalah.
                 </span>
@@ -366,7 +366,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
     </main>
 
     <CheckInDialog
-      :open="checkInOpen"
+      v-if="checkInOpen"
       :mode="missedIndex !== null ? 'missed' : 'ask'"
       :seconds-left="checkInSeconds"
       :number="(missedIndex ?? active?.index ?? 0) + 1"
@@ -376,6 +376,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
     />
 
     <SheetDialog
+      v-else
       :open="exitOpen && !room.result"
       role="alertdialog"
       labelledby="exit-title"
@@ -396,8 +397,8 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
     </SheetDialog>
   </div>
 
-  <div v-else class="arena arena--loading" aria-busy="true">
-    <p class="body-16-regular arena__muted">{{ roomIssue || 'Memuat Arena…' }}</p>
+  <div v-else class="arena arena--loading" :aria-busy="!roomIssue">
+    <p role="status" class="body-16-regular arena__muted">{{ roomIssue || 'Memuat Arena…' }}</p>
   </div>
 </template>
 

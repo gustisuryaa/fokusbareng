@@ -52,7 +52,7 @@ const END_LABELS = {
 function endLabel(entry) {
   return END_LABELS[entry.endReason] ?? (entry.completed ? 'Selesai' : 'Dihentikan')
 }
-const pointsChip = `1 poin per ${SOLO_RULES.minutesPerPoint} mnt`
+const pointsChip = computed(() => checkIn.value ? `1 poin per ${SOLO_RULES.minutesPerPoint} mnt` : 'Sesi tanpa poin')
 
 const totalText = computed(() => formatDuration(getPlanMs(buildSegments(getTechnique(techniqueId.value), blockMin.value))))
 
@@ -159,31 +159,34 @@ onMounted(() => {
         <div class="solo__intro">
           <h1 id="solo-title" class="heading-28 d-heading-48">Belajar tanpa lawan</h1>
           <p class="body-16-regular solo__muted">
-            Setiap {{ SOLO_RULES.minutesPerPoint }} menit fokus memberi 1 poin dan ikut menaikkan gelarmu. Nyalakan Check-In acak supaya poinnya terhitung.
+            Dengan Check-In aktif, setiap {{ SOLO_RULES.minutesPerPoint }} menit fokus memberi 1 poin untuk gelarmu.
           </p>
         </div>
 
-        <dl class="solo__stats">
+        <dl class="solo__stats" :class="{ 'loading-data': loading }" :aria-busy="loading">
           <div class="solo__stat">
             <dt class="caption-13-regular solo__muted">Hari ini</dt>
-            <dd class="heading-24 d-angka-stat">{{ summary.todayMin }} mnt</dd>
+            <dd class="heading-24 d-angka-stat">{{ loadError ? '–' : summary.todayMin + ' mnt' }}</dd>
           </div>
           <div class="solo__stat">
             <dt class="caption-13-regular solo__muted">Minggu ini</dt>
-            <dd class="heading-24 d-angka-stat">{{ summary.weekMin }} mnt</dd>
+            <dd class="heading-24 d-angka-stat">{{ loadError ? '–' : summary.weekMin + ' mnt' }}</dd>
           </div>
           <div class="solo__stat">
             <dt class="caption-13-regular solo__muted">
               <span class="only-mobile">Sesi selesai</span>
               <span class="only-desktop">Sesi</span>
             </dt>
-            <dd class="heading-24 d-angka-stat">{{ summary.completedCount }}</dd>
+            <dd class="heading-24 d-angka-stat">{{ loadError ? '–' : summary.completedCount }}</dd>
           </div>
         </dl>
 
         <section class="solo__history" aria-labelledby="history-title" :aria-busy="loading">
           <h2 id="history-title" class="caption-12-semibold solo__muted">Riwayat</h2>
-          <p v-if="loading" class="body-14-regular solo__muted" role="status">Memuat riwayat…</p>
+          <div v-if="loading" aria-hidden="true" class="solo__history-row">
+            <span class="skeleton body-16-semibold">Sesi belajar mandiri</span>
+            <span class="skeleton body-16-semibold">25 mnt</span>
+          </div>
           <div v-else-if="loadError" class="solo__error" role="alert">
             <p class="body-16-semibold">{{ loadError }}</p>
             <button type="button" class="solo__retry body-14-semibold" @click="loadHistory">Coba lagi</button>
@@ -225,7 +228,10 @@ onMounted(() => {
         <div class="solo__setting">
           <div class="solo__setting-text">
             <p id="checkin-setting" class="body-16-bold">Check-In acak</p>
-            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">Jawab dalam {{ responseSec }} detik, sama seperti di Arena. Keluar tab lebih dari {{ toleranceSec }} detik saat fokus menghentikan sesi. Tanpa Check-In tidak ada poin.</p>
+            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">
+              <template v-if="checkIn">Jawab dalam {{ responseSec }} detik. Keluar tab lebih dari {{ toleranceSec }} detik saat fokus menghentikan sesi.</template>
+              <template v-else>Aktifkan Check-In untuk mendapatkan poin.</template>
+            </p>
           </div>
           <AppSwitch v-model="checkIn" labelledby="checkin-setting" describedby="checkin-setting-desc" />
         </div>
@@ -233,7 +239,7 @@ onMounted(() => {
         <div v-if="checkIn" class="solo__setting">
           <div class="solo__setting-text">
             <p id="sound-setting" class="body-16-bold">Suara Check-In</p>
-            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi saat Check-In muncul dan saat sesi selesai. Matikan kalau kamu belajar di tempat yang perlu tenang.</p>
+            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi saat Check-In muncul dan sesi selesai.</p>
           </div>
           <AppSwitch v-model="sound" labelledby="sound-setting" describedby="sound-setting-desc" />
         </div>
@@ -395,6 +401,7 @@ onMounted(() => {
 }
 
 .solo__stat dd {
+  align-self: flex-start;
   margin: 0;
 }
 

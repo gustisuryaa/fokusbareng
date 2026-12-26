@@ -97,6 +97,7 @@ const marker = computed(() => {
 
 const active = computed(() => (session.value && !ended.value ? getActiveCheckIn(session.value, now.value) : null))
 // Nomor Check-In sepanjang sesi, mulai dari 1
+const checkInOpen = computed(() => Boolean(active.value) || missedWindow.value !== null)
 const checkInNumber = computed(() => {
   const key = missedWindow.value?.key ?? active.value?.key
   return session.value && key ? getCheckInWindows(session.value).findIndex((window) => window.key === key) + 1 : 1
@@ -108,6 +109,7 @@ const exitFocusMin = computed(() => (session.value ? buildSoloEntry(session.valu
 const exitPoints = computed(() => (session.value ? calcSoloPoints(exitFocusMin.value, session.value.checkIn) : 0))
 const exitText = computed(() => {
   const focusMin = exitFocusMin.value
+  if (focusMin < 1) return 'Jika kamu berhenti sebelum 1 menit, sesi ini tidak masuk riwayat dan tidak mendapat poin.'
   if (!session.value?.checkIn) {
     return `Kamu sudah fokus ${focusMin} menit. Menit itu tetap tercatat, tetapi Check-In mati, jadi sesi ini tidak berpoin.`
   }
@@ -367,7 +369,7 @@ onBeforeUnmount(() => {
   <div v-else-if="session && segment" class="session">
     <header class="session__app-header only-desktop">
       <BrandLogo class="heading-24" />
-      <p class="caption-12-semibold session__chip">Belajar mandiri · 1 poin per {{ SOLO_RULES.minutesPerPoint }} mnt</p>
+      <p class="caption-12-semibold session__chip">Belajar mandiri · {{ session.checkIn ? `1 poin per ${SOLO_RULES.minutesPerPoint} mnt` : 'Sesi tanpa poin' }}</p>
     </header>
 
     <main class="session__body">
@@ -414,8 +416,8 @@ onBeforeUnmount(() => {
     </main>
 
     <CheckInDialog
+      v-if="checkInOpen"
       :busy="busy"
-      :open="Boolean(active) || missedWindow !== null"
       :mode="missedWindow !== null ? 'missed' : 'ask'"
       :seconds-left="checkInSeconds"
       :number="checkInNumber"
@@ -429,6 +431,7 @@ onBeforeUnmount(() => {
   </div>
 
   <SheetDialog
+    v-if="!checkInOpen"
     :open="exitOpen && !ended"
     role="alertdialog"
     labelledby="exit-title"

@@ -99,6 +99,25 @@ a {
   outline: none;
 }
 
+/* Sisakan ukuran asli saat data pertama belum tersedia. */
+.skeleton,
+.loading-data :is(dd, .placeholder) {
+  position: relative;
+  visibility: hidden;
+  min-width: 2ch;
+}
+
+.skeleton::after,
+.loading-data :is(dd, .placeholder)::after {
+  content: '';
+  position: absolute;
+  inset: 16% 0;
+  visibility: visible;
+  background: var(--line-subtle);
+  border-radius: var(--radius-pill);
+  opacity: 0.6;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -87,7 +87,7 @@ const summary = computed(() => {
 const pointsNote = computed(() => {
   if (!room.value || !awardsPoints.value) return ''
   const firstCheckIn = getCheckInWindows(room.value)[0]
-  if (!firstCheckIn || result.value.at < firstCheckIn.openAt) return 'Battle berakhir sebelum Check-In pertama, jadi tidak ada poin.'
+  if (!firstCheckIn || result.value.at < firstCheckIn.openAt) return 'Duel berakhir sebelum Check-In pertama, jadi tidak ada poin.'
   if (result.value.at < getBattleEnd(room.value)) return 'Poin sebanding dengan menit yang sudah berjalan.'
   return ''
 })
@@ -194,15 +194,16 @@ watch(winnerNotes, (text, previous) => {
 
         <div class="result__points">
           <template v-if="awardsPoints">
-            <p class="angka-hero-m d-angka-hero-l result__points-value">{{ delta === null ? '…' : delta > 0 ? `+${delta}` : '0' }}</p>
+            <p :class="{ skeleton: loadingPoints && delta === null }" class="angka-hero-m d-angka-hero-l result__points-value">{{ delta === null ? '–' : delta > 0 ? `+${delta}` : '0' }}</p>
             <p class="caption-12-semibold result__muted">{{ delta !== null ? 'Poin didapat' : loadingPoints ? 'Memuat poin…' : 'Poin belum bisa dimuat' }}</p>
             <AppButton v-if="delta === null && !loadingPoints" variant="secondary" @click="recordPoints(id)">Muat ulang poin</AppButton>
             <p v-if="pointsNote" class="caption-13-regular result__muted result__points-note">{{ pointsNote }}</p>
           </template>
           <!-- Mode demo tanpa poin: angka utama diganti Check-In yang dijawab supaya layar tetap punya fokus -->
           <template v-else>
-            <p v-if="summary" class="angka-hero-m d-angka-hero-l result__points-value">{{ summary.answered }}/{{ summary.total }}</p>
-            <p v-if="summary" class="caption-12-semibold result__muted">Check-In dijawab</p>
+            <p v-if="summary?.total" class="angka-hero-m d-angka-hero-l result__points-value">{{ summary.answered }}/{{ summary.total }}</p>
+            <p v-if="summary?.total" class="caption-12-semibold result__muted">Check-In dijawab</p>
+            <p v-else-if="summary" class="body-16-regular result__muted">Duel berakhir sebelum Check-In pertama.</p>
             <p class="caption-13-regular result__muted result__points-note">Mode demo, poin tidak dicatat.</p>
           </template>
         </div>
@@ -227,12 +228,12 @@ watch(winnerNotes, (text, previous) => {
           </p>
         </section>
 
-        <section v-if="summary" class="result__card result__summary only-desktop" aria-label="Ringkasan battle">
+        <section v-if="summary" class="result__card result__summary only-desktop" aria-label="Ringkasan duel">
           <div>
-            <p class="caption-12-semibold result__muted">Durasi</p>
+            <p class="caption-12-semibold result__muted">Durasi pilihan</p>
             <p class="title-20">{{ summary.duration }} mnt</p>
           </div>
-          <div>
+          <div v-if="awardsPoints && summary.total">
             <p class="caption-12-semibold result__muted">Check-In dijawab</p>
             <p class="title-20">{{ summary.answered }} dari {{ summary.total }}</p>
           </div>
@@ -259,7 +260,7 @@ watch(winnerNotes, (text, previous) => {
         <p class="caption-12-semibold winner-notes__label">Notes dari pemenang</p>
         <h2 id="winner-notes-title" class="heading-28">{{ winnerName }} menang</h2>
         <p id="winner-notes-text" class="title-20 winner-notes__text">{{ winnerNotes }}</p>
-        <p class="body-16-regular result__muted">Ditulis {{ winnerName }} sebelum battle dimulai.</p>
+        <p class="body-16-regular result__muted">Ditulis {{ winnerName }} sebelum duel dimulai.</p>
         <AppButton size="lg" block class="winner-notes__action" data-autofocus @click="notesOpen = false">Oke, aku jalankan</AppButton>
         <p class="body-14-regular result__muted only-desktop">Tekan Enter atau klik tombol</p>
       </div>
@@ -268,7 +269,7 @@ watch(winnerNotes, (text, previous) => {
 
   <RoomStatusScreen
     v-else-if="problem === 'unavailable'"
-    label="Hasil battle"
+    label="Hasil duel"
     title="Hasil belum bisa dimuat"
     :description="(issue || 'Koneksi bermasalah.') + ' Kami akan mencoba lagi secara otomatis.'"
     :busy="reading"
@@ -277,7 +278,7 @@ watch(winnerNotes, (text, previous) => {
   />
   <RoomStatusScreen
     v-else-if="problem"
-    label="Hasil battle"
+    label="Hasil duel"
     :title="problem === ERROR_CODES.NOT_FOUND ? 'Room tidak ditemukan' : 'Kamu tidak punya akses'"
     :description="problem === ERROR_CODES.NOT_FOUND ? 'Periksa kembali tautan room.' : 'Hasil hanya bisa dilihat oleh kedua pemain.'"
   />
