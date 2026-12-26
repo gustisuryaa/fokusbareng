@@ -2,7 +2,7 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Dasbor M01·D01, sesudah menang/kalah/seri M01w/k/s·D01w/k/s, menu profil M01b·D01b, Tangga gelar M01g.
 // Tombol Teman tidak dirender (keputusan-aturan.md bagian 7).
-import { computed, onBeforeMount, onMounted, ref } from 'vue'
+import { computed, onBeforeMount, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProfileMenu from '@/components/layout/ProfileMenu.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
@@ -129,9 +129,15 @@ async function handleSignOut() {
   }
 }
 
+function refreshWhenVisible() {
+  if (document.visibilityState === 'visible') loadProfile()
+}
+
 onBeforeMount(loadProfile)
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshWhenVisible))
 
 onMounted(() => {
+  document.addEventListener('visibilitychange', refreshWhenVisible)
   // Datang dari tombol "Buat room" di Landing: buat room sekali, lalu hapus penandanya dari URL
   if (route.query.buat === '1') {
     const { buat, ...query } = route.query
@@ -144,12 +150,7 @@ onMounted(() => {
   <div class="dashboard" :class="{ 'loading-data': loading && !profile }">
     <header class="dashboard__header">
       <BrandLogo class="heading-24 only-desktop" />
-      <div class="dashboard__header-actions">
-        <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
-      </div>
-      <button type="button" class="dashboard__retry body-14-semibold" :disabled="loading" @click="loadProfile">
-        {{ loading && profile ? 'Memperbarui…' : 'Perbarui' }}
-      </button>
+      <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
     </header>
 
     <p role="status" class="visually-hidden">{{ loading ? (profile ? 'Memperbarui…' : 'Memuat profil…') : '' }}</p>
@@ -303,15 +304,8 @@ onMounted(() => {
   justify-content: space-between;
 }
 
-.dashboard__header-actions,
 .dashboard__profile {
   min-width: 0;
-}
-
-.dashboard__header-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-8);
 }
 
 .dashboard__muted {
@@ -583,7 +577,7 @@ button.dashboard__hero:active {
     padding-inline: var(--space-40);
   }
 
-  .dashboard__header-actions {
+  .dashboard__profile {
     margin-left: auto;
   }
 

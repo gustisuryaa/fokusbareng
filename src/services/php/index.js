@@ -281,6 +281,7 @@ export function listenRoom(roomId, callback, onRead) {
   let active = true
   const controller = new AbortController()
   let latest
+  let readStarted
   let lastKey = ''
   let poll
 
@@ -288,14 +289,16 @@ export function listenRoom(roomId, callback, onRead) {
     if (!active || latest === undefined) return
     const room = withEffectivePresence(latest, serverNow(), staleMs)
     lastKey = presenceKey(room)
-    callback(room)
+    if (room) callback(room, readStarted)
+    else callback(room)
   }
 
   async function refresh() {
-    const started = Date.now()
+    const started = performance.now()
     let delay = POLL_MS
     try {
       latest = await readRoom(roomId, controller.signal)
+      readStarted = started
     } catch (error) {
       if (!active) return
       if (['not-found', 'permission-denied'].includes(error.code)) return callback(null)
@@ -310,7 +313,7 @@ export function listenRoom(roomId, callback, onRead) {
     if (!active) return
     onRead?.(null)
     if (!latest || latest.result) return
-    poll = setTimeout(refresh, Math.max(100, delay - (Date.now() - started)))
+    poll = setTimeout(refresh, Math.max(100, delay - (performance.now() - started)))
   }
 
   const tick = setInterval(() => {

@@ -78,7 +78,9 @@ const guestName = computed(() => {
 const isOnline = (playerUid) => room.value?.presence?.[playerUid]?.online !== false
 const myNotes = computed(() => room.value?.notes?.[uid] ?? '')
 const notesCount = computed(() => (room.value ? countNotes(room.value) : 0))
-const durationMin = computed(() => room.value?.meta.durationMin ?? rules.value.defaultDurationMin)
+const pendingDuration = ref(null)
+let durationSavedAt = -1
+const durationMin = computed(() => pendingDuration.value ?? room.value?.meta.durationMin ?? rules.value.defaultDurationMin)
 const tag = computed(() => roomTag(props.id))
 const queryKeep = computed(() => (route.query.mode ? { mode: route.query.mode } : {}))
 
@@ -120,7 +122,7 @@ const checklist = computed(() => [
   { label: `Notes ${notesCount.value}/2`, done: notesCount.value === 2 },
 ])
 
-const canStart = computed(() => isHost.value && room.value && canRequestStart(room.value, now.value))
+const canStart = computed(() => pendingDuration.value === null && isHost.value && room.value && canRequestStart(room.value, now.value))
 const confirmOpen = computed(() => room.value?.startRequested === true && !room.value.battle)
 const iConfirmed = computed(() => room.value?.ready?.[uid] === true)
 
@@ -179,6 +181,7 @@ const notesInlineHint = computed(() => {
 })
 
 // Durasi: sheet di ponsel, segmented langsung di desktop (host saja)
+const startRequestedBusy = ref(false)
 const durationSheetOpen = ref(false)
 const durationDraft = ref(durationMin.value)
 
@@ -187,16 +190,39 @@ function openDurationSheet() {
   durationSheetOpen.value = true
 }
 
-async function saveDurationFromSheet() {
-  if (await run(() => setDuration(props.id, durationDraft.value), 'Durasi gagal disimpan.')) durationSheetOpen.value = false
+// Tampilkan pilihan langsung, lalu kirim berurutan agar klik terakhir selalu menang.
+async function saveDuration(minutes) {
+  if (!isHost.value || confirmOpen.value || startRequestedBusy.value) return
+  if (pendingDuration.value !== null) {
+    pendingDuration.value = minutes
+    return
+  }
+  if (minutes === durationMin.value) return true
+  const id = props.id
+  pendingDuration.value = minutes
+  while (pendingDuration.value !== null) {
+    const selected = pendingDuration.value
+    try {
+      await setDuration(id, selected)
+      if (props.id !== id || !room.value || pendingDuration.value === null) return
+      durationSavedAt = performance.now()
+      room.value.meta.durationMin = selected
+    } catch (error) {
+      if (props.id !== id || !room.value || pendingDuration.value === null) return
+      if (pendingDuration.value !== selected) continue
+      pendingDuration.value = null
+      showToast(error?.message || 'Durasi gagal disimpan.')
+      return false
+    }
+    if (pendingDuration.value === selected) pendingDuration.value = null
+  }
+  return true
 }
 
-const durationInline = computed({
-  get: () => durationMin.value,
-  set: (value) => run(() => setDuration(props.id, value), 'Durasi gagal disimpan.'),
-})
+async function saveDurationFromSheet() {
+  if (await saveDuration(durationDraft.value)) durationSheetOpen.value = false
+}
 
-const startRequestedBusy = ref(false)
 async function handleStart() {
   startRequestedBusy.value = true
   await run(() => requestStart(props.id), 'Adu Fokus gagal dimulai.')
@@ -232,6 +258,7 @@ watch(() => props.id, (id, previous, onCleanup) => {
     }
   })
   onCleanup(() => {
+    pendingDuration.value = null
     controller.abort()
     stopStatus()
     clearTimeout(retryTimer)
@@ -240,6 +267,7 @@ watch(() => props.id, (id, previous, onCleanup) => {
   })
 
   entry.value = 'loading'
+  durationSavedAt = -1
   room.value = null
   notesSheetOpen.value = durationSheetOpen.value = false
   notesDraft.value = ''
@@ -272,8 +300,12 @@ watch(() => props.id, (id, previous, onCleanup) => {
     }
 
     entry.value = 'lobby'
-    stopListening = listenRoom(id, (value) => {
+    stopListening = listenRoom(id, (value, readStarted) => {
       if (inactive()) return
+      // Respons polling yang dimulai sebelum penyimpanan bisa tiba belakangan.
+      if (value && room.value && readStarted < durationSavedAt && !value.startRequested && !value.battle) {
+        value.meta.durationMin = room.value.meta.durationMin
+      }
       room.value = value
       if (!value) entry.value = 'invalid'
     }, (error) => {
@@ -443,13 +475,17 @@ watch(myNotes, (saved, previous) => {
         </div>
 
         <div class="lobby__field">
-          <p id="duration-label" class="caption-12-semibold lobby__muted">{{ isHost ? 'Durasi' : 'Durasi · diatur host' }}</p>
+          <p id="duration-label" class="caption-12-semibold lobby__muted">
+            {{ isHost ? 'Durasi' : 'Durasi · diatur host' }}
+            <span role="status">{{ pendingDuration !== null ? ' · Menyimpan…' : '' }}</span>
+          </p>
           <RadioGroup
             v-if="isDesktop"
-            v-model="durationInline"
+            :model-value="durationMin"
+            @update:model-value="saveDuration"
             :options="durationOptions"
             :label="isHost ? 'Durasi' : 'Durasi, diatur host'"
-            :disabled="isHost && busy"
+            :disabled="isHost && startRequestedBusy"
             :readonly="!isHost"
           />
           <p v-else class="body-16-semibold">{{ durationMin }} menit</p>
@@ -514,8 +550,8 @@ watch(myNotes, (saved, previous) => {
       <div class="lobby__sheet">
         <p class="caption-12-semibold lobby__accent">Durasi</p>
         <h2 id="duration-sheet-title" class="heading-24">Berapa lama fokusnya?</h2>
-        <RadioGroup v-model="durationDraft" :options="durationOptions" label="Durasi" />
-        <AppButton block class="lobby__sheet-action" :disabled="busy" @click="saveDurationFromSheet">Simpan durasi</AppButton>
+        <RadioGroup v-model="durationDraft" :disabled="pendingDuration !== null" :options="durationOptions" label="Durasi" />
+        <AppButton block class="lobby__sheet-action" :disabled="busy || pendingDuration !== null" @click="saveDurationFromSheet">Simpan durasi</AppButton>
       </div>
     </SheetDialog>
 
