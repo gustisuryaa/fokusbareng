@@ -26,13 +26,11 @@ const router = useRouter()
 const isRegister = computed(() => props.mode === 'register')
 const destination = computed(() => router.resolve(safeRedirect(route.query.redirect)))
 const expired = computed(() => route.query.expired === '1')
-const solo = computed(() => destination.value.path.startsWith('/mandiri'))
 const inviteRoomId = computed(() => !expired.value && destination.value.name === 'lobby' && destination.value.params.id)
 const heading = computed(() => {
   const { name, query } = destination.value
   if (expired.value && !isRegister.value) return ['Masuk kembali', 'Sesi masukmu telah berakhir. Masuk kembali untuk melanjutkan.']
   if (inviteRoomId.value) return [isRegister.value ? 'Buat akun' : 'Masuk untuk bergabung', '']
-  if (solo.value) return ['Belajar mandiri', 'Simpan progres belajar mandirimu.']
   if (name === 'dashboard' && query.buat === '1') return ['Siap memulai duel?', 'Setelah berhasil masuk atau mendaftar, room akan dibuat otomatis.']
   if (name === 'arena') return ['Kembali ke arena', 'Lanjutkan ke halaman duelmu.']
   if (name === 'result') return ['Hasil duel', 'Lihat hasil duelmu setelah masuk.']
@@ -169,15 +167,14 @@ const submitLabel = computed(() => {
         <BrandLogo class="heading-24" />
       </RouterLink>
       <div class="auth__identity-hero" aria-hidden="true">
-        <div v-if="!solo" class="versus versus--large">
+        <div class="versus versus--large">
           <span class="versus__self avatar-m">A</span>
           <span class="heading-24 versus__vs">VS</span>
           <span class="versus__other"><AppIcon name="user" :size="37" /></span>
         </div>
-        <p v-if="solo" class="display-56">Fokus dengan ritmemu sendiri.</p>
-        <p v-else class="display-56">Fokus sendiri<br />atau bersama.</p>
+        <p class="display-56">Fokus sendiri<br />atau bersama.</p>
       </div>
-      <ol v-if="!solo" class="auth__steps">
+      <ol class="auth__steps">
         <li><span class="caption-13-semibold">01</span><span class="body-16-regular">Pilih teknik belajar untuk fokus mandiri.</span></li>
         <li>
           <span class="caption-13-semibold">02</span>

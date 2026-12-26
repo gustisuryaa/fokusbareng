@@ -11,7 +11,7 @@ import CheckInScreenPhone from '@/components/landing/CheckInScreenPhone.vue'
 import StageScreenPhone from '@/components/landing/StageScreenPhone.vue'
 import ScaledFrame from '@/components/landing/ScaledFrame.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
-import RhythmBar from '@/components/solo/RhythmBar.vue'
+import TechniquePreview from '@/components/solo/TechniquePreview.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { NORMAL_RULES, SOLO_RULES, TIERS } from '@/config/gameRules'
 import { vReveal } from '@/directives/reveal'
@@ -197,29 +197,6 @@ const refereeRules = [
   { text: 'Dua pemain melewatkan Check-In yang sama', outcome: 'Seri' },
   { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
-
-const MINUTE = 60_000
-function rhythmOf(technique) {
-  const focusMin = technique.focusMin ?? SOLO_RULES.defaultBlockMin
-  const items = []
-  for (let round = 0; round < technique.rounds; round += 1) {
-    items.push({ kind: 'focus', ms: focusMin * MINUTE })
-    if (technique.breakMin > 0) items.push({ kind: 'break', ms: technique.breakMin * MINUTE })
-  }
-  return items
-}
-
-function techniqueCaption(technique) {
-  if (technique.breakMin === 0) return 'Tanpa jeda'
-  return `${technique.focusMin}/${technique.breakMin} × ${technique.rounds}`
-}
-
-const techniques = SOLO_RULES.techniques.map((technique) => ({
-  id: technique.id,
-  name: technique.name,
-  caption: techniqueCaption(technique),
-  items: rhythmOf(technique),
-}))
 
 function tierBadgeSize(tierId) {
   if (isDesktop.value) {
@@ -451,24 +428,7 @@ function tierBadgeSize(tierId) {
             </div>
           </div>
           <div v-reveal class="landing__rhythms">
-            <div
-              v-for="(technique, index) in techniques"
-              :key="technique.id"
-              class="landing__rhythm"
-              :style="{ '--i': index }"
-            >
-              <div class="landing__rhythm-head">
-                <span class="body-16-semibold">{{ technique.name }}</span>
-                <span class="caption-12-semibold landing__muted">{{ technique.caption }}</span>
-              </div>
-              <div class="landing__rhythm-fill">
-                <RhythmBar :items="technique.items" highlight show-breaks />
-              </div>
-            </div>
-            <div class="landing__legend caption-12-regular landing__muted" aria-hidden="true">
-              <span><i class="landing__swatch landing__swatch--focus" />Fokus</span>
-              <span><i class="landing__swatch landing__swatch--break" />Istirahat</span>
-            </div>
+            <TechniquePreview />
             <div class="only-mobile">
               <AppButton variant="secondary" block :to="{ name: 'register', query: { redirect: '/mandiri' } }">
                 Coba belajar mandiri
@@ -1107,45 +1067,6 @@ function tierBadgeSize(tierId) {
   border-radius: var(--radius-20);
 }
 
-.landing__rhythm {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-12);
-}
-
-.landing__rhythm-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.landing__legend {
-  display: flex;
-  gap: var(--space-20);
-  padding-top: var(--space-4);
-}
-
-.landing__legend span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-8);
-}
-
-.landing__swatch {
-  width: var(--space-8);
-  height: var(--space-8);
-  background-color: var(--line-input);
-  border-radius: var(--radius-pill);
-}
-
-.landing__swatch--focus {
-  background-color: var(--accent-amber);
-}
-
-.landing__swatch--break {
-  background-color: var(--status-success);
-}
-
 .landing__final {
   position: relative;
   padding-block: 72px 160px;
@@ -1422,14 +1343,16 @@ function tierBadgeSize(tierId) {
       transform: none;
     }
   }
+}
 
-  .landing__rhythms.reveal .landing__rhythm-fill {
+@media (prefers-reduced-motion: no-preference) {
+  .landing__rhythms.reveal :deep(.preview__rhythm-fill) {
     clip-path: inset(0 100% 0 0);
     transition: clip-path var(--motion-slower) var(--ease-out);
     transition-delay: calc(var(--i, 0) * var(--motion-stagger) + var(--motion-fast));
   }
 
-  .landing__rhythms.reveal.is-visible .landing__rhythm-fill {
+  .landing__rhythms.reveal.is-visible :deep(.preview__rhythm-fill) {
     clip-path: inset(0 0 0 0);
   }
 }

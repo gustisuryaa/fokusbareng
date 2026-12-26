@@ -138,7 +138,7 @@ watch(result, (value) => {
 })
 
 onMounted(() => {
-  if (!result.value) {
+  if (!summary.value) {
     router.replace({ name: 'solo' })
     return
   }
@@ -236,9 +236,25 @@ onMounted(() => {
       </div>
     </main>
   </div>
+  <main v-else class="summary-redirect">
+    <p role="status" class="body-16-regular">Membuka Belajar Mandiri…</p>
+    <RouterLink :to="{ name: 'solo' }" replace class="body-14-semibold">Kembali ke Belajar Mandiri</RouterLink>
+  </main>
 </template>
 
 <style scoped>
+.summary-redirect {
+  display: grid;
+  place-content: center;
+  gap: var(--space-16);
+  min-height: 100dvh;
+  text-align: center;
+}
+
+.summary-redirect a {
+  color: var(--accent-amber);
+}
+
 /* Ponsel M32: satu kolom, tombol di bawah */
 .summary {
   display: flex;
