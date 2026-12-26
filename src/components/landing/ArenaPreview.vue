@@ -1,7 +1,7 @@
 <script setup>
 // Figma Landing v3 > Visual produk: Arena D03 dengan ponsel M04 (L01), ponsel saja di layar sempit (L02).
 // Check-In di ponsel bisa dicoba pengunjung (state 1 sampai 4 di Figma). Angka dari gameRules.js.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ScaledFrame from '@/components/landing/ScaledFrame.vue'
 import ArenaScreenDesktop from '@/components/landing/ArenaScreenDesktop.vue'
 import CheckInScreenPhone from '@/components/landing/CheckInScreenPhone.vue'
@@ -19,13 +19,15 @@ const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').ma
 
 const remainingSec = ref(END_SEC)
 const countdown = ref(RESPONSE_SEC)
-const sheetOpen = ref(true)
+const sheetOpen = ref(reducedMotion)
 const phase = ref('active')
 const answeredSec = ref(null)
 const announcement = ref('')
 const paused = ref(false)
-const timers = []
-let countdownTimer = null
+const checkInArea = ref(null)
+const inView = ref(false)
+const visibleTab = ref(!document.hidden)
+let observer
 
 const clock = computed(() => {
   const minutes = Math.floor(remainingSec.value / 60)
@@ -33,40 +35,37 @@ const clock = computed(() => {
 })
 const progress = computed(() => remainingSec.value / TOTAL_SEC)
 
-function after(ms, fn) {
-  timers.push(window.setTimeout(fn, ms))
-}
-
 function tick() {
   countdown.value -= 1
   if (countdown.value > 0) return
-  window.clearInterval(countdownTimer)
   phase.value = 'timeout'
   announcement.value = 'Waktu habis. Di Arena, ini berarti kalah.'
 }
 
-// Dengan "kurangi gerakan" hitung mundur tidak berjalan sendiri, jadi tidak pernah habis tanpa interaksi
-function openCheckIn() {
-  window.clearInterval(countdownTimer)
-  phase.value = 'active'
-  answeredSec.value = null
-  countdown.value = RESPONSE_SEC
-  sheetOpen.value = true
-  paused.value = false
-  if (reducedMotion) return
-  countdownTimer = window.setInterval(tick, 1000)
-}
+// Jeda otomatis tidak boleh membatalkan pilihan Jeda dari pengguna.
+const running = computed(() => !reducedMotion && inView.value && visibleTab.value && !paused.value && phase.value === 'active')
 
-// Hitung mundur bergerak lebih dari 5 detik, jadi pengunjung boleh menjedanya (R-39)
-function togglePause() {
-  paused.value = !paused.value
-  window.clearInterval(countdownTimer)
-  if (!paused.value) countdownTimer = window.setInterval(tick, 1000)
-}
+watch(running, (active, _, cleanup) => {
+  if (!active || (sheetOpen.value && remainingSec.value === END_SEC)) return
+  const clockTimer = window.setInterval(() => {
+    if (remainingSec.value > END_SEC) remainingSec.value--
+    if (remainingSec.value === END_SEC) window.clearInterval(clockTimer)
+  }, 1000)
+  const timer = window.setTimeout(() => { sheetOpen.value = true }, SHEET_DELAY_MS)
+  cleanup(() => {
+    window.clearTimeout(timer)
+    window.clearInterval(clockTimer)
+  })
+})
+
+watch(() => running.value && sheetOpen.value, (active, _, cleanup) => {
+  if (!active) return
+  const timer = window.setInterval(tick, 1000)
+  cleanup(() => window.clearInterval(timer))
+})
 
 function answer() {
   if (phase.value !== 'active') return
-  window.clearInterval(countdownTimer)
   paused.value = false
   // Selisih hitung mundur, jadi waktu saat dijeda tidak ikut terhitung
   answeredSec.value = reducedMotion ? null : RESPONSE_SEC - countdown.value
@@ -76,25 +75,28 @@ function answer() {
 
 function retry() {
   announcement.value = ''
-  openCheckIn()
+  countdown.value = RESPONSE_SEC
+  answeredSec.value = null
+  phase.value = 'active'
+}
+
+function syncVisibility() {
+  visibleTab.value = !document.hidden
 }
 
 onMounted(() => {
-  if (reducedMotion) {
-    openCheckIn()
-    return
-  }
+  if (reducedMotion) return
   remainingSec.value = START_SEC
-  sheetOpen.value = false
-  for (let step = 1; step <= START_SEC - END_SEC; step += 1) {
-    after(step * 1000, () => (remainingSec.value = START_SEC - step))
-  }
-  after(SHEET_DELAY_MS, openCheckIn)
+  observer = new IntersectionObserver(([entry]) => {
+    inView.value = entry.intersectionRatio >= 0.75
+  }, { threshold: 0.75 })
+  observer.observe(checkInArea.value)
+  document.addEventListener('visibilitychange', syncVisibility)
 })
 
 onBeforeUnmount(() => {
-  timers.forEach((id) => window.clearTimeout(id))
-  window.clearInterval(countdownTimer)
+  observer?.disconnect()
+  document.removeEventListener('visibilitychange', syncVisibility)
 })
 </script>
 
@@ -123,19 +125,21 @@ onBeforeUnmount(() => {
             @retry="retry"
           />
         </ScaledFrame>
+        <span ref="checkInArea" class="preview__checkin-area" aria-hidden="true" />
       </DevicePhone>
     </div>
     <div class="preview__controls">
       <p class="preview__hint body-14-semibold">
         <i class="preview__dot" aria-hidden="true" />
-        Coba jawab Check-In di ponsel ini. {{ RESPONSE_SEC }} detik.
+        Coba jawab Check-In dalam {{ RESPONSE_SEC }} detik.
       </p>
       <button
-        v-if="!reducedMotion && phase === 'active' && sheetOpen"
+        v-if="!reducedMotion"
+        :class="{ 'preview__pause--hidden': phase !== 'active' || !sheetOpen }"
         type="button"
         class="preview__pause body-14-semibold"
         :aria-pressed="paused"
-        @click="togglePause"
+        @click="paused = !paused"
       >
         {{ paused ? 'Lanjutkan' : 'Jeda' }}
       </button>
@@ -168,6 +172,16 @@ onBeforeUnmount(() => {
   width: min(280px, 74%);
 }
 
+.preview__checkin-area {
+  position: absolute;
+  inset: 60% 0 0;
+  pointer-events: none;
+}
+
+.preview__pause--hidden {
+  visibility: hidden;
+}
+
 .preview__controls {
   display: flex;
   flex-wrap: wrap;
@@ -179,6 +193,8 @@ onBeforeUnmount(() => {
 .preview__pause {
   display: inline-flex;
   align-items: center;
+  min-width: 120px;
+  justify-content: center;
   min-height: var(--tap-min);
   padding-inline: var(--space-20);
   background: none;

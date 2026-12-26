@@ -1,7 +1,8 @@
 <script setup>
 // Salinan layar asli untuk panggung Cara main, kanvas 390 x 844 (Figma L01 v3, panggung 01, 02, 04).
-// lobby = M02c (tautan disalin), notes = M02n (sheet Notes), result = M15n (kalah, Notes pemenang).
+// lobby = M02 (menunggu lawan), notes = M02n (sheet Notes), result = M15n (kalah, Notes pemenang).
 // Gambar saja: komponen Lobi asli tidak dipakai karena tipografinya berubah ke ukuran desktop di >= 1024.
+import AppSwitch from '@/components/ui/AppSwitch.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import { NORMAL_RULES, TIERS } from '@/config/gameRules'
@@ -27,7 +28,7 @@ const losePoints = rules.points.lose
       </div>
 
       <p class="heading-28">Menunggu lawan</p>
-      <p class="body-14-regular stage-phone__muted">Kirim tautan. Room bisa dimulai setelah lawan masuk.</p>
+      <p class="body-14-regular stage-phone__muted">Bagikan tautan. Duel bisa dimulai setelah kalian berdua mengisi Notes.</p>
 
       <div class="stage-phone__versus">
         <span class="stage-phone__player">
@@ -38,13 +39,13 @@ const losePoints = rules.points.lose
         <span class="body-14-semibold stage-phone__muted">VS</span>
         <span class="stage-phone__player">
           <span class="stage-phone__avatar stage-phone__avatar--empty"><AppIcon name="user" :size="26" /></span>
-          <span class="body-16-bold">Menunggu</span>
+          <span class="body-16-bold">Lawan</span>
           <span class="caption-12-regular stage-phone__muted">Belum masuk</span>
         </span>
       </div>
 
       <div class="stage-phone__link">
-        <span class="caption-13-regular stage-phone__muted">fokusbareng.app/room/xxxx</span>
+        <span class="caption-13-regular stage-phone__muted">fokusbareng.my.id/room/xxxx</span>
         <span class="stage-phone__icon-btn stage-phone__icon-btn--sm"><AppIcon name="share" :size="20" /></span>
         <span class="stage-phone__icon-btn stage-phone__icon-btn--sm stage-phone__icon-btn--amber"><AppIcon name="copy" :size="20" /></span>
       </div>
@@ -66,6 +67,13 @@ const losePoints = rules.points.lose
           <span class="caption-13-semibold stage-phone__amber">Ubah</span>
           <AppIcon name="chev" :size="18" />
         </span>
+        <span class="stage-phone__row">
+          <span class="stage-phone__row-text">
+            <span id="preview-sound" class="body-16-semibold">Suara Check-In</span>
+            <span class="caption-13-regular stage-phone__muted">Bunyi saat Check-In muncul dan duel berakhir</span>
+          </span>
+          <AppSwitch :model-value="true" labelledby="preview-sound" />
+        </span>
       </div>
 
       <div class="stage-phone__bottom">
@@ -75,8 +83,6 @@ const losePoints = rules.points.lose
         </span>
         <span class="stage-phone__btn stage-phone__btn--disabled body-16-bold">Mulai Adu Fokus</span>
       </div>
-
-      <span v-if="variant === 'lobby'" class="stage-phone__toast caption-13-semibold">Tautan disalin</span>
 
       <template v-if="variant === 'notes'">
         <span class="stage-phone__scrim" />
@@ -336,15 +342,6 @@ const losePoints = rules.points.lose
   color: var(--text-disabled);
 }
 
-.stage-phone__toast {
-  position: absolute;
-  bottom: 168px;
-  left: 50%;
-  padding: 10px 16px;
-  background-color: var(--bg-elevated);
-  border-radius: var(--radius-12);
-  transform: translateX(-50%);
-}
 
 .stage-phone__tier {
   display: flex;

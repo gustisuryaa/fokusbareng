@@ -60,7 +60,7 @@ const players = [
       </span>
     </div>
 
-    <p class="m04__hint caption-13-regular m04__muted" aria-hidden="true">Tetap di tab ini. Check-In muncul acak. Keluar dari Arena dihitung kalah.</p>
+    <p class="m04__hint caption-13-regular m04__muted" aria-hidden="true">Tetap di tab ini. Jawab Check-In dalam {{ NORMAL_RULES.checkIn.responseWindowMs / 1000 }} detik. Keluar dari Arena dihitung kalah.</p>
     <span class="m04__leave body-14-semibold" aria-hidden="true">Keluar dari Arena</span>
 
     <div class="m04__trail" aria-hidden="true">
@@ -89,7 +89,6 @@ const players = [
         <span class="heading-28" aria-hidden="true">Masih fokus?</span>
         <span class="angka-hero-m m04__amber" aria-hidden="true">{{ seconds }}</span>
         <span class="body-14-regular m04__muted" aria-hidden="true">detik untuk menjawab</span>
-        <button type="button" class="m04__answer body-16-bold" :disabled="!sheetOpen" @click="$emit('answer')">Masih fokus</button>
       </template>
       <template v-else>
         <span class="m04__title heading-28" aria-hidden="true">
@@ -105,8 +104,14 @@ const players = [
         <span class="m04__result body-14-regular m04__muted" aria-hidden="true">
           {{ phase === 'timeout' ? 'Di Arena, ini berarti kalah.' : answeredSec === null ? 'Kamu aman.' : `Tercatat dalam ${answeredSec} detik. Kamu aman.` }}
         </span>
-        <button type="button" class="m04__answer m04__answer--again body-16-bold" @click="$emit('retry')">Ulangi coba</button>
       </template>
+      <button
+        type="button"
+        class="m04__answer body-16-bold"
+        :class="{ 'm04__answer--again': phase !== 'active' }"
+        :disabled="!sheetOpen"
+        @click="phase === 'active' ? $emit('answer') : $emit('retry')"
+      >{{ phase === 'active' ? 'Masih fokus' : 'Coba lagi' }}</button>
     </div>
   </div>
 </template>
@@ -319,7 +324,8 @@ const players = [
   display: flex;
   flex-direction: column;
   align-items: center;
-  height: 344px;
+  --answer-height: max(64px, calc((var(--tap-min) + 1px) / var(--frame-scale, 1)));
+  height: calc(280px + var(--answer-height));
   padding: 36px 24px 0;
   background-color: var(--bg-elevated);
   border-radius: var(--radius-28) var(--radius-28) 0 0;
@@ -380,20 +386,12 @@ const players = [
   align-items: center;
   justify-content: center;
   width: 100%;
-  height: 64px;
+  flex: 0 0 var(--answer-height);
   margin-top: 24px;
   background-color: var(--accent-amber);
   border: 0;
   border-radius: var(--radius-pill);
   color: var(--text-on-accent);
-}
-
-/* Ponsel ini diperkecil; area sentuh diperluas supaya tetap minimal 44 px di layar */
-.m04__answer::before {
-  position: absolute;
-  inset: auto 0 0;
-  height: max(100%, calc(var(--tap-min) / var(--frame-scale, 1)));
-  content: '';
 }
 
 .m04__answer:hover {
