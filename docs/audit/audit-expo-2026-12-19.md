@@ -4,7 +4,7 @@
 
 ## Hasil sesudah perbaikan
 
-**Siap untuk gladi lintas perangkat.** Akses HTTP publik sudah beralih ke HTTPS. Sebelum membuka booth, tuntaskan login akun Google nyata dan duel dari dua jaringan, lalu lengkapi [bukti penerimaan](../uji-alpha-uat.md).
+**Siap untuk gladi lintas perangkat.** Akses HTTP publik sudah beralih ke HTTPS. Sebelum membuka booth, tuntaskan login akun Google nyata dan duel dari dua jaringan, lalu lengkapi [bukti penerimaan](../pengujian/uji-alpha-uat.md).
 
 | Pemeriksaan 19 Desember | Hasil terukur |
 |---|---|
@@ -95,8 +95,8 @@ PHP aktif menyimpan sesi sebagai berkas di /tmp container web. Stop/start memper
 Target mengacu pada [Project Charter](../resmi/Project%20Charter%20FokusBareng%20Kelompok%206.docx.pdf). Jadwal berikut usulan. Simpan bukti tanpa email, sandi, cookie atau token di layar.
 
 - **19–22 Desember** · Tutup HTTP dan ulangi matriks login. Siapkan dua akun latihan email berbeda di dua profil. Tab biasa pada profil yang sama berbagi cookie. Cek juga tautan room saat tamu, saat login dan setelah sesi habis.
-- **23–29 Desember** · Petakan 10/10 skenario wasit ke [daftar uji](../uji-alpha-uat.md). Ukur 10 sesi normal Android Chrome dan iPhone Safari, minimal 9 dengan selisih maksimal 3 detik. Rekam kedua layar dalam satu frame pada menit 1, menit 5 dan Check-In pertama. Mode demo 3 menit tidak mencapai menit 5.
+- **23–29 Desember** · Petakan 10/10 skenario wasit ke [daftar uji](../pengujian/uji-alpha-uat.md). Ukur 10 sesi normal Android Chrome dan iPhone Safari, minimal 9 dengan selisih maksimal 3 detik. Rekam kedua layar dalam satu frame pada menit 1, menit 5 dan Check-In pertama. Mode demo 3 menit tidak mencapai menit 5.
 - **Uji jaringan** · Putus 8, 10 dan 11 detik di luar jendela Check-In. Rekam detak terakhir dan waktu tersambung. Wasit memakai waktu terakhir yang diterima server, detak setiap 2 detik. Putus fisik 8 detik ditambah jeda sebelum detak dan latensi bisa melampaui 10 detik. Uji juga layar terkunci, pindah tab, izin suara, bangun layar, dan berbagi tautan lewat aplikasi chat.
 - **Sebelum 3 Januari** · UAT minimal 10 mahasiswa aktif, minimal 80% kriteria lolos. Sepakati kriteria dan cara menghitungnya dulu. Catat kode peserta, perangkat, jaringan, skenario, hasil, durasi dan hambatan. Sertakan Belajar Mandiri, penggantian akun, hasil dan poin sesi normal. Bukti UAT dan pengukuran fisik belum tersedia di dokumen yang diperiksa.
-- **4–6 Januari** · Gladi satu kali dari data seluler, satu kali dengan hotspot cadangan. Periksa Firefox, Safari asli dan laptop Windows. Sediakan charger, cegah host tidur, verifikasi cadangan terbaru di DB terpisah, simpan rekaman duel sebagai cadangan. Hanya satu host tunnel aktif jika database terpisah. Lihat [runbook](../runbook-expo.md).
+- **4–6 Januari** · Gladi satu kali dari data seluler, satu kali dengan hotspot cadangan. Periksa Firefox, Safari asli dan laptop Windows. Sediakan charger, cegah host tidur, verifikasi cadangan terbaru di DB terpisah, simpan rekaman duel sebagai cadangan. Hanya satu host tunnel aktif jika database terpisah. Lihat [runbook](../operasional/runbook-expo.md).
 - **7 Januari** · Periksa /api/ready lokal dan publik, pindai QR dari ponsel lain, lakukan satu duel. Untuk presentasi buka [mode demo](https://fokusbareng.my.id/dasbor?mode=demo) sebelum membuat room. Check-In pertama dijadwalkan antara detik ke-30 dan 50, batas jawab 20 detik. Satu pemain menjawab dan lawan melewatkan untuk memperlihatkan hasil serta Notes. Demo tidak memberi poin. Siapkan riwayat normal untuk memperlihatkan kenaikan gelar. Pisahkan demonstrasi mematikan container dari duel pengunjung.

@@ -1,12 +1,14 @@
+> **Arsip kuliah.** [Skema aplikasi saat ini](../../README.md). Keterangan teknologi di bawah mengikuti waktu pengumpulan. SQL latihan sudah dipisahkan dari database aplikasi.
+
 # Skema Relasional FokusBareng versi 2 (Kelompok E-Duel)
 
-Revisi skema untuk P21 dan P22. Berkas yang dikumpulkan di P19 dan P20 tetap di `docs/erd/` tanpa diubah. Folder ini berisi versi yang disamakan dengan aplikasi terbaru.
+Revisi skema untuk P21 dan P22. Berkas yang dikumpulkan di P19 dan P20 tetap di `docs/erd/akademik/p19-p20/` dengan tujuan database latihan. Folder ini berisi versi yang disamakan dengan aplikasi terbaru.
 
-Aplikasinya memakai Supabase (PostgreSQL) sejak 29 Nov 2026, menggantikan Firebase atas arahan dosen PABW. Skema ini menggambarkan data yang sama dalam bentuk tabel MySQL, supaya bisa dinormalisasi, dibangun dengan DDL, dan ditanyai dengan query. Tabel di Supabase turunan dari skema ini, bedanya ada di `docs/backend-supabase.md` bagian 2.
+Aplikasinya memakai Supabase (PostgreSQL) sejak 29 Nov 2026, menggantikan Firebase atas arahan dosen PABW. Skema ini menggambarkan data yang sama dalam bentuk tabel MySQL, supaya bisa dinormalisasi, dibangun dengan DDL, dan ditanyai dengan query. Tabel di Supabase turunan dari skema ini, bedanya ada di `docs/alternatif/backend-supabase.md` bagian 2.
 
 | Berkas | Isi |
 |---|---|
-| `01_skema.sql` | DDL versi 2, bisa dijalankan ulang dari nol (diawali DROP DATABASE IF EXISTS) |
+| `01_skema.sql` | DDL versi 2, untuk instalasi baru (gunakan database latihan kosong) |
 | `02_uji_kendala.sql` | Bukti kendala: data awal lalu 10 perintah yang harus gagal |
 | `03_isi_data.sql` | Data contoh untuk P21 (6 pengguna, 12 room, 51 Check-In, 52 respons, 9 sesi mandiri) |
 | `02_data.sql` | Salinan `03_isi_data.sql` dengan nama sesuai worksheet P21 |
@@ -25,7 +27,7 @@ Versi 1 (dikumpulkan di P20, `docs/erd/`) masih memuat hal yang sudah tidak ada 
 5. **Tabel baru `sesi_mandiri`** untuk Belajar Mandiri, yang sekarang sudah dikodekan.
 6. **Kolom baru di `room`:** `mode` (normal atau demo), `dibuat_pada`, dan `alasan_hasil` (keluar, Check-In terlewat, terputus, waktu habis).
 
-ERD P19 (`docs/erd/erd-fokusbareng.png`) belum mengikuti versi ini. ERD versi 2 perlu digambar sebelum P22.
+ERD P19 (`docs/erd/akademik/p19-p20/erd-fokusbareng.png`) belum mengikuti versi ini. ERD versi 2 perlu digambar sebelum P22.
 
 ## 1. Pemetaan relasi (aturan 1 sampai 7)
 
@@ -116,9 +118,9 @@ Yang sengaja **tidak** ditegakkan di MySQL, karena dijaga fungsi SQL wasit di Su
 
 ## 5. Pemetaan ke Firebase (riwayat) dan perbedaan di Supabase
 
-Backend pindah dari Firebase ke Supabase pada 29 Nov 2026. Tabel di bawah dipertahankan sebagai riwayat pemetaan. Di Supabase, `uid` bertipe `uuid` dari Auth, `notes` dipindah ke tabel `notes_peserta`, dan ada tabel `kehadiran` serta beberapa kolom tambahan di `room`. Rinciannya ada di `docs/backend-supabase.md` bagian 2.
+Backend pindah dari Firebase ke Supabase pada 29 Nov 2026. Tabel di bawah dipertahankan sebagai riwayat pemetaan. Di Supabase, `uid` bertipe `uuid` dari Auth, `notes` dipindah ke tabel `notes_peserta`, dan ada tabel `kehadiran` serta beberapa kolom tambahan di `room`. Rinciannya ada di `docs/alternatif/backend-supabase.md` bagian 2.
 
-| MySQL | Firebase (`docs/struktur-data.md`) |
+| MySQL | Firebase (`docs/arsip/struktur-data.md`) |
 |---|---|
 | `pengguna` | `users/{uid}/profile` |
 | `room.uid_pembuat`, `durasi_menit`, `mode`, `dibuat_pada` | `rooms/{id}/meta` |

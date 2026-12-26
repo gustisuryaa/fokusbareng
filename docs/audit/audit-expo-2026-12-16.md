@@ -1,6 +1,6 @@
 # FokusBareng · Tindak lanjut audit Rocky
 
-Audit 16 Desember, verifikasi lokal 17 Desember 2026 WIB. Basis Git `9e8b595` ditambah perubahan lokal. [GitHub Actions untuk versi dasar](https://github.com/gustisuryaa/fokusbareng/actions/runs/49469623362) terpisah dari [gladi lokal terbaru](../hasil-gladi-docker.md).
+Audit 16 Desember, verifikasi lokal 17 Desember 2026 WIB. Basis Git `9e8b595` ditambah perubahan lokal. [GitHub Actions untuk versi dasar](https://github.com/gustisuryaa/fokusbareng/actions/runs/49469623362) terpisah dari [gladi lokal terbaru](../pengujian/hasil-gladi-docker.md).
 
 ## Ring timer dan Check-In
 
@@ -21,9 +21,9 @@ Uji visual memakai komponen Vue dan data mock dengan jam tetap. Pada 20 ukuran l
 | Audit | Hasil |
 |---|---|
 | FB-02 | [Panduan skema](../../backend/README.md#volume-aktif-dan-perubahan-skema) memisahkan migrasi, uji layanan dan reset. Tidak menjalankan migrasi pada volume utama. |
-| FB-03 dan FB-04 | [Prosedur SJK, Windows dan perpindahan host](../runbook-expo.md#uji-sjk-dan-laptop-windows) tersedia. PowerShell, perpindahan tunnel dan pemulihan di Windows belum diuji. |
+| FB-03 dan FB-04 | [Prosedur SJK, Windows dan perpindahan host](../operasional/runbook-expo.md#uji-sjk-dan-laptop-windows) tersedia. PowerShell, perpindahan tunnel dan pemulihan di Windows belum diuji. |
 | FB-05 dan FB-06 | README menjelaskan Node 24 di host dan Node 22 di Docker, keduanya memakai lockfile. Indeks tidak lagi bergantung pada dua dokumen lokal yang diabaikan Git. |
 | FB-07 | Navigasi jangkar mengikuti preferensi kurangi gerakan. Dua tes router memeriksa kedua pilihan. |
-| FB-08 dan FB-09 | [Gladi Docker](../hasil-gladi-docker.md) memakai PHP + MySQL lokal. Pengujian beban tidak menyentuh tunnel. Cadangan Supabase perlu uji ulang dengan dua akun. |
+| FB-08 dan FB-09 | [Gladi Docker](../pengujian/hasil-gladi-docker.md) memakai PHP + MySQL lokal. Pengujian beban tidak menyentuh tunnel. Cadangan Supabase perlu uji ulang dengan dua akun. |
 
 FB-10 sampai FB-12 tetap untuk evaluasi sesudah expo. Pemecahan komponen besar, penataan aset dan reorganisasi pengujian tidak diperlukan untuk perbaikan ini.

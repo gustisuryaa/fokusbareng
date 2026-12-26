@@ -4,7 +4,7 @@
 
 Pesan Pak Andri meminta tiap anggota membawa salinan kode yang sama dan duduk bersama kelompoknya. Cocokkan juga dengan instruksi kelas sebelumnya. Daftar berikut adalah rekomendasi teknis tim.
 
-1. Setelah perubahan dibagikan, setiap anggota mengikuti [petunjuk clone](../README.md#menjalankan). Pakai Git Bash di Windows atau Terminal di Mac. Siapkan Git, OpenSSL, curl dan Docker Desktop dengan Compose yang mendukung `--wait`. Build pertama perlu internet. Jangan menunggu Wi-Fi kelas.
+1. Setelah perubahan dibagikan, setiap anggota mengikuti [petunjuk clone](../../README.md#menjalankan). Pakai Git Bash di Windows atau Terminal di Mac. Siapkan Git, OpenSSL, curl dan Docker Desktop dengan Compose yang mendukung `--wait`. Build pertama perlu internet. Jangan menunggu Wi-Fi kelas.
 2. Di clone lama, periksa `git status -sb`. Jika bersih, jalankan `git pull --ff-only` pada main lalu `sh scripts/sjk.sh`. Bila ada pekerjaan lokal, simpan dan gunakan clone baru terpisah. Jangan menimpa `.env` atau memakai nama proyek Compose yang sama untuk dua salinan.
 3. Bandingkan `git rev-parse HEAD` setiap anggota dengan ketua. Pastikan `git status --short` kosong. SHA sama saja belum menjamin file kerja sama. Catat nama anggota, SHA, OS, hasil ready dan login.
 4. Pastikan `docker compose ps -a` menunjukkan tiga layanan sehat. Buka [web](http://127.0.0.1:8080), daftar akun latihan, keluar, lalu masuk lagi. Buka [phpMyAdmin](http://127.0.0.1:8081) secara privat dengan pengguna `fokusbareng` dan nilai lokal `DB_PASSWORD`. Tampilkan struktur tabel saja.

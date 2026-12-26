@@ -2,6 +2,10 @@
 
 Pengujian menggunakan proyek Compose sementara, MySQL 8.4, Apache dan PHP 8.3. Port dipilih Docker di 127.0.0.1. Database, jaringan dan volume uji terpisah dari proyek stan. Tunnel, jaringan seluler dan akun Google nyata berada di luar cakupan skrip.
 
+## Gladi terisolasi · 24 Desember 2026 WIB
+
+[Catatan audit lengkap](../audit/audit-2026-12-24.md) mencatat 181 tes, 29 aksi dan pemulihan database. Simulasi lokal untuk 2, 10, 20 dan 50 pemain menghasilkan p95 berturut-turut 17, 28, 29 dan 72 ms. Latensi perangkat pengunjung melalui tunnel perlu diukur tersendiri.
+
 ## Gladi SJK · 17 Desember 2026 WIB
 
 **Lulus di Mac, proyek sementara `fbtest-30f5f3cbbec16846`.** Versi dasar `9e8b595` dengan perubahan lokal. Node 24.22.3, Docker Compose 5.8.1. Vitest mulai 10:22:13 WIB, 158/158 tes dalam 15 berkas selama 36,23 detik. Pemeriksaan HTTP terpisah mencakup 26 aksi, termasuk 20 yang mewajibkan login. Duel pertama memeriksa hasil, Notes dan poin demo.
@@ -30,7 +34,7 @@ Sampel `docker stats` selama sebagian gladi pukul 10:23:23–10:24:24 WIB mencat
 | 11:31:52 | `fbtest-c69ae96e57daa6c4` | 156/156 | 37,13 detik | 2.059 |
 | 11:36:57 | `fbtest-c7a168c0eb884240` | 156/156 | 36,14 detik | 2.047 |
 
-Kedua putaran menjalankan 15 berkas tes, termasuk tiga tes integrasi PHP dengan MySQL. Setelah Vitest, uji HTTP mencakup [26 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Seluruh 20 aksi yang mewajibkan login menolak permintaan tanpa sesi. Pengujian ini terpisah dari hitungan 156 tes. Kedua build memakai image aplikasi berbeda. Gunakan putaran pukul 11:36:57 sebagai hasil terbaru.
+Kedua putaran menjalankan 15 berkas tes, termasuk tiga tes integrasi PHP dengan MySQL. Setelah Vitest, uji HTTP mencakup [26 aksi](otorisasi-backend.md) dengan tiga akun sintetis. Seluruh 20 aksi yang mewajibkan login menolak permintaan tanpa sesi. Pengujian ini terpisah dari hitungan 156 tes. Kedua build memakai image aplikasi berbeda. Gunakan putaran pukul 11:36:57 untuk perbandingan kedua putaran tersebut.
 
 | Pemain | Permintaan per putaran ketiga / keempat | p95 ketiga | p95 keempat | Maksimum ketiga | Maksimum keempat |
 |---:|---:|---:|---:|---:|---:|
@@ -43,7 +47,7 @@ Kedua putaran menjalankan 15 berkas tes, termasuk tiga tes integrasi PHP dengan 
 
 **Pemulihan lulus di kedua putaran.** Saat MySQL berhenti, health tetap 200 dan ready menjadi 503. Setelah database menyala lagi, ready kembali 200. Web juga berhasil dimulai ulang. Sesudah pemulihan SQL dan pembuatan ulang container, enam jumlah data tetap cocok, yaitu 85 akun, 42 room, 84 Notes, 1 respons Check-In, 84 keanggotaan dan 42 room selesai. Pemeriksaan hanya membandingkan jumlah baris.
 
-**Status stan.** Pada awal log, web dan DB utama berstatus healthy dan proses tunnel berstatus Up. Perintah awal `docker compose --profile tunnel up -d web db tunnel` tidak menyertakan `--build`. Build berikutnya hanya untuk proyek sementara. Versi yang aktif di domain publik dan akses melalui jaringan seluler masih perlu dikonfirmasi sesuai [runbook](runbook-expo.md#5-gladi-docker-dan-cadangan).
+**Status stan.** Pada awal log, web dan DB utama berstatus healthy dan proses tunnel berstatus Up. Perintah awal `docker compose --profile tunnel up -d web db tunnel` tidak menyertakan `--build`. Build berikutnya hanya untuk proyek sementara. Versi yang aktif di domain publik dan akses melalui jaringan seluler masih perlu dikonfirmasi sesuai [runbook](../operasional/runbook-expo.md#5-gladi-docker-dan-cadangan).
 
 ## Putaran kedua, 15 Desember 2026 WIB
 
@@ -95,7 +99,7 @@ Skrip membersihkan proyek uji setelah kegagalan. Pemeriksaan pemulihan cadangan,
 
 ## Bukti yang perlu dicatat di stan
 
-Gunakan [runbook bagian 5](runbook-expo.md#5-gladi-docker-dan-cadangan). Catat waktu lokal, perangkat, jaringan, hasil di kedua layar dan status tiap layanan. Jalankan pengujian layanan setelah semua peserta selesai bermain.
+Gunakan [runbook bagian 5](../operasional/runbook-expo.md#5-gladi-docker-dan-cadangan). Catat waktu lokal, perangkat, jaringan, hasil di kedua layar dan status tiap layanan. Jalankan pengujian layanan setelah semua peserta selesai bermain.
 
 | Pemeriksaan | Kriteria lulus |
 |---|---|

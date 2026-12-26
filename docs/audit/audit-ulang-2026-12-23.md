@@ -5,7 +5,7 @@
 
 | Prioritas | Perbaikan | Pemeriksaan |
 |---|---|---|
-| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Investigasi lanjutan menemukan penghentian paksa sesudah SIGWINCH. Lihat [diagnosis dan pemulihan](../runbook-expo.md#bila-pengirim-berhenti-dengan-kode-137). |
+| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Investigasi lanjutan menemukan penghentian paksa sesudah SIGWINCH. Lihat [diagnosis dan pemulihan](../operasional/runbook-expo.md#bila-pengirim-berhenti-dengan-kode-137). |
 | P1 | Mandiri mencatat saat pengguna kembali ke tab dan menilai durasi fokus setelah konfirmasi server. | Sesi berlanjut setelah pergi 2 atau 10 detik dan terputus setelah 11 detik. Muat ulang ketika jawaban tertunda juga lulus. |
 | P2 | Tujuan room tetap tersedia saat meminta ulang dari tautan yang tidak berlaku, tanpa memperpanjang batas asli. | Chrome dengan pengirim uji menyelesaikan alur sampai tautan masuk kembali ke room. Tes komponen mencakup kedaluwarsa, tujuan eksternal dan penyimpanan kosong. |
 | P2 | Login dan pemulihan memakai pemeriksaan penulisan penghitung yang sama. Matriks dan panduan demo diperbarui. | Uji PHP menolak penyimpanan hanya baca. Gladi menguji 29 aksi, 21 wajib login. |
@@ -68,7 +68,7 @@ Dari tinjauan kode, [Minta tautan baru](../../src/views/RecoveryView.vue#L91) me
 ## Standar kode dan panduan
 
 - **P2 · Penanganan galat.** [Pembatas permintaan reset](../../backend/lib/reset.php#L49) mengabaikan hasil operasi berkas. [Login](../../backend/lib/auth.php#L94) memeriksa kegagalan penulisan. Samakan penanganannya dan uji dengan penyimpanan tiruan yang gagal menulis.
-- **P2 · Panduan demo.** [Matriks](../otorisasi-backend.md#L18), [README backend](../../backend/README.md#L21) dan [runbook](../runbook-expo.md#L181) perlu mencerminkan 29 aksi, 8 publik dan 21 wajib login, termasuk update_mandiri. Daftar dan reset memakai minimal 15 karakter, login lama tetap menerima 6. Hapus klaim umum bahwa aplikasi tidak mengirim email dan petunjuk reset data massal untuk membersihkan akun latihan di [bagian akun demo](../runbook-expo.md#L244).
+- **P2 · Panduan demo.** [Matriks](../pengujian/otorisasi-backend.md#L18), [README backend](../../backend/README.md#L21) dan [runbook](../operasional/runbook-expo.md#L181) perlu mencerminkan 29 aksi, 8 publik dan 21 wajib login, termasuk update_mandiri. Daftar dan reset memakai minimal 15 karakter, login lama tetap menerima 6. Hapus klaim umum bahwa aplikasi tidak mengirim email dan petunjuk reset data massal untuk membersihkan akun latihan di [bagian akun demo](../operasional/runbook-expo.md#L244).
 - **P3 · Toleransi waktu.** [Server Mandiri](../../backend/lib/solo.php#L79) mengizinkan jawaban 1 detik lebih awal dan 1,5 detik setelah batas tampilan untuk latensi. Pindahkan angka ke aturan, dokumentasikan perbedaannya dan uji tepat sebelum serta sesudah batas. Belum ada bukti salah poin akibat toleransi ini.
 - **P3 · Konsistensi.** Tinjau masa berlaku tujuan undangan yang memakai jam perangkat, spasi responsif di [Dasbor](../../src/views/DashboardView.vue#L642), konvensi nama fungsi PHP dan atribut stale yang belum dipakai di UI. Dampaknya lebih kecil daripada masalah sesi.
 

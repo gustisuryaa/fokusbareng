@@ -1,3 +1,5 @@
+> **Arsip kuliah.** [Skema aplikasi saat ini](../../README.md). Keterangan teknologi di bawah mengikuti waktu pengumpulan. SQL latihan sudah dipisahkan dari database aplikasi.
+
 # Skema Relasional FokusBareng (Kelompok E-Duel)
 
 Turunan dari ERD P19 (`erd-fokusbareng.png`, `fokusbareng-erd.sql`). DDL-nya ada di `01_skema.sql`, dan uji kendalanya di `02_uji_kendala.sql`.
@@ -64,7 +66,7 @@ Urutan buat: tier, pengguna, room, check_in, peserta_room, respons_check_in. Uru
 2. **Relasi "direspons" ditulis |< (satu atau banyak, wajib).** Padahal satu Check-In bisa tidak dijawab siapa pun (keduanya melewatkan, hasilnya seri). Seharusnya o< (nol atau banyak). Karena baris respons hanya dibuat saat pemain menjawab, waktu_respons di DDL dibuat NOT NULL, bukan NULL seperti di ERD.
 3. **Batas dua peserta per room** tidak bisa ditegakkan dengan CHECK biasa. Perlu trigger BEFORE INSERT di peserta_room, atau cukup dicek di aplikasi.
 4. **Yang merespons harus peserta room itu.** respons_check_in menunjuk ke pengguna, bukan ke peserta_room. Akibatnya pengguna yang bukan peserta secara skema tetap bisa merespons. Ada dua cara menutupnya: tambahkan id_room ke respons_check_in lalu buat FK komposit (id_room, uid) → peserta_room, atau terima sebagai validasi di aplikasi.
-5. Implementasi aplikasinya memakai Firebase Realtime Database, bukan MySQL. Skema ini adalah model relasional untuk tugas PABW. Nama kolomnya (misal id_room, hasil) tidak sama persis dengan path di `docs/struktur-data.md`.
+5. Implementasi aplikasinya memakai Firebase Realtime Database, bukan MySQL. Skema ini adalah model relasional untuk tugas PABW. Nama kolomnya (misal id_room, hasil) tidak sama persis dengan path di `docs/arsip/struktur-data.md`.
 
 ## 6. Bukti kendala (MySQL 8.0, hasil `02_uji_kendala.sql`)
 

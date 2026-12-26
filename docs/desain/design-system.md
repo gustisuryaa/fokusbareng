@@ -1,5 +1,7 @@
 # Design FokusBareng
 
+Untuk tampilan yang diterapkan, periksa [token](../../src/styles/tokens.css), [tipografi](../../src/styles/type.css), [layar Vue](../../src/views/) dan [aset merek aktif](brand/README.md). Catatan Figma berikut merekam keputusan desain pada tanggal masing-masing.
+
 Versi 1.4, 23 November 2026. Menggantikan v1.3.
 
 Sejak v1.4, **sumber tampilan adalah page Figma "Redesign v2"** (file `RQqGaXQwvy338yjrnRGBvd`). Dokumen ini hanya berisi token, aturan, dan pola yang dibutuhkan saat koding. Setiap layar dibaca langsung dari Figma lewat MCP. Nilai di bagian 2 dan 3 diambil dari Variables dan text style Figma pada 23 Nov 2026.

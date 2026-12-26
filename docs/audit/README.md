@@ -1,0 +1,11 @@
+# Riwayat audit
+
+Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
+
+- [2026-12-24 · Audit FokusBareng, 24 Desember 2026](audit-2026-12-24.md)
+- [2026-12-23 · Audit ulang FokusBareng • 23 Desember 2026 malam](audit-ulang-2026-12-23.md)
+- [2026-12-23 · Audit keamanan dan stabilitas FokusBareng · 23 Desember 2026](audit-sistem-2026-12-23.md)
+- [2026-12-22 · Audit sistem FokusBareng · 22 Desember 2026](audit-sistem-2026-12-22.md)
+- [2026-12-19 · FokusBareng · audit Safari dan kesiapan 7 Januari 2027](audit-expo-2026-12-19.md)
+- [2026-12-16 · FokusBareng · Tindak lanjut audit Rocky](audit-expo-2026-12-16.md)
+- [2026-12-14 · FokusBareng | Audit migrasi dan kesiapan expo](audit-expo-2026-12-14.md)

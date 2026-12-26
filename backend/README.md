@@ -20,7 +20,7 @@ Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. 
 | `lib/solo.php` | Belajar Mandiri |
 | `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
-Lihat [matriks 29 aksi dan bukti pengujian PHP](../docs/otorisasi-backend.md) untuk hak akses setiap peran. Delapan aksi terbuka untuk publik dan 21 memerlukan login.
+Lihat [matriks 29 aksi dan bukti pengujian PHP](../docs/pengujian/otorisasi-backend.md) untuk hak akses setiap peran. Delapan aksi terbuka untuk publik dan 21 memerlukan login.
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
@@ -52,7 +52,7 @@ Bila database mati, API membalas `503` dengan kode `database-unavailable`, dan a
 
 Empat container dari `docker-compose.yml`: **web** (Apache + PHP + Vue hasil build, `Dockerfile`), **db** (MySQL 8.4), **phpmyadmin**, dan **tunnel** (Cloudflare Tunnel ke `https://fokusbareng.my.id`, hanya jalan dengan `--profile tunnel`, token di `.env`: `CLOUDFLARE_TUNNEL_TOKEN`). Data MySQL disimpan di volume `db-data` (storage), jadi tidak hilang saat container dihapus.
 
-Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`), bukan di Wi-Fi. Pengunjung expo masuk lewat tunnel. Untuk uji dari ponsel lewat Wi-Fi, ubah `127.0.0.1:8080:80` menjadi `8080:80` di `docker-compose.yml` untuk sementara. Panduan hari H, cadangan data, dan rencana cadangan: `../docs/runbook-expo.md`.
+Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`), bukan di Wi-Fi. Pengunjung expo masuk lewat tunnel. Untuk uji dari ponsel lewat Wi-Fi, ubah `127.0.0.1:8080:80` menjadi `8080:80` di `docker-compose.yml` untuk sementara. Panduan hari H, cadangan data, dan rencana cadangan: `../docs/operasional/runbook-expo.md`.
 
 Sebelum pertama kali: isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` root (contoh di `.env.example`, buat sandi dengan `openssl rand -hex 16`). Tanpa itu `docker compose` berhenti dengan pesan galat. Sandi hanya terpasang saat volume `db-data` pertama dibuat; untuk perubahan berikutnya, sesuaikan sandi akun MySQL dan konfigurasi aplikasi tanpa menghapus volume.
 
@@ -63,10 +63,10 @@ docker compose --profile tunnel ps -a                 # periksa layanan yang ber
 
 ### Volume aktif dan perubahan skema
 
-Docker mengimpor `database/fokusbareng.sql` hanya saat volume kosong. Perubahan tampilan tidak memerlukan migrasi. Untuk uji stop/start, ikuti [panduan SJK](../docs/runbook-expo.md#uji-sjk-dan-laptop-windows).
+Docker mengimpor `database/fokusbareng.sql` hanya saat volume kosong. Perubahan tampilan tidak memerlukan migrasi. Untuk uji stop/start, ikuti [panduan SJK](../docs/operasional/runbook-expo.md#uji-sjk-dan-laptop-windows).
 
 1. Selesaikan duel dan hentikan penulisan. Catat versi Git dan periksa skema terpasang. Bila perlu migrasi, pilih SQL yang sesuai selisih versi.
-2. Buat cadangan privat sesuai [runbook bagian 5](../docs/runbook-expo.md#5-gladi-docker-dan-cadangan). Uji impor ke database kosong terpisah, bandingkan jumlah akun, room, hasil dan sesi Mandiri. Uji migrasi di salinan itu dahulu.
+2. Buat cadangan privat sesuai [runbook bagian 5](../docs/operasional/runbook-expo.md#5-gladi-docker-dan-cadangan). Uji impor ke database kosong terpisah, bandingkan jumlah akun, room, hasil dan sesi Mandiri. Uji migrasi di salinan itu dahulu.
 3. Setelah tim menyetujui perubahan, terapkan migrasi sekali pada database tujuan. Periksa `/api/ready`, login, profil dan riwayat sebelum membuka akses kembali. Jika gagal, hentikan perubahan dan gunakan salinan yang sudah terverifikasi.
 
 ### Reset khusus database uji sekali pakai
@@ -75,12 +75,12 @@ Docker mengimpor `database/fokusbareng.sql` hanya saat volume kosong. Perubahan 
 
 ## Login Google (opsional, usulan 13 Des 2026)
 
-Tambahan di samping email dan kata sandi, bukan pengganti. Rencana, keputusan, dan daftar tugasnya ada di `../docs/rencana-google-login.md`. Mati selama `GOOGLE_CLIENT_ID` kosong: tombol tidak muncul dan aksi `masuk_google` membalas `503 auth/google-unavailable`.
+Tambahan di samping email dan kata sandi, bukan pengganti. Rencana, keputusan, dan daftar tugasnya ada di `../docs/arsip/rencana-google-login.md`. Mati selama `GOOGLE_CLIENT_ID` kosong: tombol tidak muncul dan aksi `masuk_google` membalas `503 auth/google-unavailable`.
 
 - **Nyalakan:** isi `GOOGLE_CLIENT_ID` (Client ID jenis Web application, bukan rahasia) di `.env` root untuk Docker, atau di `backend/.env` untuk MAMP. Front end membaca `VITE_GOOGLE_CLIENT_ID` (Docker mengisinya dari `GOOGLE_CLIENT_ID` saat build, jadi pakai `docker compose up -d --build`).
 - **Akun:** dikunci oleh `sub` dari Google, bukan email. Email yang sudah punya kata sandi tidak ditautkan ke Google (`400 auth/account-exists-with-different-credential`). Akun buatan Google tidak punya sandi (`kata_sandi` NULL); login dengan sandi mengembalikan `auth/invalid-credential` dan pendaftaran duplikat mengembalikan `auth/email-already-in-use` untuk kedua jenis akun.
 - **Kunci Google:** server mengambil sertifikat dari `https://www.googleapis.com/oauth2/v1/certs` dan menyimpannya satu jam di berkas sementara. Container web perlu akses internet keluar; bila Google tidak terjangkau dan cache kosong, balasannya `503 auth/google-unavailable`.
-- **Skema:** kolom `google_sub` dan `kata_sandi` boleh NULL. Volume baru sudah mendapatkannya dari `fokusbareng.sql`. Volume yang sudah berisi data dimigrasi sekali, **sebelum** image web yang baru dipasang (jalankan setelah cadangan, lihat `../docs/runbook-expo.md` bagian 5):
+- **Skema:** kolom `google_sub` dan `kata_sandi` boleh NULL. Volume baru sudah mendapatkannya dari `fokusbareng.sql`. Volume yang sudah berisi data dimigrasi sekali, **sebelum** image web yang baru dipasang (jalankan setelah cadangan, lihat `../docs/operasional/runbook-expo.md` bagian 5):
 
 ```bash
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < database/migrasi-google-login.sql

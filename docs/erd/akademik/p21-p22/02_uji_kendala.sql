@@ -1,7 +1,8 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- Uji kendala skema v2. Jalankan setelah 01_skema.sql.
 -- Bagian data awal harus berhasil; perintah a sampai j harus GAGAL satu per satu.
 -- phpMyAdmin berhenti di galat pertama: jalankan data awal, lalu a sampai j satu per satu.
-USE fokusbareng;
+USE fokusbareng_akademik_p21_p22;
 
 INSERT INTO tier (nama_tier, poin_minimum) VALUES
   ('Teralihkan', 0), ('Terjaga', 90), ('Teguh', 240), ('Tajam', 480), ('Jawara', 900);

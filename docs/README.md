@@ -1,31 +1,40 @@
 # Dokumentasi FokusBareng
 
-Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](sjk.md). Versi utama memakai Vue, PHP, MySQL, dan Docker Compose.
+Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operasional/sjk.md). Versi utama memakai Vue, PHP, MySQL, dan Docker Compose.
+
+## Aplikasi aktif
+
+| Kebutuhan | Panduan |
+|---|---|
+| Memahami sistem | [Arsitektur expo](arsitektur/README.md) dan [alur pengguna](arsitektur/alur-aplikasi.md) |
+| Menelusuri sesi | [Duel dan pemulihan](arsitektur/alur-duel.md) dan [Belajar Mandiri](arsitektur/alur-belajar-mandiri.md) |
+| Membaca database | [ERD MySQL](erd/README.md), [PNG](erd/erd-fokusbareng.png) dan [kamus data](erd/kamus-data.md) |
+| Memperbarui volume lama | [Panduan migrasi](../database/README.md) |
 
 ## Progres dan bukti pengujian
 
 | Dokumen | Kegunaan |
 |---|---|
-| [Hasil gladi Docker](hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
-| [Otorisasi backend](otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
-| [Alpha dan UAT](uji-alpha-uat.md) | Usulan skenario, kriteria penerimaan dan prosedur pengukuran timer. |
-| [Runbook expo](runbook-expo.md) | Persiapan stan, tunnel, prosedur cadangan dan pemulihan. |
+| [Hasil gladi Docker](pengujian/hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
+| [Otorisasi backend](pengujian/otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
+| [Alpha dan UAT](pengujian/uji-alpha-uat.md) | Usulan skenario, kriteria penerimaan dan prosedur pengukuran timer. |
+| [Runbook expo](operasional/runbook-expo.md) | Persiapan stan, tunnel, prosedur cadangan dan pemulihan. |
 
 ## Audit
 
-Baca [audit 24 Desember](audit/audit-2026-12-24.md) untuk hasil uji sesi dan pemulihan. [Folder audit](audit/) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
+Baca [audit 24 Desember](audit/audit-2026-12-24.md) untuk hasil uji sesi dan pemulihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 
 ## Lingkup dan keputusan
 
 - [Project Charter Kelompok 6](<resmi/Project Charter FokusBareng Kelompok 6.docx.pdf>) dan [daftar dokumen resmi](resmi/README.md).
-- [Keputusan aturan permainan](keputusan-aturan.md) dan [riwayat login Google](rencana-google-login.md).
+- [Keputusan aturan permainan](keputusan-aturan.md) dan [riwayat login Google](arsip/rencana-google-login.md).
 - [Pengantar aplikasi](../README.md) dan [panduan backend PHP](../backend/README.md).
 
 ## Desain dan implementasi
 
-- [Panduan desain](design_terbaru.md) dan [identitas visual](brand/README.md).
-- [Skema data awal](erd/skema.md), [skema versi kedua](erd/v2/skema.md) dan [skema SQL aplikasi](../database/fokusbareng.sql).
-- [Backend alternatif Supabase](backend-supabase.md), [panduan Supabase](../supabase/README.md) dan [struktur data historis](struktur-data.md).
+- [Panduan desain](desain/design-system.md) dan [identitas visual](desain/brand/README.md).
+- [Arsip akademik P19–P22](erd/akademik/README.md) memakai database latihan tersendiri.
+- [Backend alternatif Supabase](alternatif/backend-supabase.md), [panduan Supabase](../supabase/README.md) dan [struktur data historis](arsip/struktur-data.md).
 
 ## Arsip
 

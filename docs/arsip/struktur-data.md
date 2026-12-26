@@ -1,6 +1,6 @@
 # Struktur Data FokusBareng
 
-> **Historis sejak 29 November 2026.** Back-end pindah dari Firebase ke Supabase (PostgreSQL) atas arahan dosen PABW. Tabel dan fungsi yang berlaku ada di `docs/backend-supabase.md`. Bentuk objek `room` di bagian 1 tetap dipakai layar, karena fungsi `ambil_room` mengirim bentuk yang sama. Path Firebase dan `database.rules.json` di dokumen ini tidak dipakai lagi.
+> **Historis sejak 29 November 2026.** Back-end pindah dari Firebase ke Supabase (PostgreSQL) atas arahan dosen PABW. Tabel dan fungsi yang berlaku ada di `docs/alternatif/backend-supabase.md`. Bentuk objek `room` di bagian 1 tetap dipakai layar, karena fungsi `ambil_room` mengirim bentuk yang sama. Path Firebase dan `database.rules.json` di dokumen ini tidak dipakai lagi.
 
 Versi 1.3, 25 November 2026. Kontrak antara front-end (Gusti) dan back-end (Naufal).
 
@@ -155,7 +155,7 @@ Mock juga menyediakan panel dev untuk mensimulasikan lawan: bergabung, siap, ter
 
 ## 5. Pemetaan ke skema MySQL
 
-Skema MySQL versi 2 (`docs/erd/v2/skema.md`, 26 Nov 2026) sudah disamakan dengan struktur ini. Pemetaan lengkapnya ada di skema.md bagian 5.
+Skema MySQL versi 2 (`docs/erd/akademik/p21-p22/skema.md`, 26 Nov 2026) sudah disamakan dengan struktur ini. Pemetaan lengkapnya ada di skema.md bagian 5.
 
 | ERD | Realtime Database | Catatan |
 |---|---|---|

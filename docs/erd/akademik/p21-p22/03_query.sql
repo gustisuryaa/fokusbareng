@@ -1,7 +1,8 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- FokusBareng (kelompok E-Duel): query untuk halaman aplikasi, PABW P21.
--- Jalankan setelah 01_skema.sql dan 02_data.sql. Basis data: fokusbareng (MySQL 8).
+-- Jalankan setelah 01_skema.sql dan 02_data.sql. Basis data: fokusbareng_akademik_p21_p22 (MySQL 8).
 -- Setiap query diawali komentar: pertanyaan bisnis, halaman atau fitur, teknik, dan jumlah baris.
-USE fokusbareng;
+USE fokusbareng_akademik_p21_p22;
 
 -- Query 1
 -- Pertanyaan: Apa saja pertarungan yang pernah diikuti Bayu beserta hasil dan poinnya, dari yang terbaru?

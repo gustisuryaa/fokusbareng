@@ -1,8 +1,9 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- FokusBareng (kelompok E-Duel): skema relasional dari ERD P19 (Worksheet PABW P20)
 -- Jalankan dari basis data kosong. Urutan: induk dulu, lalu anak.
 
-CREATE DATABASE IF NOT EXISTS fokusbareng DEFAULT CHARACTER SET utf8mb4;
-USE fokusbareng;
+CREATE DATABASE IF NOT EXISTS fokusbareng_akademik_p20 DEFAULT CHARACTER SET utf8mb4;
+USE fokusbareng_akademik_p20;
 
 -- 1 (tabel acuan, tidak berelasi; gelar dihitung dari total poin)
 CREATE TABLE tier (

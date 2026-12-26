@@ -1,3 +1,6 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
+CREATE DATABASE fokusbareng_akademik_p19 DEFAULT CHARACTER SET utf8mb4;
+USE fokusbareng_akademik_p19;
 -- ERD FokusBareng (kelompok E-Duel) - skema relasional hasil turunan ERD P19
 -- Catatan: implementasi MVP memakai Firebase Realtime Database; skema ini adalah model konseptual/logisnya.
 CREATE TABLE pengguna (

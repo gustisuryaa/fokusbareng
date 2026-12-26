@@ -1,6 +1,6 @@
 # Back-end Supabase
 
-Basis data PostgreSQL di Supabase. Penjelasan tabel dan fungsi ada di `docs/backend-supabase.md`.
+Basis data PostgreSQL di Supabase. Penjelasan tabel dan fungsi ada di `docs/alternatif/backend-supabase.md`.
 
 | Berkas | Isi |
 |---|---|

@@ -1,10 +1,10 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- FokusBareng (kelompok E-Duel): skema relasional MySQL 8 untuk PABW P20 sampai P22.
 -- Versi 2 (26 Nov 2026): disamakan dengan aplikasi. Lihat skema.md bagian 0 untuk daftar perubahan.
 -- Jalankan dari basis data kosong. Urutan: induk dulu, lalu anak.
 
-DROP DATABASE IF EXISTS fokusbareng;
-CREATE DATABASE fokusbareng DEFAULT CHARACTER SET utf8mb4;
-USE fokusbareng;
+CREATE DATABASE fokusbareng_akademik_p21_p22 DEFAULT CHARACTER SET utf8mb4;
+USE fokusbareng_akademik_p21_p22;
 
 -- 1 (tabel acuan, tidak berelasi; gelar dihitung dari total poin)
 CREATE TABLE tier (

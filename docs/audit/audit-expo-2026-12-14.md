@@ -103,7 +103,7 @@ Kontrol pembanding berhasil. Di Lobi yang tetap terbuka, kegagalan pembacaan per
 
 | Target | Bukti dalam commit | Langkah yang masih diperlukan |
 |---|---|---|
-| WBS 4.1.1 · 10/10 skenario | Ada tes logika dan daftar kandidat di `docs/uji-alpha-uat.md`. | Sahkan daftar, ulangi di PHP + MySQL sesudah perbaikan, tambah kedua urutan detak dan batas tepat. Catat hasil aktual pada tiap skenario. |
+| WBS 4.1.1 · 10/10 skenario | Ada tes logika dan daftar kandidat di `docs/pengujian/uji-alpha-uat.md`. | Sahkan daftar, ulangi di PHP + MySQL sesudah perbaikan, tambah kedua urutan detak dan batas tepat. Catat hasil aktual pada tiap skenario. |
 | WBS 4.1.2 · minimal 9/10 sesi dengan selisih ≤3 detik | Ada prosedur, belum ditemukan rekap 10 sesi. | Gunakan mode normal karena prosedur mengukur menit 1, menit 5 dan Check-In pertama. Rekam kedua layar bersama. Gunakan selisih terbesar per sesi agar keterlambatan tidak tertutup rata-rata. |
 | WBS 4.2 · minimal 10 mahasiswa aktif dan ≥80% kriteria | Daftar masih usulan. Charter juga mencatat perlunya konfirmasi tim. | Sepakati kriteria dan cara agregasi sebelum UAT. Catat hasil per peserta dan per kriteria. Bedakan poin bertambah dari gelar naik. |
 | WBS 1.4 dan 1.6 · minimal 25 responden dan kesimpulan | Rekap survei tidak ditemukan di versi repo ini. | Tautkan bukti kelompok tanpa data pribadi. Jangan menyimpulkan survei belum dilakukan hanya dari isi repo. |
@@ -124,4 +124,4 @@ Format satu baris bukti yang bisa disalin ke catatan tim
 |---|---|---|---|---|---|---|---|
 | | | | | | | | |
 
-Acuan lokal — Charter halaman 1–3 di `docs/resmi/`, `docs/keputusan-aturan.md`, `docs/uji-alpha-uat.md`, `docs/rencana-google-login.md`, `docs/runbook-expo.md`, `backend/README.md`, kode dan tes pada commit di atas. Audit ini tidak mengubah aplikasi, konfigurasi, deployment, data pengguna, atau dokumen persetujuan.
+Acuan lokal — Charter halaman 1–3 di `docs/resmi/`, `docs/keputusan-aturan.md`, `docs/pengujian/uji-alpha-uat.md`, `docs/arsip/rencana-google-login.md`, `docs/operasional/runbook-expo.md`, `backend/README.md`, kode dan tes pada commit di atas. Audit ini tidak mengubah aplikasi, konfigurasi, deployment, data pengguna, atau dokumen persetujuan.

@@ -1,7 +1,8 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- Data contoh FokusBareng untuk P21 (DML dan query). Jalankan setelah 01_skema.sql.
 -- Nilai poin mengikuti gameRules.js [USULAN]: menang 30, seri 15, kalah 5. Room demo tanpa poin.
 -- Nama pengguna, alamat email, dan Notes adalah data contoh.
-USE fokusbareng;
+USE fokusbareng_akademik_p21_p22;
 
 INSERT INTO tier (nama_tier, poin_minimum) VALUES
   ('Teralihkan', 0), ('Terjaga', 90), ('Teguh', 240), ('Tajam', 480), ('Jawara', 900);

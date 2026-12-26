@@ -36,7 +36,7 @@ Pemeriksaan layanan utama hanya baca. Reproduksi gangguan menggunakan proyek Doc
 
 ### 4. Panduan startup bisa meninggalkan layanan email dalam keadaan mati
 
-**Ditemukan lewat peninjauan konfigurasi.** [Runbook](../runbook-expo.md#L57) dan [skrip SJK](../../scripts/sjk.sh#L18) dapat menyalakan web tanpa pengirim. [Compose](../../docker-compose.yml#L31) mengaktifkan fitur web berdasarkan konfigurasi kunci. Setelah startup dari keadaan kosong, pengguna bisa diminta memeriksa email walau tidak ada pengirim. [Bagian pemulihan lama](../runbook-expo.md#L225) masih menyatakan fitur belum ada dan memuat prosedur sandi manual yang berisiko meninggalkan sandi di riwayat shell serta tidak membatalkan sesi dan token lama.
+**Ditemukan lewat peninjauan konfigurasi.** [Runbook](../operasional/runbook-expo.md#L57) dan [skrip SJK](../../scripts/sjk.sh#L18) dapat menyalakan web tanpa pengirim. [Compose](../../docker-compose.yml#L31) mengaktifkan fitur web berdasarkan konfigurasi kunci. Setelah startup dari keadaan kosong, pengguna bisa diminta memeriksa email walau tidak ada pengirim. [Bagian pemulihan lama](../operasional/runbook-expo.md#L225) masih menyatakan fitur belum ada dan memuat prosedur sandi manual yang berisiko meninggalkan sandi di riwayat shell serta tidak membatalkan sesi dan token lama.
 
 **Perbaikan dan syarat lulus** — Selaraskan runbook dengan [panduan backend](../../backend/README.md), hapus prosedur lama untuk pengguna nyata dan tambahkan pemeriksaan pengirim di [monitor](../../scripts/monitor-expo.sh). Untuk instalasi publik dengan kedua profil aktif, contoh startup terencana setelah backup dan verifikasi skema adalah sebagai berikut. Jangan lakukan saat duel berjalan.
 

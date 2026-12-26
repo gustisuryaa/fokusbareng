@@ -1,3 +1,5 @@
+> **Arsip perencanaan.** Untuk konfigurasi aktif, lihat [panduan backend](../../backend/README.md).
+
 # Rencana lanjutan: Google login dan reset sandi
 
 Dibuat 13 Des 2026 (WIB). Berkas ini adalah catatan kerja, bukan dokumen resmi.
@@ -69,7 +71,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 
 ### A. Reset sandi dan akun demo
 
-- [x] A1. Resep reset di `docs/runbook-expo.md` bagian 8: satu perintah `docker compose exec -T web php -r '...'` memakai `backend/lib/db.php`, prepared statement, dan `--` sebelum argumen. Hash tidak perlu disalin. Ikut menghapus berkas pembatas masuk.
+- [x] A1. Resep reset di `docs/operasional/runbook-expo.md` bagian 8: satu perintah `docker compose exec -T web php -r '...'` memakai `backend/lib/db.php`, prepared statement, dan `--` sebelum argumen. Hash tidak perlu disalin. Ikut menghapus berkas pembatas masuk.
 - [x] A2. Resep diuji verbatim (jalur `/var/www/backend` diganti jalur uji) di PHP 8.3 + MySQL 8.0: akun terkunci 5 salah, reset dengan email campur huruf besar dan spasi, sandi baru masuk, sandi lama ditolak, email tak dikenal `0 akun diubah.`, sandi pendek ditolak tanpa mengubah apa pun, sandi berawalan `-` dan berisi `$` jalan. **Belum dijalankan lewat Docker asli.**
 - [x] A3. Tabel akun demo di runbook, tanpa sandi.
 
@@ -84,7 +86,7 @@ Perbarui centang dan bagian "Status" setiap kali satu tugas selesai.
 - [x] B7. `src/components/auth/GoogleSignInButton.vue` (pemisah "atau", tombol, catatan data di halaman Daftar) dan sambungan di `src/views/AuthView.vue`. Teks [USULAN] ada di objek `MESSAGES` dan di komponen tombol.
 - [x] B8. `tests/googleIdentity.test.js` (6 uji; 5 mutasi tertangkap). `npm test`: 109 lolos, 3 uji PHP dilewati di VM tanpa PHP (lolos di cloud). `npm run build` lolos tanpa dan dengan Client ID. Tanpa Client ID, kode Google tidak masuk ke bundel sama sekali.
 - [x] B9. `Dockerfile` (ARG `VITE_GOOGLE_CLIENT_ID`), `docker-compose.yml` (build arg dan `GOOGLE_CLIENT_ID` ke `web`; YAML dicek), `.env.example`, `backend/.env.example`.
-- [x] B10. `docs/runbook-expo.md` bagian 9, `backend/README.md` (bagian Login Google dan uji), catatan di CLAUDE.md (hanya lokal).
+- [x] B10. `docs/operasional/runbook-expo.md` bagian 9, `backend/README.md` (bagian Login Google dan uji), catatan di CLAUDE.md (hanya lokal).
 - [x] B11. Cek tampilan di lebar 390 dan 1440 dan **ukur tinggi tombol Google**. Selesai 13 Des 2026 (sore) di situs hidup dengan Client ID asli, tema gelap, tanpa klik Google. Hasil: satu tombol, tinggi terlihat **40 px** (iframe 44 px), lebar 350 px di layar 390 dan 400 px di layar 1440, tanpa kotak putih, tidak meluap (lebar dokumen sama dengan lebar layar), konsol kosong. Fokus keyboard (diperiksa di layar 390, halaman Daftar): Tab dari kolom sandi sampai ke tombol Google dalam 3 langkah, dan cincin fokus biru terlihat. Teks tombol: "Login dengan Google" di tab Masuk, "Daftar dengan Google" di tab Daftar. Belum diperiksa: galat dari server di `formError` (butuh klik Google asli).
 - [x] B12. Butir 8: `locale: 'id'` di `renderButton` (14 Des 2026, commit `b9f8681`). Uji: `npm test` (109 lolos, 3 dilewati karena tanpa PHP), `npm run build` tanpa dan dengan Client ID, dan isi bundel (opsi ada hanya di build dengan Client ID). Tidak ada tes komponen: dependensi baru belum disetujui. Hasil di peramban berbahasa Inggris: D3.
 
@@ -128,10 +130,10 @@ Cara membaca angka database (`akun / akun_google / tanpa_sandi`): akun sandi bar
 
 ## Berkas yang berubah (sudah di-commit dan digabung ke `main`)
 
-Baru: `backend/lib/google.php`, `backend/tests/uji_google.php`, `database/migrasi-google-login.sql`, `src/lib/googleIdentity.js`, `src/components/auth/GoogleSignInButton.vue`, `tests/googleIdentity.test.js`, `docs/rencana-google-login.md`.
-Diubah: `backend/api/index.php`, `backend/config.php`, `backend/lib/auth.php`, `backend/.env.example`, `backend/README.md`, `database/fokusbareng.sql`, `docs/runbook-expo.md`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`, `src/services/errors.js`, `src/services/index.js`, `src/services/php/index.js`, `src/views/AuthView.vue`, `tests/phpApi.test.js`.
+Baru: `backend/lib/google.php`, `backend/tests/uji_google.php`, `database/migrasi-google-login.sql`, `src/lib/googleIdentity.js`, `src/components/auth/GoogleSignInButton.vue`, `tests/googleIdentity.test.js`, `docs/arsip/rencana-google-login.md`.
+Diubah: `backend/api/index.php`, `backend/config.php`, `backend/lib/auth.php`, `backend/.env.example`, `backend/README.md`, `database/fokusbareng.sql`, `docs/operasional/runbook-expo.md`, `Dockerfile`, `docker-compose.yml`, `.env.example`, `README.md`, `src/services/errors.js`, `src/services/index.js`, `src/services/php/index.js`, `src/views/AuthView.vue`, `tests/phpApi.test.js`.
 Hanya lokal (tidak ikut Git): `CLAUDE.md`.
-Diubah lagi di commit `b9f8681` (14 Des 2026): `src/components/auth/GoogleSignInButton.vue` (butir 8) dan `docs/rencana-google-login.md`.
+Diubah lagi di commit `b9f8681` (14 Des 2026): `src/components/auth/GoogleSignInButton.vue` (butir 8) dan `docs/arsip/rencana-google-login.md`.
 
 ## Bagian Gusti (Claude tidak bisa mengerjakan)
 
@@ -146,7 +148,7 @@ Diubah lagi di commit `b9f8681` (14 Des 2026): `src/components/auth/GoogleSignIn
 
 1. Commit dan push ke `main` (keputusan 13 Des 2026: progres dijadikan ke `main`).
 2. Cadangkan database (runbook bagian 5).
-3. Jalankan `database/migrasi-google-login.sql` pada volume yang berjalan (perintahnya di `docs/runbook-expo.md` bagian 9). Cukup sekali. Menjalankannya dua kali menghasilkan galat "Duplicate check constraint name" dan tidak mengubah data. Selama `GOOGLE_CLIENT_ID` kosong, urutan migrasi dan image tidak penting: kode lama dan baru sama-sama jalan di skema lama maupun baru. Bila ID sudah diisi tetapi migrasi belum jalan, `masuk_google` membalas 503 `unavailable`.
+3. Jalankan `database/migrasi-google-login.sql` pada volume yang berjalan (perintahnya di `docs/operasional/runbook-expo.md` bagian 9). Cukup sekali. Menjalankannya dua kali menghasilkan galat "Duplicate check constraint name" dan tidak mengubah data. Selama `GOOGLE_CLIENT_ID` kosong, urutan migrasi dan image tidak penting: kode lama dan baru sama-sama jalan di skema lama maupun baru. Bila ID sudah diisi tetapi migrasi belum jalan, `masuk_google` membalas 503 `unavailable`.
 4. Isi `GOOGLE_CLIENT_ID` di `.env`.
 5. `docker compose --profile tunnel up -d --build web db tunnel`.
 6. Uji di 4 browser.

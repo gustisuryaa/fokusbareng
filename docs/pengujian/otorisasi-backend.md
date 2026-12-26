@@ -58,10 +58,10 @@ Gladi Docker dengan MySQL 8.4 meluluskan 175 tes termasuk tiga integrasi databas
 ## Bukti dan batas pengujian 15 Desember 2026
 
 - **Lokal tanpa Docker.** Build Vue mode PHP dan lint 12 berkas PHP lulus. Vitest melaporkan 153 lulus dan tiga integrasi MySQL dilewati.
-- **Simulasi terisolasi.** Salinan backend memakai adaptor SQL sementara untuk SQLite. Skrip [otorisasi](../scripts/otorisasi.mjs) menjalankan 100 panggilan melalui PHP-CGI dengan tiga akun sintetis. Seluruh 26 aksi tercakup, termasuk 20 penolakan tanpa login, pergantian akun, cookie, asal permintaan, batas host, privasi Notes dan data Mandiri. Sebagian aksi diuji melalui jalur penolakan. Login Google di API ini sengaja nonaktif. Header HTTPS disimulasikan.
+- **Simulasi terisolasi.** Salinan backend memakai adaptor SQL sementara untuk SQLite. Skrip [otorisasi](../../scripts/otorisasi.mjs) menjalankan 100 panggilan melalui PHP-CGI dengan tiga akun sintetis. Seluruh 26 aksi tercakup, termasuk 20 penolakan tanpa login, pergantian akun, cookie, asal permintaan, batas host, privasi Notes dan data Mandiri. Sebagian aksi diuji melalui jalur penolakan. Login Google di API ini sengaja nonaktif. Header HTTPS disimulasikan.
 - **Fungsi PHP pada simulasi yang sama.** 25 pemeriksaan API dan 10 pemeriksaan Google dengan kunci uji lulus. Wasit PHP dan JavaScript cocok di 2.400 titik waktu. Adaptor mengubah sintaks SQL, melewati pemeriksaan skema khusus MySQL serta uji penguncian dua koneksi. Adaptor tidak dipakai dalam aplikasi.
 - **Docker dan MySQL 8.4.** Berdasarkan [dua log gladi lokal](hasil-gladi-docker.md) dari Terminal Gusti, 156/156 tes lulus pada masing-masing putaran, termasuk tiga integrasi MySQL. Uji HTTP terpisah mencakup 26 aksi dengan tiga akun dan memeriksa 20 aksi wajib login. Keduanya mencapai `Gladi selesai.` Login Google diuji dengan kunci sintetis. Uji HTTP untuk Google memeriksa penolakan saat fitur dinonaktifkan.
-- **Verifikasi berikutnya.** Pastikan web utama memakai build terbaru saat tidak ada duel aktif. Lanjutkan uji dua perangkat melalui tunnel sesuai [runbook](runbook-expo.md). Periksa bahwa proxy mempertahankan Host publik dan meneruskan skema HTTPS yang benar, lalu cek login Google nyata bila dipakai.
+- **Verifikasi berikutnya.** Pastikan web utama memakai build terbaru saat tidak ada duel aktif. Lanjutkan uji dua perangkat melalui tunnel sesuai [runbook](../operasional/runbook-expo.md). Periksa bahwa proxy mempertahankan Host publik dan meneruskan skema HTTPS yang benar, lalu cek login Google nyata bila dipakai.
 
 ## Batas cakupan
 

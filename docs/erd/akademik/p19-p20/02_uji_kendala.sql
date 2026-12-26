@@ -1,5 +1,6 @@
+-- Latihan saja. Gunakan server terpisah dan akun tanpa akses ke database aplikasi.
 -- Jalankan data awal, lalu perintah a sampai e satu per satu (semuanya harus gagal).
-USE fokusbareng;
+USE fokusbareng_akademik_p20;
 INSERT INTO tier (nama_tier, poin_minimum) VALUES
   ('Teralihkan', 0), ('Terjaga', 90), ('Teguh', 240), ('Tajam', 480), ('Jawara', 900);
 INSERT INTO pengguna (uid, nama, email) VALUES

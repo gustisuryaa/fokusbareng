@@ -39,11 +39,15 @@ Tangkapan layar menggunakan data contoh. Buka [indeks dokumentasi](docs/README.m
 - Front-end: Vue 3, Vite, Vue Router, CSS biasa.
 - Back-end: PHP 8 (PDO) dengan satu pintu API `backend/api/index.php`, login memakai session PHP.
 - Database: MySQL 8 (skema `database/fokusbareng.sql`).
-- Expo dan SJK memakai Docker Compose dengan web, MySQL, phpMyAdmin lokal dan volume `db-data`. [Panduan demonstrasi dan laptop cadangan](docs/runbook-expo.md#uji-sjk-dan-laptop-windows).
+- Expo dan SJK memakai Docker Compose dengan web, MySQL, phpMyAdmin lokal dan volume `db-data`. [Panduan demonstrasi dan laptop cadangan](docs/operasional/runbook-expo.md#uji-sjk-dan-laptop-windows).
 
 Alur data: Vue → `fetch` ke PHP → MySQL. Klien tidak menulis tabel langsung; wasit battle (menang, kalah, seri, poin) dihitung di PHP.
 
 Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src/services/supabase/` dan `supabase/`.
+
+[Arsitektur](docs/arsitektur/README.md) · [Alur pengguna](docs/arsitektur/alur-aplikasi.md) · [ERD MySQL](docs/erd/README.md) · [Migrasi volume lama](database/README.md)
+
+> Untuk expo gunakan `database/fokusbareng.sql`. SQL di `docs/erd/akademik/` hanya untuk latihan terpisah.
 
 ## Menjalankan
 
@@ -103,7 +107,7 @@ Salin hanya bagian setelah `DB_PASSWORD=` sampai akhir baris. Jangan sertakan aw
 
 Setiap laptop punya database sendiri. Untuk duel bersama, kedua pemain harus memakai server yang sama. Panduan Docker SJK selesai di sini. Bagian Node.js dan Docker manual di bawah merupakan pilihan lain.
 
-[Checklist anggota dan audit SJK](docs/sjk.md) · [Uji gangguan dan monitoring](docs/runbook-expo.md#uji-sjk-dan-laptop-windows)
+[Checklist anggota dan audit SJK](docs/operasional/sjk.md) · [Uji gangguan dan monitoring](docs/operasional/runbook-expo.md#uji-sjk-dan-laptop-windows)
 
 ### Pengembangan lokal dengan Node.js
 
@@ -150,17 +154,17 @@ Memilih `up -d --wait web` juga menyalakan ketiga layanan pendamping. Di Docker 
 
 Untuk kembali ke konfigurasi standar tanpa Resend, hentikan pengirim dengan `docker compose stop email`. Jika override adalah tautan yang dibuat di atas, lepaskan dengan `test -L docker-compose.override.yml && unlink docker-compose.override.yml` sebelum mengosongkan kunci. Jalankan kembali `sh scripts/sjk.sh`.
 
-Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/runbook-expo.md`.
+Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/operasional/runbook-expo.md`.
 
-Login Google (opsional, mati selama `GOOGLE_CLIENT_ID` kosong): `backend/README.md` bagian Login Google dan `docs/runbook-expo.md` bagian 9.
+Login Google (opsional, mati selama `GOOGLE_CLIENT_ID` kosong): `backend/README.md` bagian Login Google dan `docs/operasional/runbook-expo.md` bagian 9.
 
 ```bash
 VITE_DATA_SOURCE=php npm run build   # pilih sumber secara eksplisit
 npm test        # tes tanpa database
-sh scripts/gladi.sh  # integrasi MySQL 8.4 di Docker terpisah, lihat docs/runbook-expo.md bagian 5
+sh scripts/gladi.sh  # integrasi MySQL 8.4 di Docker terpisah, lihat docs/operasional/runbook-expo.md bagian 5
 ```
 
-Hasil pengujian lokal dan batas cakupannya ada di [hasil gladi Docker](docs/hasil-gladi-docker.md). GitHub Actions menjalankan build dan gladi pada push dan pull request setelah workflow masuk ke GitHub.
+Hasil pengujian lokal dan batas cakupannya ada di [hasil gladi Docker](docs/pengujian/hasil-gladi-docker.md). GitHub Actions menjalankan build dan gladi pada push dan pull request melalui workflow Stabilitas FokusBareng.
 
 ## Tim E-Duel
 
