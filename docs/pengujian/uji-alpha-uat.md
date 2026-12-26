@@ -2,6 +2,8 @@
 
 **Status: [USULAN]** untuk diputuskan kelompok. Angka target dari Project Charter (WBS 4.1 dan 4.2).
 
+Mulai dari [gladi dua akun](e2e.md) untuk menguji alur sebelum UAT.
+
 ## 1. Pilih 10 skenario wasit (WBS 4.1.1)
 
 Charter meminta 10 dari 10 skenario lolos. `keputusan-aturan.md` bagian 6 punya 16. Usulan: 10 skenario inti wasit untuk Charter, 6 sisanya tetap diuji sebagai uji keamanan tambahan.
@@ -21,7 +23,7 @@ Charter meminta 10 dari 10 skenario lolos. `keputusan-aturan.md` bagian 6 punya 
 
 Uji keamanan tambahan: nomor 9, 10, 11, 14, 15, 16.
 
-Otomatis: `npm test`, `node backend/tests/uji-wasit.mjs`, `php backend/tests/uji_api.php`.
+Gunakan `npm test` untuk tes lokal dan `sh scripts/gladi.sh` untuk integrasi PHP dengan database sementara serta perbandingan wasit.
 
 ## 2. Sinkron timer (WBS 4.1.2): 10 sesi, selisih maksimal 3 detik, minimal 9 lolos
 
@@ -64,7 +66,7 @@ Kriteria penerimaan **usulan** (Charter belum merinci; jadikan 10 agar 80% = 8):
 5. Menjawab Check-In sebelum waktu habis
 6. Hasil menang, kalah, atau seri tampil benar
 7. Notes pemenang tampil ke yang kalah
-8. Poin dan gelar di Dasbor bertambah
+8. Poin di Dasbor sesuai hasil dan gelar berubah bila melewati ambang
 9. Belajar Mandiri bisa dimulai dan disimpan
 10. Pengguna paham aturan tanpa dijelaskan (satu pertanyaan: "kenapa dia kalah?")
 

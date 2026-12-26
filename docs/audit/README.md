@@ -2,6 +2,7 @@
 
 Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
 
+- [2026-12-26 · Audit P2 dan persiapan E2E](audit-p2-2026-12-26.md)
 - [2026-12-24 · Audit FokusBareng, 24 Desember 2026](audit-2026-12-24.md)
 - [2026-12-23 · Audit ulang FokusBareng • 23 Desember 2026 malam](audit-ulang-2026-12-23.md)
 - [2026-12-23 · Audit keamanan dan stabilitas FokusBareng · 23 Desember 2026](audit-sistem-2026-12-23.md)

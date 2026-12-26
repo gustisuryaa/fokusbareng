@@ -1,5 +1,11 @@
 # FokusBareng · Presentasi SJK 21 Desember 2026
 
+## Latihan gangguan terisolasi
+
+Jalankan `sh scripts/e2e-lokal.sh --sjk` dari akar repo. [Panduan E09 dan E10](../pengujian/e2e.md) merinci bukti HTTP dan pemeriksaan riwayat. Saat db mati, Apache masih menjawab health tetapi ready gagal karena MySQL tidak tersedia. Saat web mati, browser tidak menerima respons HTTP meskipun MySQL masih melayani query. Gunakan latihan otomatis sebelum demonstrasi manual.
+
+Gladi terisolasi 26 Desember 2026 pukul 20.39 WIB lulus untuk E09 dan E10. Skrip memulai ulang setiap layanan dan memastikan riwayat kedua akun tetap sama. Hasil ini tidak menguji pemulihan otomatis tanpa perintah start.
+
 ## Sebelum masuk kelas
 
 Pesan Pak Andri meminta tiap anggota membawa salinan kode yang sama dan duduk bersama kelompoknya. Cocokkan juga dengan instruksi kelas sebelumnya. Daftar berikut adalah rekomendasi teknis tim.

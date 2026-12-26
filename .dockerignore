@@ -15,3 +15,5 @@ backend/tests
 *.md
 *.sql
 *.log
+test-results
+playwright-report

@@ -15,6 +15,7 @@ Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operas
 
 | Dokumen | Kegunaan |
 |---|---|
+| [Gladi end-to-end](pengujian/e2e.md) | Hasil E01–E07 dan E09–E10. Panduan otomatisasi timer E08 untuk Windows. |
 | [Hasil gladi Docker](pengujian/hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
 | [Otorisasi backend](pengujian/otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
 | [Alpha dan UAT](pengujian/uji-alpha-uat.md) | Usulan skenario, kriteria penerimaan dan prosedur pengukuran timer. |
