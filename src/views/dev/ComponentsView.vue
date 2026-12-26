@@ -13,8 +13,8 @@ import { NORMAL_RULES, TIERS } from '@/config/gameRules'
 // Halaman pajangan komponen, hanya ada saat `npm run dev`. Bandingkan dengan section "Komponen v2".
 
 const email = ref('')
-const emailFocusSample = ref('gusti@students.uii.ac.id')
-const emailErrorSample = ref('gusti@students')
+const emailFocusSample = ref('bayu@example.com')
+const emailErrorSample = ref('bayu@students')
 const password = ref('fokusbareng26')
 
 const durationOptions = computed(() =>

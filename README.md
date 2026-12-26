@@ -26,6 +26,14 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 - Layar hasil: menang, kalah, atau seri
 - Belajar Mandiri dengan teknik Pomodoro, Fokus panjang, atau Satu blok
 
+## Tampilan aplikasi
+
+| Dasbor | Arena |
+|---|---|
+| [![Dasbor dengan progres gelar dan rekor duel](docs/screenshots/dasbor.png)](docs/screenshots/dasbor.png) | [![Arena dengan timer dan status dua pemain](docs/screenshots/arena.png)](docs/screenshots/arena.png) |
+
+Tangkapan layar menggunakan data contoh. Buka [indeks dokumentasi](docs/README.md) untuk panduan, skema, dan hasil pengujian.
+
 ## Stack
 
 - Front-end: Vue 3, Vite, Vue Router, CSS biasa.

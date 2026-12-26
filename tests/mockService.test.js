@@ -45,8 +45,8 @@ beforeEach(() => {
   resetStore()
   time = 1_000_000
   setClock(() => time)
-  ops.createUser(HOST, 'Gusti')
-  ops.createUser(GUEST, 'Naufal')
+  ops.createUser(HOST, 'Bayu')
+  ops.createUser(GUEST, 'Aninda')
 })
 
 describe('mock services', () => {
@@ -91,16 +91,16 @@ describe('mock services', () => {
   })
 
   it('daftar, masuk, keluar', async () => {
-    const user = await mock.signUp({ name: 'Gusti', email: 'Gusti@students.uii.ac.id', password: 'rahasia-panjang1' })
-    expect(user.name).toBe('Gusti')
+    const user = await mock.signUp({ name: 'Bayu', email: 'Bayu@example.com', password: 'rahasia-panjang1' })
+    expect(user.name).toBe('Bayu')
     await mock.signOut()
-    await expect(mock.signIn({ email: 'gusti@students.uii.ac.id', password: 'salah' })).rejects.toMatchObject({
+    await expect(mock.signIn({ email: 'bayu@example.com', password: 'salah' })).rejects.toMatchObject({
       code: 'auth/invalid-credential',
     })
-    await expect(mock.signUp({ name: 'Lain', email: 'gusti@students.uii.ac.id', password: 'rahasia-panjang2' })).rejects.toMatchObject({
+    await expect(mock.signUp({ name: 'Lain', email: 'bayu@example.com', password: 'rahasia-panjang2' })).rejects.toMatchObject({
       code: 'auth/email-already-in-use',
     })
-    expect((await mock.signIn({ email: 'gusti@students.uii.ac.id', password: 'rahasia-panjang1' })).uid).toBe(user.uid)
+    expect((await mock.signIn({ email: 'bayu@example.com', password: 'rahasia-panjang1' })).uid).toBe(user.uid)
   })
 
   it('bentuk room sama dengan struktur-data.md', () => {
@@ -209,7 +209,7 @@ describe('mock services', () => {
     const win = Math.floor((30 * focusMin) / meta.durationMin)
     const lose = Math.floor((5 * focusMin) / meta.durationMin)
     ops.forfeit(GUEST, roomId)
-    expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: win, outcome: 'win', focusMin, opponentName: 'Naufal' })
+    expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: win, outcome: 'win', focusMin, opponentName: 'Aninda' })
     expect(code(() => ops.applyPoints(HOST, roomId))).toBe('already-exists')
     ops.applyPoints(GUEST, roomId)
     expect(ops.getProfile(HOST)).toMatchObject({ points: win, tier: 'teralihkan', wins: 1, duelPoints: win, duelFocusMin: focusMin, soloFocusMin: 0, totalFocusMin: focusMin })

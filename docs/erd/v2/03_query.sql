@@ -4,7 +4,7 @@
 USE fokusbareng;
 
 -- Query 1
--- Pertanyaan: Apa saja pertarungan yang pernah diikuti Gusti beserta hasil dan poinnya, dari yang terbaru?
+-- Pertanyaan: Apa saja pertarungan yang pernah diikuti Bayu beserta hasil dan poinnya, dari yang terbaru?
 -- Halaman/fitur: Dasbor, bagian Riwayat
 -- Teknik: JOIN tiga tabel (peserta_room, room, pengguna), WHERE, ORDER BY
 -- Jumlah baris: 6
@@ -12,7 +12,7 @@ SELECT r.id_room, r.mode, r.durasi_menit, pr.hasil, pr.poin_didapat, r.waktu_sel
 FROM peserta_room pr
 JOIN room r ON pr.id_room = r.id_room
 JOIN pengguna p ON pr.uid = p.uid
-WHERE p.email = 'gusti@students.uii.ac.id'
+WHERE p.email = 'bayu@example.com'
   AND r.status = 'selesai'
 ORDER BY r.waktu_selesai DESC;
 

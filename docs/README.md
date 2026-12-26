@@ -1,20 +1,19 @@
 # Dokumentasi FokusBareng
 
-**Pembaruan 17 Desember 2026 · Kelompok 6 · MPTI dan SJK**
-
-Untuk memperbarui progres di Oracle Primavera Cloud, serahkan [Brief Claude untuk MPTI](Brief-Claude-Primavera-MPTI-2026-12-15.md). Berkas itu memuat bukti dua gladi lokal, rujukan WBS, target Charter, risiko dan contoh catatan aktivitas. Progres resmi mengikuti jadwal aktif dan bukti penerimaan kelompok.
+Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](sjk.md). Versi utama memakai Vue, PHP, MySQL, dan Docker Compose.
 
 ## Progres dan bukti pengujian
 
 | Dokumen | Kegunaan |
 |---|---|
-| [Catatan kelanjutan](lanjutan-fokusbareng.md) | Baca pembaruan terakhir di bagian bawah untuk melanjutkan pekerjaan. |
 | [Hasil gladi Docker](hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
-| [Otorisasi backend](otorisasi-backend.md) | Matriks hak akses 26 aksi PHP dan pengujian tiga akun. |
+| [Otorisasi backend](otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
 | [Alpha dan UAT](uji-alpha-uat.md) | Usulan skenario, kriteria penerimaan dan prosedur pengukuran timer. |
 | [Runbook expo](runbook-expo.md) | Persiapan stan, tunnel, prosedur cadangan dan pemulihan. |
-| [Audit 16 Desember dan tindak lanjut](audit-expo-2026-12-16.md) | Timer, bukti pengujian dan status laptop Windows. |
-| [Audit 14 Desember](audit-expo-2026-12-14.md) | Temuan sebelum perbaikan. Gunakan hasil gladi terbaru untuk status uji. |
+
+## Audit
+
+Baca [audit 24 Desember](audit/audit-2026-12-24.md) untuk hasil uji sesi dan pemulihan. [Folder audit](audit/) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 
 ## Lingkup dan keputusan
 
@@ -24,7 +23,7 @@ Untuk memperbarui progres di Oracle Primavera Cloud, serahkan [Brief Claude untu
 
 ## Desain dan implementasi
 
-- [Panduan desain](design_terbaru.md), [identitas visual](brand/README.md) dan [referensi desain](referensi-gdgoc-ipb-discord.md).
+- [Panduan desain](design_terbaru.md) dan [identitas visual](brand/README.md).
 - [Skema data awal](erd/skema.md), [skema versi kedua](erd/v2/skema.md) dan [skema SQL aplikasi](../database/fokusbareng.sql).
 - [Backend alternatif Supabase](backend-supabase.md), [panduan Supabase](../supabase/README.md) dan [struktur data historis](struktur-data.md).
 

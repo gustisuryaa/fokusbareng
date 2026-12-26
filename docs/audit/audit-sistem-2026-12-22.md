@@ -12,13 +12,13 @@ Pemeriksaan layanan utama hanya baca. Reproduksi gangguan menggunakan proyek Doc
 
 **Terulang di Chrome.** Buka /mandiri, atur jam browser 15 menit lebih cepat, tunda hanya respons waktu_server selama 850 ms, lalu mulai Pomodoro bawaan dengan Check-In aktif. Dalam 2,2 detik, dialog Check-In pertama tidak dijawab muncul pada dua dari dua percobaan. Selisih +120 menit juga memicu dialog saat timer menunjukkan 24:58. Kontrol 0 dan +60 detik berjalan normal. Tidak ada bukti bahwa pengguna kehilangan poin permanen.
 
-[Jam server](../src/composables/useServerClock.js#L6) memakai waktu perangkat dengan koreksi awal nol. [Pemantau sesi](../src/views/SoloSessionView.vue#L179) dapat [mengevaluasi batas waktu](../src/domain/solo.js#L175) sebelum sinkronisasi selesai.
+[Jam server](../../src/composables/useServerClock.js#L6) memakai waktu perangkat dengan koreksi awal nol. [Pemantau sesi](../../src/views/SoloSessionView.vue#L179) dapat [mengevaluasi batas waktu](../../src/domain/solo.js#L175) sebelum sinkronisasi selesai.
 
 **Perbaikan dan syarat lulus** — Gunakan waktu mulai dari server dan durasi monoton sejak respons diterima untuk sesi baru. Saat melanjutkan sesi, pastikan acuan waktu valid sebelum menetapkan kegagalan. Tampilkan status sinkronisasi dan opsi coba lagi jika jaringan putus. Uji jam maju, mundur, respons lambat, muat ulang dan kembali dari latar belakang. Check-In yang benar-benar terlewat tetap harus dihitung satu kali.
 
 ### 2. Permintaan reset dapat tertahan setelah pengirim berhenti
 
-**Terulang di pengujian PHP terisolasi.** [Pengirim](../backend/lib/kirim-reset.php#L7) mengisi reset_hash sebelum pengiriman. Simulasi menghentikan proses lewat exception tepat sebelum email dikirim. Pada pemrosesan berikutnya akun kedua dilayani, sementara permintaan pertama tidak diambil kembali. Pengguna dapat harus menunggu jendela 15 menit untuk meminta ulang.
+**Terulang di pengujian PHP terisolasi.** [Pengirim](../../backend/lib/kirim-reset.php#L7) mengisi reset_hash sebelum pengiriman. Simulasi menghentikan proses lewat exception tepat sebelum email dikirim. Pada pemrosesan berikutnya akun kedua dilayani, sementara permintaan pertama tidak diambil kembali. Pengguna dapat harus menunggu jendela 15 menit untuk meminta ulang.
 
 **Risiko tambahan dari kode** — Bila pengiriman mengembalikan false, permintaan terlama kembali menjadi kandidat pertama dan pengirim tunggal menunggu 30 detik. Kegagalan berulang pada satu alamat berpotensi menunda alamat lain. Ini belum diukur pada Resend.
 
@@ -30,33 +30,33 @@ Pemeriksaan layanan utama hanya baca. Reproduksi gangguan menggunakan proyek Doc
 
 **Terulang di database uji.** Ganti sementara nama kolom versi_sesi, reset_hash dan reset_diminta. GET /api/ready tetap memberi HTTP 200 seperti setelah kolom dipulihkan. Database utama sudah memiliki ketiganya.
 
-[Pemeriksaan kesiapan](../backend/api/status.php#L9) belum mencakup kolom yang digunakan [API](../backend/api/index.php#L85), [autentikasi](../backend/lib/auth.php#L111) dan [pemulihan](../backend/lib/reset.php).
+[Pemeriksaan kesiapan](../../backend/api/status.php#L9) belum mencakup kolom yang digunakan [API](../../backend/api/index.php#L85), [autentikasi](../../backend/lib/auth.php#L111) dan [pemulihan](../../backend/lib/reset.php).
 
 **Perbaikan dan syarat lulus** — Periksa semua kolom wajib. Kembalikan 503 bila skema tertinggal, sementara /api/health tetap memeriksa proses secara terpisah. Tambahkan uji CI untuk instalasi baru, salinan skema lama sebelum migrasi dan sesudah migrasi. Bandingkan akun, poin, gelar serta riwayat sebelum dan sesudah pada salinan. Tidak perlu mengulang migrasi pada layanan utama untuk temuan ini.
 
 ### 4. Panduan startup bisa meninggalkan layanan email dalam keadaan mati
 
-**Ditemukan lewat peninjauan konfigurasi.** [Runbook](runbook-expo.md#L57) dan [skrip SJK](../scripts/sjk.sh#L18) dapat menyalakan web tanpa pengirim. [Compose](../docker-compose.yml#L31) mengaktifkan fitur web berdasarkan konfigurasi kunci. Setelah startup dari keadaan kosong, pengguna bisa diminta memeriksa email walau tidak ada pengirim. [Bagian pemulihan lama](runbook-expo.md#L225) masih menyatakan fitur belum ada dan memuat prosedur sandi manual yang berisiko meninggalkan sandi di riwayat shell serta tidak membatalkan sesi dan token lama.
+**Ditemukan lewat peninjauan konfigurasi.** [Runbook](../runbook-expo.md#L57) dan [skrip SJK](../../scripts/sjk.sh#L18) dapat menyalakan web tanpa pengirim. [Compose](../../docker-compose.yml#L31) mengaktifkan fitur web berdasarkan konfigurasi kunci. Setelah startup dari keadaan kosong, pengguna bisa diminta memeriksa email walau tidak ada pengirim. [Bagian pemulihan lama](../runbook-expo.md#L225) masih menyatakan fitur belum ada dan memuat prosedur sandi manual yang berisiko meninggalkan sandi di riwayat shell serta tidak membatalkan sesi dan token lama.
 
-**Perbaikan dan syarat lulus** — Selaraskan runbook dengan [panduan backend](../backend/README.md), hapus prosedur lama untuk pengguna nyata dan tambahkan pemeriksaan pengirim di [monitor](../scripts/monitor-expo.sh). Untuk instalasi publik dengan kedua profil aktif, contoh startup terencana setelah backup dan verifikasi skema adalah sebagai berikut. Jangan lakukan saat duel berjalan.
+**Perbaikan dan syarat lulus** — Selaraskan runbook dengan [panduan backend](../../backend/README.md), hapus prosedur lama untuk pengguna nyata dan tambahkan pemeriksaan pengirim di [monitor](../../scripts/monitor-expo.sh). Untuk instalasi publik dengan kedua profil aktif, contoh startup terencana setelah backup dan verifikasi skema adalah sebagai berikut. Jangan lakukan saat duel berjalan.
 
 ```sh
 docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel
 ```
 
-Status running saja belum membuktikan pengiriman. Uji startup bersih di lingkungan uji, pastikan pengirim memproses pesan uji dan alarm muncul bila pengirim berhenti. [Gladi](../scripts/gladi.sh) dan [uji otorisasi](../scripts/otorisasi.mjs#L46) perlu mencakup jalur HTTP sukses hingga pengiriman simulasi, melengkapi [uji PHP langsung](../backend/tests/uji_api.php#L119).
+Status running saja belum membuktikan pengiriman. Uji startup bersih di lingkungan uji, pastikan pengirim memproses pesan uji dan alarm muncul bila pengirim berhenti. [Gladi](../../scripts/gladi.sh) dan [uji otorisasi](../../scripts/otorisasi.mjs#L46) perlu mencakup jalur HTTP sukses hingga pengiriman simulasi, melengkapi [uji PHP langsung](../../backend/tests/uji_api.php#L119).
 
 ## P2 · Revisi berikutnya dan keputusan produk
 
 | Area | Bukti dan dampak potensial | Perubahan dan uji penerimaan |
 |---|---|---|
-| Mandiri lintas perangkat | [Backend](../backend/lib/solo.php#L8) mengganti sesi aktif akun ketika sesi baru dimulai. [Koordinasi tab](../src/stores/soloStore.js) terbatas pada penyimpanan browser yang sama. Hasil lama berisiko ditolak. | Tawarkan lanjutkan atau ambil alih secara eksplisit. Uji dua perangkat, pergantian sesi dan [coba simpan ulang](../src/views/SoloSummaryView.vue#L109). |
-| Data sesi lama | [Berhenti sebelum satu menit](../src/views/SoloSessionView.vue#L134) dapat melewati penyimpanan. Terlihat dua baris sesi berjalan berumur lebih dari 24 jam dan 18 room menunggu yang kedaluwarsa. Penyebab tiap baris belum diketahui. [Room kedaluwarsa](../backend/lib/room.php#L63) sudah diperiksa saat bergabung. | Tentukan kapan sesi dianggap ditinggalkan. Pisahkan status aktif dari arsip, uji jumlah poin dan riwayat tetap sama. Jangan hapus data berdasarkan umur saja. |
-| Poin mandiri | [Perhitungan klien](../src/domain/solo.js#L58) menentukan fokus dan jeda. Server membatasi durasi tetapi tidak merekonstruksi seluruh jadwal. | Putuskan tingkat verifikasi untuk peringkat. Uji konsistensi durasi fokus, jeda, Check-In dan poin saat muat ulang atau simpan ulang. |
-| Duel yang ditinggalkan | [Aturan](keputusan-aturan.md#L86) menyebut tanpa poin. [Backend](../backend/lib/room.php#L302) bisa mengevaluasi duel ketika dasbor atau riwayat dibuka. | Tetapkan satu aturan lalu uji dua pemain keluar, kembali dengan urutan berbeda dan membuka riwayat berkali-kali. Poin harus konsisten dan dicatat sekali. |
-| Pemulihan dari undangan | [Halaman pemulihan](../src/views/RecoveryView.vue#L9) membersihkan token dari URL. Muat ulang kehilangan token dan sesudah sukses pengguna diarahkan ke /masuk tanpa tujuan room. | Pertahankan pembersihan token. Beri petunjuk membuka ulang email dan undangan. Jika tujuan disimpan, validasi rute internal dan tangani room kedaluwarsa. |
-| Validasi dan Google | [Validasi browser](../src/lib/validation.js) menghitung panjang sandi berbeda dari PHP untuk sebagian Unicode dan belum menyamakan batas 72 byte serta email 100 karakter. [Form](../src/views/AuthView.vue#L75) bisa menyarankan Google saat [tombol](../src/components/auth/GoogleSignInButton.vue#L41) tidak tersedia. | Samakan validasi, tampilkan galat dekat kolom dan uji emoji, batas panjang, Google nonaktif serta skrip gagal dimuat. |
-| Pembatasan reset | [Backend](../backend/lib/reset.php) membatasi permintaan akun lokal per 15 menit. Aturan Cloudflare yang diperiksa tidak menyebut kedua aksi reset secara eksplisit. Cakupan aturan umum belum dipastikan. | Verifikasi cakupan, alarm volume dan batas per aksi di lingkungan uji. Pastikan satu Wi-Fi kampus tetap bisa dipakai bersama dan polling duel tidak ikut terhambat. |
+| Mandiri lintas perangkat | [Backend](../../backend/lib/solo.php#L8) mengganti sesi aktif akun ketika sesi baru dimulai. [Koordinasi tab](../../src/stores/soloStore.js) terbatas pada penyimpanan browser yang sama. Hasil lama berisiko ditolak. | Tawarkan lanjutkan atau ambil alih secara eksplisit. Uji dua perangkat, pergantian sesi dan [coba simpan ulang](../../src/views/SoloSummaryView.vue#L109). |
+| Data sesi lama | [Berhenti sebelum satu menit](../../src/views/SoloSessionView.vue#L134) dapat melewati penyimpanan. Terlihat dua baris sesi berjalan berumur lebih dari 24 jam dan 18 room menunggu yang kedaluwarsa. Penyebab tiap baris belum diketahui. [Room kedaluwarsa](../../backend/lib/room.php#L63) sudah diperiksa saat bergabung. | Tentukan kapan sesi dianggap ditinggalkan. Pisahkan status aktif dari arsip, uji jumlah poin dan riwayat tetap sama. Jangan hapus data berdasarkan umur saja. |
+| Poin mandiri | [Perhitungan klien](../../src/domain/solo.js#L58) menentukan fokus dan jeda. Server membatasi durasi tetapi tidak merekonstruksi seluruh jadwal. | Putuskan tingkat verifikasi untuk peringkat. Uji konsistensi durasi fokus, jeda, Check-In dan poin saat muat ulang atau simpan ulang. |
+| Duel yang ditinggalkan | [Aturan](../keputusan-aturan.md#L86) menyebut tanpa poin. [Backend](../../backend/lib/room.php#L302) bisa mengevaluasi duel ketika dasbor atau riwayat dibuka. | Tetapkan satu aturan lalu uji dua pemain keluar, kembali dengan urutan berbeda dan membuka riwayat berkali-kali. Poin harus konsisten dan dicatat sekali. |
+| Pemulihan dari undangan | [Halaman pemulihan](../../src/views/RecoveryView.vue#L9) membersihkan token dari URL. Muat ulang kehilangan token dan sesudah sukses pengguna diarahkan ke /masuk tanpa tujuan room. | Pertahankan pembersihan token. Beri petunjuk membuka ulang email dan undangan. Jika tujuan disimpan, validasi rute internal dan tangani room kedaluwarsa. |
+| Validasi dan Google | [Validasi browser](../../src/lib/validation.js) menghitung panjang sandi berbeda dari PHP untuk sebagian Unicode dan belum menyamakan batas 72 byte serta email 100 karakter. [Form](../../src/views/AuthView.vue#L75) bisa menyarankan Google saat [tombol](../../src/components/auth/GoogleSignInButton.vue#L41) tidak tersedia. | Samakan validasi, tampilkan galat dekat kolom dan uji emoji, batas panjang, Google nonaktif serta skrip gagal dimuat. |
+| Pembatasan reset | [Backend](../../backend/lib/reset.php) membatasi permintaan akun lokal per 15 menit. Aturan Cloudflare yang diperiksa tidak menyebut kedua aksi reset secara eksplisit. Cakupan aturan umum belum dipastikan. | Verifikasi cakupan, alarm volume dan batas per aksi di lingkungan uji. Pastikan satu Wi-Fi kampus tetap bisa dipakai bersama dan polling duel tidak ikut terhambat. |
 
 ## Bukti yang sudah lulus
 
@@ -77,7 +77,7 @@ Status running saja belum membuktikan pengiriman. Uji startup bersih di lingkung
 
 ## Tindak lanjut implementasi dan pengujian lokal
 
-Perubahan sesudah audit ini diuji terpisah dari layanan publik. Temuan di atas menggambarkan kondisi sebelum revisi. Untuk mengaktifkan perubahan pada instalasi lama, ikuti [urutan migrasi, backup dan startup](../backend/README.md#keandalan-sesi-dan-email).
+Perubahan sesudah audit ini diuji terpisah dari layanan publik. Temuan di atas menggambarkan kondisi sebelum revisi. Untuk mengaktifkan perubahan pada instalasi lama, ikuti [urutan migrasi, backup dan startup](../../backend/README.md#keandalan-sesi-dan-email).
 
 | Cakupan | Hasil setelah revisi |
 |---|---|

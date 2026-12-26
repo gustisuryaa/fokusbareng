@@ -70,8 +70,8 @@ Urutan buat: tier, pengguna, room, check_in, peserta_room, respons_check_in. Uru
 
 | Perintah | Galat | Kendala |
 |---|---|---|
-| a. Daftar dengan email yang sudah dipakai | ERROR 1062 (23000): Duplicate entry 'gusti@students.uii.ac.id' for key 'pengguna.email' | UNIQUE pengguna.email |
+| a. Daftar dengan email yang sudah dipakai | ERROR 1062 (23000): Duplicate entry 'bayu@example.com' for key 'pengguna.email' | UNIQUE pengguna.email |
 | b. Room durasi 30 menit | ERROR 3819 (HY000): Check constraint 'room_chk_1' is violated. | CHECK durasi_menit IN (15, 25, 45, 60) |
 | c. Room tanpa pembuat | ERROR 1048 (23000): Column 'uid_pembuat' cannot be null | NOT NULL room.uid_pembuat |
 | d. Peserta dengan uid tidak terdaftar | ERROR 1452 (23000): Cannot add or update a child row: a foreign key constraint fails (... `fk_peserta_pengguna` ...) | FOREIGN KEY fk_peserta_pengguna |
-| e. Bergabung dua kali ke room yang sama | ERROR 1062 (23000): Duplicate entry '-NxRoomA000000000001-uidGusti0000000000000000001' for key 'peserta_room.PRIMARY' | PK gabungan peserta_room |
+| e. Bergabung dua kali ke room yang sama | ERROR 1062 (23000): Duplicate entry '-NxRoomA000000000001-uidBayu00000000000000000001' for key 'peserta_room.PRIMARY' | PK gabungan peserta_room |

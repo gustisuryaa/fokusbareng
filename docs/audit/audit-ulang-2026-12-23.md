@@ -5,7 +5,7 @@
 
 | Prioritas | Perbaikan | Pemeriksaan |
 |---|---|---|
-| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Investigasi lanjutan menemukan penghentian paksa sesudah SIGWINCH. Lihat [diagnosis dan pemulihan](runbook-expo.md#bila-pengirim-berhenti-dengan-kode-137). |
+| P1 | Pengirim dan phpMyAdmin dinyalakan kembali. Runbook menjelaskan cara memeriksa email secara terpisah. | Heartbeat terbaca dari web. Simulasi monitor mencakup layanan hilang, tidak sehat dan pulih. Investigasi lanjutan menemukan penghentian paksa sesudah SIGWINCH. Lihat [diagnosis dan pemulihan](../runbook-expo.md#bila-pengirim-berhenti-dengan-kode-137). |
 | P1 | Mandiri mencatat saat pengguna kembali ke tab dan menilai durasi fokus setelah konfirmasi server. | Sesi berlanjut setelah pergi 2 atau 10 detik dan terputus setelah 11 detik. Muat ulang ketika jawaban tertunda juga lulus. |
 | P2 | Tujuan room tetap tersedia saat meminta ulang dari tautan yang tidak berlaku, tanpa memperpanjang batas asli. | Chrome dengan pengirim uji menyelesaikan alur sampai tautan masuk kembali ke room. Tes komponen mencakup kedaluwarsa, tujuan eksternal dan penyimpanan kosong. |
 | P2 | Login dan pemulihan memakai pemeriksaan penulisan penghitung yang sama. Matriks dan panduan demo diperbarui. | Uji PHP menolak penyimpanan hanya baca. Gladi menguji 29 aksi, 21 wajib login. |
@@ -32,7 +32,7 @@ Versi lokal `369e6df`, delapan commit sejak `df0cac6`. Pemeriksaan aplikasi utam
 
 ## Kondisi Docker utama
 
-**P1 · Lupa sandi tidak tersedia.** Sekitar 22.17 WIB, web dan MySQL sehat, tunnel berjalan. Health dan ready lokal serta publik menjawab 200 dengan JSON yang sesuai. Domain utama mengirim CSP dan HSTS satu hari. Namun layanan email berhenti dengan kode 137, OOMKilled=false. Penyebabnya belum diketahui. Pengiriman dikonfigurasi aktif tetapi heartbeat berumur 34.407 detik. [API reset](../backend/lib/reset.php#L10) menolak permintaan setelah 40 detik tanpa heartbeat. Tidak ada permintaan aktif menunggu hash saat diperiksa.
+**P1 · Lupa sandi tidak tersedia.** Sekitar 22.17 WIB, web dan MySQL sehat, tunnel berjalan. Health dan ready lokal serta publik menjawab 200 dengan JSON yang sesuai. Domain utama mengirim CSP dan HSTS satu hari. Namun layanan email berhenti dengan kode 137, OOMKilled=false. Penyebabnya belum diketahui. Pengiriman dikonfigurasi aktif tetapi heartbeat berumur 34.407 detik. [API reset](../../backend/lib/reset.php#L10) menolak permintaan setelah 40 detik tanpa heartbeat. Tidak ada permintaan aktif menunggu hash saat diperiksa.
 
 Untuk pemulihan terarah, jalankan dari direktori proyek saat siap mengaktifkan pengiriman asli.
 
@@ -42,7 +42,7 @@ docker compose --profile email ps -a email
 sh scripts/monitor-expo.sh --email
 ```
 
-Monitor berjalan sampai Ctrl+C. Pastikan status healthy dan email=ok, lalu uji satu alamat latihan yang dikuasai tim hingga pesan diterima dan tautannya dapat dipakai. Pantau email terpisah dari ready. [Mode --split](../scripts/monitor-expo.sh#L84) hanya memeriksa web dan MySQL.
+Monitor berjalan sampai Ctrl+C. Pastikan status healthy dan email=ok, lalu uji satu alamat latihan yang dikuasai tim hingga pesan diterima dan tautannya dapat dipakai. Pantau email terpisah dari ready. [Mode --split](../../scripts/monitor-expo.sh#L84) hanya memeriksa web dan MySQL.
 
 phpMyAdmin berhenti dengan kode 0. Bila diperlukan untuk presentasi, jalankan `docker compose start --wait phpmyadmin`. Aplikasi tetap dapat mengakses MySQL tanpa phpMyAdmin.
 
@@ -50,27 +50,27 @@ phpMyAdmin berhenti dengan kode 0. Bila diperlukan untuk presentasi, jalankan `d
 
 ### P1 · Sesi Mandiri salah menghitung lama keluar tab
 
-**Terulang dalam uji komponen Vue sementara.** Menggunakan renderer dan jam simulasi dari [recovery.test.js](../tests/recovery.test.js#L349), mulai blok 15 menit pada detik ke-241 dengan Check-In pada detik ke-240. Tahan respons sukses untuk jawaban pertama. Sembunyikan tab selama dua detik, tampilkan kembali, lalu selesaikan respons.
+**Terulang dalam uji komponen Vue sementara.** Menggunakan renderer dan jam simulasi dari [recovery.test.js](../../tests/recovery.test.js#L349), mulai blok 15 menit pada detik ke-241 dengan Check-In pada detik ke-240. Tahan respons sukses untuk jawaban pertama. Sembunyikan tab selama dua detik, tampilkan kembali, lalu selesaikan respons.
 
 | Waktu tunggu setelah kembali | Hasil aktual | Seharusnya |
 |---|---|---|
 | 1 detik | Sesi lanjut | Lanjut |
 | 10 detik | Sesi berakhir dengan `left_tab` | Lanjut |
 
-[onReturn](../src/views/SoloSessionView.vue#L268) mempertahankan hiddenAt saat jawaban tertunda. [Pemeriksaan waktu](../src/views/SoloSessionView.vue#L219) menunggu konfirmasi selesai. Akibatnya [durasi keluar](../src/domain/solo.js#L162) mencakup waktu yang dihabiskan menunggu di tab aktif. [Aturan](keputusan-aturan.md#L181) memberi toleransi 10 detik saat fokus.
+[onReturn](../../src/views/SoloSessionView.vue#L268) mempertahankan hiddenAt saat jawaban tertunda. [Pemeriksaan waktu](../../src/views/SoloSessionView.vue#L219) menunggu konfirmasi selesai. Akibatnya [durasi keluar](../../src/domain/solo.js#L162) mencakup waktu yang dihabiskan menunggu di tab aktif. [Aturan](../keputusan-aturan.md#L181) memberi toleransi 10 detik saat fokus.
 
 Catat waktu kembali saat tab terlihat. Setelah sinkronisasi, evaluasi durasi pergi dengan waktu kembali dan evaluasi Check-In dengan waktu server terkini. Pertahankan batas untuk pengguna yang benar-benar pergi lebih dari 10 detik. Tambahkan regresi untuk 2, 10 dan 11 detik, termasuk muat ulang, respons hilang dan penolakan jawaban.
 
 ### P2 · Meminta ulang tautan reset bisa menghilangkan tujuan room
 
-Dari tinjauan kode, [Minta tautan baru](../src/views/RecoveryView.vue#L91) membuka formulir tanpa redirect. Setelah permintaan berikutnya sukses, [rememberInvite](../src/views/RecoveryView.vue#L45) menghapus tujuan sebelumnya. Pengguna perlu membuka ulang undangan. Pertahankan hanya tujuan room valid yang masih berlaku pada alur minta ulang. Uji tautan tidak lengkap, undangan kedaluwarsa dan perangkat berbeda.
+Dari tinjauan kode, [Minta tautan baru](../../src/views/RecoveryView.vue#L91) membuka formulir tanpa redirect. Setelah permintaan berikutnya sukses, [rememberInvite](../../src/views/RecoveryView.vue#L45) menghapus tujuan sebelumnya. Pengguna perlu membuka ulang undangan. Pertahankan hanya tujuan room valid yang masih berlaku pada alur minta ulang. Uji tautan tidak lengkap, undangan kedaluwarsa dan perangkat berbeda.
 
 ## Standar kode dan panduan
 
-- **P2 · Penanganan galat.** [Pembatas permintaan reset](../backend/lib/reset.php#L49) mengabaikan hasil operasi berkas. [Login](../backend/lib/auth.php#L94) memeriksa kegagalan penulisan. Samakan penanganannya dan uji dengan penyimpanan tiruan yang gagal menulis.
-- **P2 · Panduan demo.** [Matriks](otorisasi-backend.md#L18), [README backend](../backend/README.md#L21) dan [runbook](runbook-expo.md#L181) perlu mencerminkan 29 aksi, 8 publik dan 21 wajib login, termasuk update_mandiri. Daftar dan reset memakai minimal 15 karakter, login lama tetap menerima 6. Hapus klaim umum bahwa aplikasi tidak mengirim email dan petunjuk reset data massal untuk membersihkan akun latihan di [bagian akun demo](runbook-expo.md#L244).
-- **P3 · Toleransi waktu.** [Server Mandiri](../backend/lib/solo.php#L79) mengizinkan jawaban 1 detik lebih awal dan 1,5 detik setelah batas tampilan untuk latensi. Pindahkan angka ke aturan, dokumentasikan perbedaannya dan uji tepat sebelum serta sesudah batas. Belum ada bukti salah poin akibat toleransi ini.
-- **P3 · Konsistensi.** Tinjau masa berlaku tujuan undangan yang memakai jam perangkat, spasi responsif di [Dasbor](../src/views/DashboardView.vue#L642), konvensi nama fungsi PHP dan atribut stale yang belum dipakai di UI. Dampaknya lebih kecil daripada masalah sesi.
+- **P2 · Penanganan galat.** [Pembatas permintaan reset](../../backend/lib/reset.php#L49) mengabaikan hasil operasi berkas. [Login](../../backend/lib/auth.php#L94) memeriksa kegagalan penulisan. Samakan penanganannya dan uji dengan penyimpanan tiruan yang gagal menulis.
+- **P2 · Panduan demo.** [Matriks](../otorisasi-backend.md#L18), [README backend](../../backend/README.md#L21) dan [runbook](../runbook-expo.md#L181) perlu mencerminkan 29 aksi, 8 publik dan 21 wajib login, termasuk update_mandiri. Daftar dan reset memakai minimal 15 karakter, login lama tetap menerima 6. Hapus klaim umum bahwa aplikasi tidak mengirim email dan petunjuk reset data massal untuk membersihkan akun latihan di [bagian akun demo](../runbook-expo.md#L244).
+- **P3 · Toleransi waktu.** [Server Mandiri](../../backend/lib/solo.php#L79) mengizinkan jawaban 1 detik lebih awal dan 1,5 detik setelah batas tampilan untuk latensi. Pindahkan angka ke aturan, dokumentasikan perbedaannya dan uji tepat sebelum serta sesudah batas. Belum ada bukti salah poin akibat toleransi ini.
+- **P3 · Konsistensi.** Tinjau masa berlaku tujuan undangan yang memakai jam perangkat, spasi responsif di [Dasbor](../../src/views/DashboardView.vue#L642), konvensi nama fungsi PHP dan atribut stale yang belum dipakai di UI. Dampaknya lebih kecil daripada masalah sesi.
 
 ## Bukti pengujian
 

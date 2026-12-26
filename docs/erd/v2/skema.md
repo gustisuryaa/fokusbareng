@@ -142,7 +142,7 @@ Nilai enum diterjemahkan:
 
 | Perintah | Galat | Kendala |
 |---|---|---|
-| a. Daftar dengan email yang sudah dipakai | ERROR 1062: Duplicate entry 'gusti@students.uii.ac.id' for key 'pengguna.email' | UNIQUE email |
+| a. Daftar dengan email yang sudah dipakai | ERROR 1062: Duplicate entry 'bayu@example.com' for key 'pengguna.email' | UNIQUE email |
 | b. Room durasi 30 menit | ERROR 3819: Check constraint 'chk_room_durasi' is violated | chk_room_durasi |
 | c. Room demo 25 menit | ERROR 3819: Check constraint 'chk_room_durasi' is violated | chk_room_durasi |
 | d. Room tanpa pembuat | ERROR 1048: Column 'uid_pembuat' cannot be null | NOT NULL |

@@ -1,6 +1,6 @@
 # Arsip
 
-Dokumen dari masa back-end Firebase dan audit awal front-end (23 sampai 25 November 2026). Disimpan sebagai riwayat proses, **tidak berlaku lagi**: sejak 29 November 2026 back-end memakai Supabase (lihat `docs/backend-supabase.md`), dan sebagian temuan audit front-end sudah diperbaiki atau ternyata salah positif.
+Catatan Firebase dan audit awal ini berasal dari November 2026. Untuk implementasi aktif, lihat [backend PHP](../../backend/README.md). [Supabase](../../supabase/README.md) tersedia sebagai alternatif.
 
 | Berkas | Isi |
 |---|---|

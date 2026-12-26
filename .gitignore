@@ -9,3 +9,21 @@ dist
 
 # Pilihan layanan khusus laptop ini
 /docker-compose.override.yml
+
+# Catatan dan alat kerja lokal
+CLAUDE.md
+.claude/
+.tmp-claude/
+Claude outputs/
+anti-slop/
+/docs/prompt-claude-code-frontend.md
+/docs/Brief-Claude-*.md
+/docs/lanjutan-fokusbareng.md
+/docs/referensi-gdgoc-ipb-discord.md
+
+# Editor dan hasil pengujian
+.idea/
+*.swp
+/coverage/
+/playwright-report/
+/test-results/
