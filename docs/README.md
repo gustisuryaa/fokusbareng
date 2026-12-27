@@ -23,7 +23,7 @@ Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operas
 
 ## Audit
 
-Baca [audit 24 Desember](audit/audit-2026-12-24.md) untuk hasil uji sesi dan pemulihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
+Baca [kesiapan expo 27 Desember](audit/kesiapan-expo-2026-12-27.md) untuk hasil simulasi 50 pemain, TLS dan pemeriksaan database setelah pembersihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 
 ## Lingkup dan keputusan
 

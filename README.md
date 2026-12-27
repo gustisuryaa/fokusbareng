@@ -1,11 +1,23 @@
 # FokusBareng
 
+[Buka aplikasi](https://fokusbareng.my.id) · [Panduan menjalankan](#menjalankan) · [Dokumentasi](docs/README.md) · [Hasil simulasi 50 pemain](docs/audit/kesiapan-expo-2026-12-27.md)
+
 ![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
 
 Web app untuk **belajar bersama** dengan konsep **Adu Fokus 1v1 real-time**, dibuat untuk mahasiswa Informatika UII. Dua orang masuk ke satu room dan belajar dengan timer fokus yang sama. Selama sesi, Check-In acak memastikan keduanya tetap fokus di depan layar. Yang gagal menjawab, terputus terlalu lama, atau keluar duluan dinyatakan kalah dan menanggung tantangan yang ditulis pemenang di Notes.
 
 Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302), expo Manajemen Pengembangan Teknologi Informasi (MPTI) dan Sistem Jaringan Komputer (SJK), Informatika FTI UII, semester gasal 2026/2027.
 
+
+## Panduan penilaian
+
+Untuk mencoba duel dalam tiga menit, gunakan dua akun di dua browser. Setelah masuk, pembuat room membuka [dasbor mode demo](https://fokusbareng.my.id/dasbor?mode=demo), memilih **Buat room**, lalu membagikan tautan dan PIN enam digit kepada lawan. Kedua pemain mengisi Notes, menyatakan siap dan menjawab Check-In hingga waktu habis. Jika keduanya bertahan, hasilnya seri. Mode demo tidak menambah poin.
+
+| Aspek | Bahan yang bisa diperiksa |
+|---|---|
+| Aplikasi web | [Alur pengguna](docs/arsitektur/alur-aplikasi.md), [antarmuka Vue](src/views/), [API PHP](backend/README.md) dan [ERD MySQL](docs/erd/README.md) |
+| Jaringan dan deployment | [Arsitektur](docs/arsitektur/README.md), [Docker Compose](docker-compose.yml) dan [panduan demonstrasi SJK](docs/operasional/sjk.md) |
+| Manajemen proyek | [Dokumen resmi](docs/resmi/README.md), [skenario penerimaan](docs/pengujian/uji-alpha-uat.md) dan [hasil pengujian expo](docs/audit/kesiapan-expo-2026-12-27.md) |
 
 ## Permasalahan
 
@@ -21,7 +33,7 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 
 - Daftar dan masuk dengan email
 - Dasbor profil, poin, dan gelar
-- Room 1v1 lewat tautan undangan, lengkap dengan Notes untuk yang kalah
+- Room 1v1 lewat tautan undangan dan PIN enam digit, lengkap dengan Notes untuk yang kalah
 - Arena dengan timer tersinkron dan Check-In acak
 - Layar hasil: menang, kalah, atau seri
 - Belajar Mandiri dengan teknik Pomodoro, Fokus panjang, atau Satu blok
