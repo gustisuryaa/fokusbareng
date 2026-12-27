@@ -84,11 +84,23 @@ async function start(first, normal = false) {
     await a.getByRole('radio', { name: /^15 menit/ }).click()
     await a.getByRole('radio', { name: /^15 menit/, checked:true }).waitFor()
   }
+  const pin = await a.locator('[data-room-pin]').innerText()
+  assert.match(pin, /^\d{6}$/)
   await b.goto(invite)
   if (first) {
     await b.locator('.auth__tabs a[href^="/daftar"]').click()
     await register(b,1)
   }
+  const fieldPin = b.getByLabel('PIN room')
+  if (first) {
+    await fieldPin.fill(pin === '000000' ? '000001' : '000000')
+    await button(b,'Gabung room').click()
+    await b.getByText('PIN salah. Cek lagi dengan host.').waitFor()
+    assert.equal(await a.locator('[data-room-pin]').innerText(), pin)
+    assert.equal(await b.locator('#notes-inline').count(), 0)
+  }
+  await fieldPin.fill(pin)
+  await button(b,'Gabung room').click()
   await both(async (p,i) => {
     const field = p.locator('#notes-inline')
     if (normal) {

@@ -29,11 +29,12 @@ async function account() {
     }
     assert(response.ok && 'data' in payload, [action, response.status, payload.error?.code].join(' '))
     for (const value of response.headers.getSetCookie()) {
-      if (value.startsWith('PHPSESSID=')) cookie = value.split(';')[0]
+      if (value.startsWith('PHPSESSID=') || (!cookie && value.startsWith('fb_daftar='))) cookie = value.split(';')[0]
     }
     samples.push(performance.now() - start)
     return payload.data
   }
+  await call('sesi')
   const user = await call('daftar', {
     name: 'Peserta Gladi', email: randomUUID() + '@example.com', password: randomUUID(),
   })
@@ -46,7 +47,7 @@ async function account() {
 async function prepare() {
   const [a, b] = await Promise.all([account(), account()])
   const room = { p_id: await a.call('buat_room', { p_mode: 'demo', p_durasi: 3 }) }
-  assert.equal(await b.call('buka_room', room), 'guest_lobby')
+  assert.equal(await b.call('buka_room', { ...room, p_pin: (await a.call('ambil_room', room)).invitePin }), 'guest_lobby')
   await a.call('simpan_notes', { ...room, p_isi: 'Bawa buku' })
   await b.call('simpan_notes', { ...room, p_isi: 'Siapkan pulpen' })
   const lobby = await b.call('ambil_room', room)

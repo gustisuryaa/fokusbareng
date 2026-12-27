@@ -175,7 +175,7 @@ export async function createRoom({ durationMin, mode } = {}) {
   return rpc('buat_room', { p_durasi: durationMin ?? null, p_mode: mode === 'demo' ? 'demo' : 'normal' })
 }
 
-export const openRoom = (roomId, signal) => rpc('buka_room', { p_id: roomId }, signal)
+export const openRoom = (roomId, signal, pin) => rpc('buka_room', { p_id: roomId, p_pin: pin }, signal)
 export const readRoom = (roomId, signal) => rpc('ambil_room', { p_id: roomId }, signal)
 export const setDuration = (roomId, durationMin) => rpc('atur_durasi', { p_id: roomId, p_durasi: durationMin })
 export const setNotes = (roomId, text) => rpc('simpan_notes', { p_id: roomId, p_isi: text })

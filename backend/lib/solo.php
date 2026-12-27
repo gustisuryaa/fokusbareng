@@ -15,15 +15,16 @@ function aksi_mulai_sesi_mandiri(array $in): array
     }
     // Serialisasi juga ketika belum ada baris sesi. Konfirmasi hanya berlaku untuk ID yang dilihat.
     q('SELECT uid FROM pengguna WHERE uid = ? FOR UPDATE', [$saya]);
-    $lama = q('SELECT * FROM sesi_mandiri_berjalan WHERE uid = ? FOR UPDATE', [$saya])->fetch();
+    // Sesi pra-migrasi tetap bisa disimpan dari perangkat asal tanpa mengunci sesi baru.
+    $lama = q('SELECT * FROM sesi_mandiri_berjalan WHERE uid = ? AND tanpa_jadwal = 0 FOR UPDATE', [$saya])->fetch();
     $resume = param($in, 'p_lanjut', 'string');
     $replace = param($in, 'p_ganti', 'string');
     if (!$lama && ($resume !== null || $replace !== null)) gagal('invalid-argument', 'Sesi sudah berakhir.');
-    if ($lama && $resume === $lama['id_sesi'] && $lama['rencana'] !== null) {
+    if ($lama && $resume === $lama['id_sesi']) {
         // Ganti ID di bawah kunci agar perangkat sebelumnya tidak bisa menimpa hasil.
         $plan = json_decode($lama['rencana'], true, 512, JSON_THROW_ON_ERROR);
         $id = id_acak();
-        q('UPDATE sesi_mandiri_berjalan SET id_sesi = ? WHERE uid = ?', [$id, $saya]);
+        q('UPDATE sesi_mandiri_berjalan SET id_sesi = ? WHERE uid = ? AND id_sesi = ?', [$id, $saya, $resume]);
         return ['id' => $id, 'startedAt' => ke_ms($lama['waktu_mulai']), 'serverNow' => sekarang_ms(),
             'technique' => array_search($lama['teknik'], TEKNIK_KE_DB, true), 'blockMin' => $plan['fokus'],
             'checkIn' => (bool) $lama['check_in_aktif'], 'checkIns' => $plan['jadwal'],
@@ -32,10 +33,10 @@ function aksi_mulai_sesi_mandiri(array $in): array
     if ($lama && $lama['id_sesi'] !== $replace) {
         $start = ke_ms($lama['waktu_mulai']);
         $now = sekarang_ms();
-        $plan = $lama['rencana'] === null ? null : json_decode($lama['rencana'], true, 512, JSON_THROW_ON_ERROR);
-        $position = $plan ? soloPosition($plan, $start, $now) : null;
-        return ['conflict' => $lama['id_sesi'], 'canResume' => $plan !== null, 'startedAt' => $start,
-            'needsSummary' => $position && ($position['batas'] !== null || $now >= $position['akhir'])];
+        $plan = json_decode($lama['rencana'], true, 512, JSON_THROW_ON_ERROR);
+        $position = soloPosition($plan, $start, $now);
+        return ['conflict' => $lama['id_sesi'], 'canResume' => true, 'startedAt' => $start,
+            'needsSummary' => $position['batas'] !== null || $now >= $position['akhir']];
     }
     $normal = aturan('normal');
     $blok = param($in, 'p_blok', 'int') ?? $normal['defaultDurationMin'];
@@ -51,10 +52,11 @@ function aksi_mulai_sesi_mandiri(array $in): array
     $rencana = compact('fokus', 'jeda', 'jadwal');
     $id = id_acak();
     $mulai = sekarang_ms();
-    q('INSERT INTO sesi_mandiri_berjalan (uid, id_sesi, teknik, check_in_aktif, waktu_mulai, rencana) VALUES (?, ?, ?, ?, ?, ?)
-       ON DUPLICATE KEY UPDATE id_sesi = VALUES(id_sesi), teknik = VALUES(teknik),
-         check_in_aktif = VALUES(check_in_aktif), waktu_mulai = VALUES(waktu_mulai), rencana = VALUES(rencana)',
-        [$saya, $id, $teknik, $checkIn ? 1 : 0, ke_waktu($mulai), json_encode($rencana)]);
+    if ($lama) {
+        q('DELETE FROM sesi_mandiri_berjalan WHERE uid = ? AND id_sesi = ?', [$saya, $lama['id_sesi']]);
+    }
+    q('INSERT INTO sesi_mandiri_berjalan (uid, id_sesi, teknik, check_in_aktif, waktu_mulai, rencana) VALUES (?, ?, ?, ?, ?, ?)',
+        [$saya, $id, $teknik, $checkIn ? 1 : 0, ke_waktu($mulai), json_encode($rencana, JSON_THROW_ON_ERROR)]);
     return ['id' => $id, 'startedAt' => $mulai, 'checkIns' => $jadwal];
 }
 
@@ -120,7 +122,7 @@ function aksi_update_mandiri(array $in): ?int
     } else {
         gagal('invalid-argument', 'Waktu tindakan ini sudah berubah.');
     }
-    q('UPDATE sesi_mandiri_berjalan SET rencana = ? WHERE uid = ?', [json_encode($r), $uid]);
+    q('UPDATE sesi_mandiri_berjalan SET rencana = ? WHERE uid = ? AND id_sesi = ?', [json_encode($r, JSON_THROW_ON_ERROR), $uid, $id]);
     return $now;
 }
 
@@ -167,7 +169,7 @@ function aksi_simpan_sesi_mandiri(array $in): string
          check_in_aktif, poin_didapat, alasan_berakhir) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         [$id, $saya, $s['teknik'], $menit, $s['waktu_mulai'], ke_waktu($selesai), $penuh ? 1 : 0,
          $s['check_in_aktif'], $poin, $alasan]);
-    q('DELETE FROM sesi_mandiri_berjalan WHERE uid = ?', [$saya]);
+    q('DELETE FROM sesi_mandiri_berjalan WHERE uid = ? AND id_sesi = ?', [$saya, $id]);
     return $id;
 }
 

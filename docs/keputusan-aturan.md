@@ -21,7 +21,7 @@ Mengikuti Figma (page User Flow).
 
 1. Host menekan Buat Room di Dasbor. Room langsung dibuat dengan durasi bawaan 25 menit dan host masuk ke Lobi (M02 · D02). Room berlaku 30 menit sejak dibuat.
 2. **Durasi dipilih di Lobi** (sheet M02d di mobile, panel di desktop). Host boleh mengubahnya selama battle belum mulai.
-3. Host membagikan tautan `/room/{roomId}`. Tamu membuka tautan. Kalau belum masuk, tamu diarahkan ke Masuk atau Daftar (keduanya dengan banner undangan), lalu kembali ke room yang sama.
+3. Host membagikan tautan `/room/{roomId}`. Tamu membuka tautan. Kalau belum masuk, tamu diarahkan ke Masuk atau Daftar (keduanya dengan banner undangan), lalu kembali ke room yang sama. Pada versi PHP, host menyampaikan PIN enam digit secara terpisah. Tamu harus memasukkannya sebelum mendapat kursi.
 4. Satu room maksimal 2 orang. Orang ketiga melihat "room penuh" (M27). Tautan kedaluwarsa atau salah: "tautan tidak berlaku" (M26).
 5. **Notes wajib diisi kedua pemain**, 1 sampai 140 karakter (mengikuti Figma). Notes adalah konsekuensi yang ditanggung yang kalah, jadi battle tanpa Notes kehilangan intinya. Lobi menampilkan "Notes 1/2" atau "2/2".
 6. Setelah tamu ada dan Notes 2/2, host menekan **"Mulai Adu Fokus"**. Ini menulis `startRequested = true`.
@@ -132,6 +132,7 @@ Berlaku untuk `tests/referee.test.js` (fungsi murni), `backend/tests/uji-wasit.m
 | Yang membuka | Status room | Diarahkan ke |
 |---|---|---|
 | Host | menunggu / siap | Lobi host |
+| Tamu baru di versi PHP | menunggu tanpa tamu | Form PIN, lalu lobi jika benar |
 | Tamu yang sudah tercatat | menunggu / siap | Lobi tamu |
 | Host atau tamu | berjalan | Arena (dipulihkan dari waktu server) |
 | Host atau tamu | selesai | Hasil |

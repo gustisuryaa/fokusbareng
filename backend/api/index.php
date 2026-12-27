@@ -94,6 +94,8 @@ try {
         gagal('auth/not-signed-in', 'Akun berubah. Muat ulang halaman.', 401);
     }
 
+    if ($aksi === 'sesi') peramban_daftar(true);
+    if ($aksi === 'buat_room') batas_expo('room', uid_wajib(), 5, 60);
     $pakaiTransaksi = !in_array($aksi, AKSI_TANPA_TRANSAKSI, true);
     if ($pakaiTransaksi) {
         $pdo = db();

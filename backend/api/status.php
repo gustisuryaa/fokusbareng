@@ -10,7 +10,7 @@ if ($ready) {
         db()->query('SELECT pengguna.google_sub, pengguna.versi_sesi, pengguna.reset_hash, pengguna.reset_diminta,
             pengguna.reset_coba, pengguna.reset_berikut, sesi_mandiri_berjalan.rencana, room.id_room, peserta_room.uid, notes_peserta.isi,
             check_in.urutan, respons_check_in.uid, kehadiran.online, sesi_mandiri.id_sesi,
-            sesi_mandiri_berjalan.id_sesi, tier.id_tier
+            sesi_mandiri_berjalan.id_sesi, sesi_mandiri_berjalan.tanpa_jadwal, tier.id_tier
             FROM pengguna, room, peserta_room, notes_peserta, check_in, respons_check_in,
                  kehadiran, sesi_mandiri, sesi_mandiri_berjalan, tier LIMIT 0');
     } catch (Throwable $e) {

@@ -44,6 +44,10 @@ check() {
 }
 check health 200 ok
 check ready 200 ready
+curl -fsS --max-time 8 -D "$tmp/headers" -o /dev/null \
+  -H 'Host: fokusbareng.my.id' -H 'X-Forwarded-Proto: https' -H 'Connection: keep-alive' \
+  -H 'Content-Type: application/json' -d '{}' "$base/api/index.php?aksi=waktu_server"
+grep -qi '^Connection: close' "$tmp/headers"
 for asset in public/*; do
   curl -fsS "$base/${asset#public/}" -o "$tmp/asset"
   cmp "$asset" "$tmp/asset"
@@ -94,7 +98,8 @@ counts() {
   sql "$1" -e 'SELECT (SELECT COUNT(*) FROM pengguna), (SELECT COUNT(*) FROM room), (SELECT COUNT(*) FROM notes_peserta), (SELECT COUNT(*) FROM respons_check_in), (SELECT COUNT(*) FROM peserta_room), (SELECT COUNT(*) FROM room WHERE status="selesai");'
 }
 # Satu cookie yang sama harus tetap bisa membaca profil sesudah MySQL pulih.
-curl --max-time 8 -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' \
+curl -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' -d '{}' "$base/api/index.php?aksi=sesi" -o /dev/null
+curl --max-time 8 -fsS -b "$tmp/cookies" -c "$tmp/cookies" -H 'Content-Type: application/json' \
   -d "{\"name\":\"Uji SJK\",\"email\":\"$suffix@example.test\",\"password\":\"$suffix\"}" \
   "$base/api/index.php?aksi=daftar" -o "$tmp/akun"
 check_profile() {
@@ -116,6 +121,8 @@ test "$exit_code" = 0
 compose exec -T web test ! -e /run/fb/heartbeat
 sql fokusbareng -e "INSERT INTO sesi_mandiri SELECT 'gladi-migrasi',uid,'satu_blok',15,NOW() - INTERVAL 15 MINUTE,NOW(),1,1,3,'selesai' FROM pengguna WHERE email='$suffix@example.test';
  DROP VIEW status_room;
+ ALTER TABLE sesi_mandiri_berjalan DROP PRIMARY KEY, ADD PRIMARY KEY (uid), ADD UNIQUE KEY id_sesi (id_sesi),
+   DROP INDEX uq_mandiri_jadwal, DROP COLUMN tanpa_jadwal;
  ALTER TABLE sesi_mandiri_berjalan DROP COLUMN rencana;
  ALTER TABLE pengguna DROP COLUMN reset_coba, DROP COLUMN reset_berikut, DROP COLUMN reset_diminta, DROP COLUMN reset_hash, DROP COLUMN versi_sesi;"
 # Bandingkan seluruh kolom lama pada semua tabel, termasuk relasi, tier dan riwayat.
@@ -128,6 +135,8 @@ check health 200 ok
 sql fokusbareng < database/migrasi-reset-sandi.sql
 check ready 503 unavailable
 sql fokusbareng < database/migrasi-keandalan.sql
+check ready 503 unavailable
+sql fokusbareng < database/migrasi-mandiri-lama.sql
 sql fokusbareng < "$tmp/legacy.sql" > "$tmp/after"
 LC_ALL=C sort "$tmp/before" > "$tmp/old"
 LC_ALL=C sort "$tmp/after" > "$tmp/new"

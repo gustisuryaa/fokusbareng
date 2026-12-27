@@ -143,15 +143,16 @@ Riwayat sesi belajar yang telah berakhir. PK `id_sesi`.
 
 ## sesi_mandiri_berjalan
 
-Sesi aktif dan rencana pemulihan per akun. PK `uid`.
+Sesi aktif dan rencana pemulihan per akun. PK `id_sesi`. Kunci unik gabungan `(uid, tanpa_jadwal)` memisahkan sesi aktif dan sesi pra-migrasi.
 
 | Kolom | Tipe | Boleh NULL | Kunci | Bawaan |
 |---|---|---|---|---|
-| `uid` | `VARCHAR(28)` | Tidak | PK, FK | — |
-| `id_sesi` | `VARCHAR(20)` | Tidak | UK | — |
+| `uid` | `VARCHAR(28)` | Tidak | UK, FK | — |
+| `id_sesi` | `VARCHAR(20)` | Tidak | PK | — |
 | `teknik` | `ENUM('pomodoro', 'fokus_panjang', 'satu_blok')` | Tidak | — | — |
 | `check_in_aktif` | `BOOLEAN` | Tidak | — | — |
 | `waktu_mulai` | `DATETIME(3)` | Tidak | — | — |
 | `rencana` | `JSON` | Ya | — | — |
+| `tanpa_jadwal` | `BOOLEAN` | Ya | UK | Dihitung dari `rencana IS NULL` |
 
 - `(uid)` → `pengguna(uid)` · ON DELETE CASCADE

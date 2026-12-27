@@ -138,7 +138,7 @@ Volume baru langsung memakai skema lengkap. Pada volume lama, sesudah migrasi Go
 ```sh
 docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' <<'SQL'
 SHOW COLUMNS FROM pengguna LIKE 'reset%';
-SHOW COLUMNS FROM sesi_mandiri_berjalan LIKE 'rencana';
+SHOW CREATE TABLE sesi_mandiri_berjalan;
 SQL
 ```
 
@@ -146,11 +146,15 @@ Jika reset_coba, reset_berikut dan rencana belum ada, jalankan migrasi berikut s
 
 ```sh
 docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < database/migrasi-keandalan.sql
+# Sesudah rencana tersedia, hanya jika tanpa_jadwal belum ada dan PK masih uid
+docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < database/migrasi-mandiri-lama.sql
 docker compose --profile email --profile tunnel up -d --build --wait web db email tunnel
 curl -fsS http://127.0.0.1:8080/api/ready
 ```
 
-Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Versi lama masih dapat membaca kolom lama. Jika perlu mundur, hentikan penerimaan sesi baru dan kembalikan image sebelumnya tanpa membuang volume. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
+Periksa profil, riwayat dan pemulihan akun uji sebelum membuka akses. Jangan menjalankan backend lama setelah satu akun memiliki dua baris sesi. Jika perlu mundur, hentikan penulisan dan periksa data yang baru masuk sebelum memulihkan versi dan backup yang cocok di volume terpisah. Jangan rotasi kunci Resend ketika antrean aktif karena percobaan ulang memakai kunci yang sama untuk menghasilkan tautan stabil.
+
+Untuk volume lama, ikuti [migrasi Mandiri](../database/README.md) sebelum menjalankan web baru. Sesi tanpa jadwal tidak menghalangi timer baru dan tetap bisa disimpan dari perangkat asal. Satu akun hanya boleh memiliki satu timer berjadwal.
 
 Jadwal sesi baru disimpan di server. Sesi pra-migrasi dengan `rencana` NULL hanya bisa disimpan dari perangkat asal yang masih menyimpan jadwal. Jika jadwal ada di server dan waktu sesi atau batas Check-In sudah lewat, pilih **Buka hasil sesi**. Untuk melanjutkan sesi aktif di perangkat lain, mulai sesi lalu pilih **Lanjutkan di sini**. Server mempertahankan waktu mulai, jawaban dan jeda yang sudah dicatat, lalu mengganti ID sesi dalam satu transaksi. Perangkat lama berhenti saat sinkronisasi berikutnya berhasil. Tindakan yang belum sampai ke server tetap tunduk pada batas waktu. Penggantian memerlukan persetujuan untuk ID sesi tersebut. Room kedaluwarsa tetap ditolak saat bergabung dan catatan historis dipertahankan.
 

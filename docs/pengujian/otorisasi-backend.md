@@ -2,7 +2,7 @@
 
 Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
 
-**Cara menjelaskannya ke dosen.** Misalnya A membuat room, B bergabung, lalu C membuka tautan yang sama. Ketiganya sudah login. Server mengecek siapa yang terdaftar di room itu. A bisa mengatur durasi, B bisa menulis Notes miliknya, sedangkan C hanya mendapat pesan bahwa room penuh. Setelah B kalah, B boleh membaca Notes A. A tetap tidak boleh membaca Notes B.
+**Cara menjelaskannya ke dosen.** Misalnya A membuat room, B memasukkan PIN dan bergabung, lalu C membuka tautan yang sama. Ketiganya sudah login. Server mengecek siapa yang terdaftar di room itu. A bisa mengatur durasi, B bisa menulis Notes miliknya, sedangkan C hanya mendapat pesan bahwa room penuh. Setelah B kalah, B boleh membaca Notes A. A tetap tidak boleh membaca Notes B.
 
 ## Yang berubah
 
@@ -21,18 +21,18 @@ Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberik
 
 | Aksi | Pemanggil | Batas data atau tindakan |
 |---|---|---|
-| `daftar` | Publik | Akun baru. Nama 1–60 karakter, sandi minimal 15 karakter dan maksimal 72 byte. |
+| `daftar` | Publik | Maksimal 3 akun baru per 5 menit per cookie peramban, termasuk pendaftaran Google. Nama 1–60 karakter, sandi minimal 15 karakter dan maksimal 72 byte. |
 | `masuk` | Publik | Sandi harus cocok dengan akun. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Penghitung memakai email akun yang tersimpan. |
 | `masuk_google` | Publik | Hanya jika diaktifkan. Verifikasi token dan cocokkan identitas Google secara persis. Tidak menautkan akun hanya berdasarkan email. |
 | `keluar` | Publik | Hanya sesi pada cookie permintaan. Tanpa sesi tetap bisa membersihkan cookie. |
-| `sesi` | Publik | UID, nama dan email milik sesi atau null. |
+| `sesi` | Publik | UID, nama dan email milik sesi atau null. Menyiapkan cookie bertanda tangan sebelum pendaftaran. |
 | `minta_reset` | Publik | Respons sama untuk semua email valid. Hanya akun lokal dengan kata sandi yang masuk antrean, maksimal sekali per 15 menit. |
 | `reset_sandi` | Publik | Token sekali pakai berlaku 15 menit. Sandi baru minimal 15 karakter dan maksimal 72 byte. Sukses mengganti sandi membatalkan sesi lama. |
 | `waktu_server` | Publik | Waktu server dalam milidetik. |
 | `nama_pengguna` | Diri sendiri atau sesama peserta | Hanya nama tampilan. Akun tak terkait dan akun tak ditemukan memberi galat 404 yang sama. |
-| `buat_room` | Pengguna login | Server menjadikan pembuat sebagai host dan peserta pertama. |
-| `buka_room` | Pengguna login dengan tautan | Slot tamu kosong dapat diisi di lobi yang masih berlaku. Peserta bisa kembali. Orang ketiga menerima `full` tanpa identitas. Tautan tidak berlaku menghasilkan `invalid`. |
-| `ambil_room` | Peserta | Detail room, kehadiran, kesiapan, Notes sendiri dan jadwal yang sudah dibuka selama duel. Setelah ada pemenang, lawannya dapat membaca Notes pemenang. |
+| `buat_room` | Pengguna login | Maksimal 5 kali per menit per akun. Server menjadikan pembuat sebagai host dan peserta pertama. |
+| `buka_room` | Pengguna login dengan tautan | Slot kosong di lobi aktif memerlukan `p_pin` berupa string enam digit. Tanpa PIN mendapat `pin_required`, PIN keliru mendapat `pin_invalid`. Maksimal 6 pengiriman per menit per akun. Peserta bisa kembali. Orang ketiga menerima `full` tanpa identitas. Tautan tidak berlaku menghasilkan `invalid`. |
+| `ambil_room` | Peserta | Hanya host menerima `invitePin` selama lobi belum memiliki tamu. Detail room, kehadiran, kesiapan, Notes sendiri dan jadwal yang sudah dibuka selama duel. Setelah ada pemenang, lawannya dapat membaca Notes pemenang. |
 | `atur_durasi` | Host | Durasi sesuai mode selama lobi berlaku. |
 | `simpan_notes` | Peserta | Hanya Notes sendiri di lobi, 1–140 karakter dan tidak kosong setelah dipangkas. |
 | `minta_mulai` | Host | Lobi aktif, dua peserta dan dua Notes. |

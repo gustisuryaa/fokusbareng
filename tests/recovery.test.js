@@ -31,6 +31,7 @@ vi.mock('@/services', async () => ({
   setPresence: vi.fn(async () => {}),
   getPlayerName: vi.fn(async () => 'Tamu'),
   setNotes: vi.fn(async () => {}),
+  claimResult: vi.fn(),
   answerCheckIn: vi.fn(async () => {}),
   getProfile: vi.fn(async () => ({ name: 'Tamu', points: 10 })),
   applyPoints: vi.fn(async () => ({ delta: 4 })),
@@ -95,6 +96,22 @@ it('Arena tetap meminta konfirmasi biasa tetapi mengizinkan pengalihan ketika se
   app = null
   expect(stop).toHaveBeenCalled()
   expect(api.setPresence).toHaveBeenLastCalledWith('r1', false)
+})
+
+it('Arena PHP menunggu hasil polling tanpa mengirim klaim saat waktu habis', async () => {
+  const state = mount(Arena)
+  const [, send] = api.listenRoom.mock.calls[0]
+  const battle = { startedAt: Date.now() - 899900 }
+  send({ ...running, battle })
+  api.onConnectionChange.mock.calls[0][0](true)
+  await vi.advanceTimersByTimeAsync(1500)
+  expect(state.remainingMs.value).toBe(0)
+  expect(api.claimResult).not.toHaveBeenCalled()
+  expect(router.replace).not.toHaveBeenCalled()
+  send({ ...running, battle, result: { outcome: 'draw', reason: 'timeup', at: Date.now() } })
+  await vi.advanceTimersByTimeAsync(1)
+  expect(router.replace).toHaveBeenCalledTimes(1)
+  expect(router.replace).toHaveBeenCalledWith(expect.objectContaining({ name: 'result' }))
 })
 
 it('Arena yang sudah diputus saat masuk ulang langsung membuka Hasil', () => {

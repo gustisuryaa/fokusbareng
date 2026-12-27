@@ -31,6 +31,7 @@ function simulation(fault) {
     if (stopped === 'db') return Response.json({error:{code:'database-unavailable'}}, {status:503})
     const action = searchParams.get('aksi')
     const params = JSON.parse(options.body)
+    if (action === 'sesi' && !options.headers.Cookie) return Response.json({data:null})
     if (action === 'daftar' || action === 'masuk') {
       if (action === 'daftar') users.set(params.email, {uid:String(users.size),name:params.name})
       const account = users.get(params.email)
@@ -40,7 +41,7 @@ function simulation(fault) {
     const history = {room:{outcome:account.uid === '0' ? 'win' : 'loss', at:1}}
     if (fault === 'changed' && restarted === 'db') history.room.at++
     const data = {sesi:account, profil_saya:{name:account.name,duelPoints:0},
-      buat_room:'room', buka_room:'guest_lobby', riwayat_saya:history}
+      buat_room:'room', ambil_room:{invitePin:'012345'}, buka_room:'guest_lobby', riwayat_saya:history}
     return Response.json({data:data[action] ?? null})
   }
   return {events, run:() => exercise({compose, request, log:() => {}})}

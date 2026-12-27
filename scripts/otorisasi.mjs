@@ -32,7 +32,8 @@ async function kirim(nama, cookie = '', data = {}, opsi = {}) {
   }
   if (status !== 401 && aksi.includes(nama)) dicoba.add(nama)
   const set = response.headers.getSetCookie().filter(v => v.startsWith('PHPSESSID=')).at(-1)
-  return { data: body.data, set, cookie: set?.split(';')[0] }
+  const browser = response.headers.getSetCookie().find(v => v.startsWith('fb_daftar='))?.split(';')[0]
+  return { data: body.data, browser, set, cookie: set?.split(';')[0] }
 }
 
 const tolak = (nama, cookie, data, status = 403, kode = 'permission-denied', opsi = {}) =>
@@ -56,11 +57,13 @@ await tolak('sesi', '', { teks: 'a'.repeat(16384) }, 413, 'invalid-argument')
 
 async function daftar(name) {
   const akun = { name, email: randomUUID() + '@example.test', password: randomUUID() }
-  const { data, cookie, set } = await kirim('daftar', '', akun)
+  const { browser } = await kirim('sesi')
+  assert(browser)
+  const { data, cookie, set } = await kirim('daftar', browser, akun)
   assert(cookie && data.uid)
   assert(/; HttpOnly/i.test(set) && /; SameSite=Lax/i.test(set))
   assert.deepEqual(Object.keys(data).sort(), ['email', 'name', 'uid'])
-  return { ...akun, uid: data.uid, cookie }
+  return { ...akun, uid: data.uid, browser, cookie }
 }
 const a = await daftar('Host Uji')
 const b = await daftar('Tamu Uji')
@@ -80,7 +83,25 @@ await tolak('nama_pengguna', B, { p_uid: a.uid }, 404, 'not-found')
 
 const room = { p_id: await baca('buat_room', A, { p_mode: 'normal', p_durasi: 15 }) }
 await tolak('ambil_room', B, room)
+const pin = (await baca('ambil_room', A, room)).invitePin
+assert.match(pin, /^\d{6}$/)
+assert.equal(await baca('buka_room', B, room), 'pin_required')
+for (let i = 0; i < 6; i++) {
+  assert.equal(await baca('buka_room', C, { ...room, p_pin: 'salah' }), 'pin_invalid')
+}
+await tolak('buka_room', C, { ...room, p_pin: pin }, 429, 'rate-limited')
+await tolak('ambil_room', C, room)
+assert.equal(await baca('buka_room', B, { ...room, p_pin: pin }), 'guest_lobby')
 assert.equal(await baca('buka_room', B, room), 'guest_lobby')
+assert(!('invitePin' in await baca('ambil_room', B, room)))
+for (let i = 0; i < 4; i++) await baca('buat_room', A)
+await tolak('buat_room', A, {}, 429, 'rate-limited')
+await baca('buat_room', B)
+const akunBaru = () => ({ name: 'Uji', email: randomUUID() + '@example.test', password: randomUUID() })
+await tolak('daftar', '', akunBaru(), 400, 'invalid-argument')
+for (let i = 0; i < 2; i++) await baca('daftar', a.browser, akunBaru())
+await tolak('daftar', a.browser, akunBaru(), 429, 'rate-limited')
+await baca('daftar', b.browser, akunBaru())
 assert.equal(await baca('buka_room', C, room), 'full')
 assert.equal(await baca('nama_pengguna', B, { p_uid: a.uid }), a.name)
 await tolak('nama_pengguna', C, { p_uid: b.uid }, 404, 'not-found')
@@ -134,4 +155,4 @@ assert(/Max-Age=0/i.test(keluar.set) && /; Secure/i.test(keluar.set))
 await tanpaSesi('profil_saya', baru.cookie)
 assert.equal((await baca('sesi', B)).uid, b.uid)
 assert.deepEqual([...dicoba].sort(), [...aksi].sort())
-console.log('Otorisasi:', dicoba.size, 'aksi,', terlindung.length, 'wajib login, 3 akun uji.')
+console.log('Otorisasi:', dicoba.size, 'aksi,', terlindung.length, 'wajib login, 6 akun uji.')

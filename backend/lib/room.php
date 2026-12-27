@@ -77,6 +77,10 @@ function aksi_buka_room(array $in): string
         return $r['uid_pembuat'] === $saya ? 'host_lobby' : 'guest_lobby';
     }
     if ($r['status'] === 'menunggu' && tamu($r) === null) {
+        $pin = param($in, 'p_pin', 'string');
+        if ($pin === null) return 'pin_required';
+        batas_expo('pin', $saya, 6, 60);
+        if (!hash_equals(pin_room($r['id_room']), $pin)) return 'pin_invalid';
         q('INSERT INTO peserta_room (id_room, uid, bergabung_pada) VALUES (?, ?, ?)', [$id, $saya, ke_waktu(sekarang_ms())]);
         return 'guest_lobby';
     }
@@ -103,7 +107,11 @@ function aksi_ambil_room(array $in): ?array
             $r = ambil_room_baris($id);
         }
     }
-    return bentuk_room($id, $saya, $r, $data);
+    $room = bentuk_room($id, $saya, $r, $data);
+    if ($r['status'] === 'menunggu' && $r['uid_pembuat'] === $saya && empty($room['guestUid'])) {
+        $room['invitePin'] = pin_room($r['id_room']);
+    }
+    return $room;
 }
 
 function aksi_atur_durasi(array $in): void

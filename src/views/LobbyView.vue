@@ -1,4 +1,5 @@
 <script setup>
+import TextField from '@/components/ui/TextField.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Lobi host M02 (a, b, r, n, d, c, sh) · D02 (a, r, c), tamu M21 (r, n) · D21 (r).
 // Konfirmasi M20 · M20g · D15 · D20g, gagal M26 · M27 · D26 · D27. Alur: keputusan-aturan.md bagian 2 dan 7.
@@ -59,7 +60,9 @@ const presence = usePresence()
 const { names, load: loadName } = usePlayerNames()
 
 const uid = authStore.user.uid
-// 'loading' | 'lobby' | 'full' | 'invalid'
+const pin = ref('')
+let submitPin
+// 'loading' | 'pin' | 'lobby' | 'full' | 'invalid'
 const entry = ref('loading')
 const room = ref(null)
 const myPoints = ref(null)
@@ -103,7 +106,7 @@ const heading = computed(() => {
   if (!guestUid.value) {
     return {
       title: 'Menunggu lawan',
-      sub: 'Bagikan tautan. Duel bisa dimulai setelah kalian berdua mengisi Notes.',
+      sub: room.value?.invitePin ? 'Bagikan tautan dan PIN secara terpisah.' : 'Bagikan tautan. Duel bisa dimulai setelah kalian berdua mengisi Notes.',
     }
   }
   if (notesCount.value === 2) return { title: 'Siap mulai', sub: 'Lawan sudah masuk dan Notes kalian berdua tersimpan.' }
@@ -266,6 +269,13 @@ watch(() => props.id, (id, previous, onCleanup) => {
     presence.stop()
   })
 
+  pin.value = ''
+  submitPin = () => {
+    if (entry.value !== 'pin') return
+    entry.value = 'loading'
+    roomIssue.value = ''
+    enter()
+  }
   entry.value = 'loading'
   durationSavedAt = -1
   room.value = null
@@ -279,9 +289,14 @@ watch(() => props.id, (id, previous, onCleanup) => {
     if (inactive()) return
     let target
     try {
-      target = await openRoom(id, controller.signal)
+      target = await openRoom(id, controller.signal, pin.value || undefined)
     } catch (error) {
       if (inactive()) return
+      if (pin.value && ['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code)) {
+        entry.value = 'pin'
+        roomIssue.value = error.message
+        return
+      }
       if (error.code === 'unavailable' || error.code === ERROR_CODES.RATE_LIMITED) {
         roomIssue.value = error.message
         retryTimer = setTimeout(enter, error.retryMs ?? ENTRY_RETRY_MS)
@@ -291,6 +306,13 @@ watch(() => props.id, (id, previous, onCleanup) => {
     }
 
     if (inactive()) return
+    if (target === 'pin_required' || target === 'pin_invalid') {
+      entry.value = 'pin'
+      roomIssue.value = target === 'pin_invalid' ? 'PIN salah. Cek lagi dengan host.' : ''
+      pin.value = ''
+      return
+    }
+    pin.value = ''
     if (target === ROOM_ROUTE.ARENA || target === ROOM_ROUTE.RESULT) {
       return router.replace({ name: target, params: { id }, query: queryKeep.value })
     }
@@ -360,8 +382,15 @@ watch(myNotes, (saved, previous) => {
 </script>
 
 <template>
+  <form v-if="entry === 'pin'" class="lobby lobby--pin" @submit.prevent="submitPin()">
+    <h1 class="heading-24">Masuk ke Room {{ tag }}</h1>
+    <TextField v-model="pin" label="PIN room" inputmode="numeric" maxlength="6" pattern="[0-9]{6}"
+      required autocomplete="off" hint="Minta 6 digit PIN dari host." :error="roomIssue" />
+    <AppButton type="submit" block :disabled="!/^[0-9]{6}$/.test(pin)">Gabung room</AppButton>
+    <RouterLink :to="{ name: 'dashboard', query: queryKeep }">Kembali ke Dasbor</RouterLink>
+  </form>
   <RoomStatusScreen
-    v-if="entry === 'invalid'"
+    v-else-if="entry === 'invalid'"
     label="Room tidak ditemukan"
     title="Tautan room tidak berlaku"
     description="Room ini sudah selesai, atau tautannya salah ketik. Minta tautan baru ke temanmu."
@@ -427,6 +456,9 @@ watch(myNotes, (saved, previous) => {
         <div class="lobby__invite" :class="{ 'only-desktop': !isHost }">
           <p class="caption-12-semibold lobby__muted only-desktop">
             {{ isHost ? 'Undang lawan' : `Tautan room dari ${hostName}` }}
+          </p>
+          <p v-if="isHost && room.invitePin" class="body-14-semibold">
+            PIN room <strong data-room-pin>{{ room.invitePin }}</strong> · Berikan terpisah ke lawanmu.
           </p>
           <InviteLink :room-id="id" :copyable="isHost" />
         </div>
@@ -583,6 +615,12 @@ watch(myNotes, (saved, previous) => {
   padding: var(--space-56) var(--space-20) var(--space-28);
 }
 
+.lobby--pin {
+  max-width: 420px;
+  justify-content: center;
+  gap: var(--space-20);
+}
+
 .lobby--loading {
   align-items: center;
   justify-content: center;
@@ -725,7 +763,7 @@ watch(myNotes, (saved, previous) => {
 
 /* Desktop: header, panel versus kiri, kolom pengaturan kanan */
 @media (min-width: 1024px) {
-  .lobby {
+  .lobby:not(.lobby--pin) {
     display: grid;
     grid-template-rows: var(--header-height-d) 1fr;
     max-width: none;
@@ -819,7 +857,7 @@ watch(myNotes, (saved, previous) => {
 }
 
 @media (min-width: 1024px) and (max-height: 760px) {
-  .lobby {
+  .lobby:not(.lobby--pin) {
     grid-template-rows: var(--space-64) 1fr;
     --notes-height-d: var(--space-64);
   }

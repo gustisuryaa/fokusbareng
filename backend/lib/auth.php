@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/anti-spam.php';
 // Akun: daftar, masuk, keluar memakai session PHP dan password_hash. Masuk dengan Google ada di aksi_masuk_google.
 require_once __DIR__ . '/google.php';
 
@@ -52,6 +53,7 @@ function aksi_daftar(array $in): array
         gagal('auth/email-already-in-use', 'Pendaftaran belum berhasil. Coba masuk atau pulihkan kata sandi.');
     }
 
+    peramban_daftar();
     $uid = id_acak(28);
     q('INSERT INTO pengguna (uid, nama, email, kata_sandi, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
         [$uid, $nama, $email, password_hash($sandi, PASSWORD_DEFAULT), ke_waktu(sekarang_ms())]);
@@ -137,6 +139,7 @@ function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
         if (q('SELECT 1 FROM pengguna WHERE email = ?', [$klaim['email']])->fetch()) {
             gagal('auth/account-exists-with-different-credential', 'Email ini sudah terdaftar dengan cara masuk lain.');
         }
+        peramban_daftar();
         $baris = ['uid' => id_acak(28)];
         q('INSERT INTO pengguna (uid, nama, email, google_sub, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
             [$baris['uid'], $klaim['name'], $klaim['email'], $klaim['sub'], ke_waktu(sekarang_ms())]);

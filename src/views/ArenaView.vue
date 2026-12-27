@@ -28,7 +28,7 @@ import {
   isEndingSoon,
 } from '@/domain/referee'
 import { roomTag } from '@/lib/roomLabel'
-import { ERROR_CODES, answerCheckIn, claimResult, forfeit, listenRoom } from '@/services'
+import { DATA_SOURCE, ERROR_CODES, answerCheckIn, claimResult, forfeit, listenRoom } from '@/services'
 import { authStore } from '@/stores/authStore'
 
 const props = defineProps({
@@ -213,7 +213,8 @@ function goToResult() {
 const CLAIM_RETRY_MS = 2000
 let claiming = false
 let nextClaimAt = 0
-watch(now, async (time) => {
+// PHP menilai duel saat ambil_room. Klaim per tick bisa mendahului polling hasil.
+if (DATA_SOURCE !== 'php') watch(now, async (time) => {
   const current = room.value
   if (roomIssue.value || verifying.value || !connected.value || authStore.user?.uid !== uid || !current?.battle || current.result || claiming || time < nextClaimAt) return
   const verdict = evaluateBattle(current, time)

@@ -6,6 +6,14 @@
 
 Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`). Ponsel di Wi-Fi yang sama tidak bisa membukanya. Itu disengaja: semua pengunjung harus lewat Cloudflare, supaya HTTPS dan aturan Cloudflare berlaku.
 
+## Undangan dan batas anti-spam di versi PHP dengan PIN
+
+- Pasang QR halaman utama. Host membagikan tautan langsung ke lawan dan menyampaikan PIN enam digit secara terpisah. Jangan proyeksikan layar host. PIN hilang setelah tamu masuk. Peserta yang memuat ulang tidak perlu mengetik PIN lagi.
+- Peramban yang sama bisa membuat 3 akun dalam 5 menit, termasuk akun Google baru. Keluar dari akun tidak menghapus hitungan. Gunakan perangkat masing-masing atau akun demo yang sudah tersedia di laptop bersama.
+- Setiap akun bisa membuat 5 room dan mengirim 6 PIN dalam satu menit. Tunggu sesuai pesan jika batas tercapai. Membuka tautan tanpa mengirim PIN tidak dihitung.
+- Batas aplikasi tidak memakai IP. Aturan Cloudflare tetap menghitung gabungan permintaan dari IP yang sama. Uji dari Wi-Fi lokasi sebelum membuka stan.
+- Hitungan dan kunci PIN tersimpan sementara di satu container web. Jika container dibuat ulang, muat ulang halaman dan gunakan PIN terbaru dari host. Cookie baru atau profil peramban berbeda mendapat kuota pendaftaran baru.
+
 ## Uji SJK dan laptop Windows
 
 Mac menjadi host utama dalam panduan ini. Siapkan Windows sebagai cadangan lokal dan biarkan tunnel Windows mati. Catat OS, skala layar, zoom browser, versi Compose, direktori proyek, SHA dan perubahan lokal pada kedua laptop. Hubungkan charger dan cegah laptop tidur selama demo.
@@ -125,7 +133,7 @@ curl -fsS https://fokusbareng.my.id/api/ready
 
 Harapkan `200 https://fokusbareng.my.id/dasbor?mode=demo` dan status `ready`. Jangan masuk jika browser menampilkan “Not Secure”. Jika Google menolak origin, cek alamat akhir dan klien Web yang dipakai build. Uji dengan akun email latihan sebagai cadangan. Jangan menghapus cookie untuk memulihkan tab HTTP. Buka kembali HTTPS pada profil yang sama.
 
-Masuk di dua perangkat atau profil berbeda. Buat room demo, buka tautan undangan, tulis Notes lalu mulai. Check-In pertama dijadwalkan antara detik ke-30 dan 50. Jawab dari satu perangkat saja. Setelah batas 20 detik, ketuk **Lihat hasil** pada perangkat yang kalah dan cocokkan Notes. Poin demo tetap nol.
+Masuk di dua perangkat atau profil berbeda. Buat room demo, buka tautan undangan, masukkan PIN yang diberikan host, tulis Notes lalu mulai. Check-In pertama dijadwalkan antara detik ke-30 dan 50. Jawab dari satu perangkat saja. Setelah batas 20 detik, ketuk **Lihat hasil** pada perangkat yang kalah dan cocokkan Notes. Poin demo tetap nol.
 
 ## 3. Selama expo
 
@@ -135,14 +143,21 @@ Masuk di dua perangkat atau profil berbeda. Buat room demo, buka tautan undangan
 
 | Gejala | Kemungkinan sebab | Tindakan |
 |---|---|---|
+| HTTP 502 sesekali saat duel, tetapi web lokal sehat | Periksa apakah tunnel mencatat `Unable to reach the origin service` dan `EOF` pada waktu yang sama. Pembatalan permintaan saat pindah layar bisa menghasilkan `context canceled`. | Periksa log web dan tunnel dengan penanda waktu. Pastikan `curl -sSI -H 'Connection: keep-alive' http://127.0.0.1:8080/api/health` menghasilkan `Connection: close`. Hindari me-restart web saat duel aktif. |
 | Halaman error Cloudflare (misalnya 1033 atau 502) | Tunnel putus atau container `web` berhenti | `docker compose --profile tunnel --profile email ps -a`. Bila ada yang `Exited`: `docker compose --profile tunnel --profile email up -d --wait web db email tunnel`. Lihat `docker compose --profile tunnel logs --tail 50 tunnel`. |
 | Log tunnel terus mencoba menyambung ulang | Wi-Fi tempat expo memblokir port 7844 | Pindah ke hotspot ponsel (bagian 4). |
 | Situs terbuka, tetapi daftar, masuk, atau room gagal dengan layar galat koneksi | `db` berhenti atau belum siap | `docker compose --profile tunnel --profile email ps -a`. Bila `db` bukan `healthy`: `docker compose restart db`, tunggu 30 detik. |
 | Satu pengunjung saja yang galat koneksi | Sinyal ponsel pengunjung | Minta muat ulang halaman. Aplikasi mencoba lagi sendiri. |
 | Pengguna mendapat 429 saat masuk | 5 kali salah sandi per akun dalam 5 menit | Tunggu 5 menit. Jangan membuat ulang container saat expo ramai: semua sesi login ikut hilang. |
 | Pengunjung lupa sandi | Masuk lewat email atau Google | Ikuti bagian 8. Jangan membuat akun pengganti karena progres terikat ke akun lama. |
-| Daftar, masuk, atau buat room gagal sebentar dengan pesan galat koneksi | Aturan rate limit Cloudflare: lebih dari 60 permintaan aksi itu dari satu IP dalam 10 detik (Cloudflare menjawab 429 dengan halaman HTML, bukan JSON) | Tunggu 10 detik. Bila sering, naikkan angka 60 di aturan 2 (bagian 6). |
+| Daftar, masuk, atau buat room gagal sebentar dengan pesan galat koneksi | Aturan rate limit Cloudflare: ambang 200 permintaan aksi itu dari satu IP dalam 10 detik (Cloudflare menjawab 429 dengan halaman HTML, bukan JSON) | Tunggu 10 detik. Jika berulang, cek peristiwa Cloudflare dan bedakan dari batas per akun sebelum mengubah aturan. |
 | Battle yang berjalan berhenti saat laptop tidur | Laptop masuk mode tidur | Bangunkan laptop. Pemain yang putus lebih dari 10 detik dinilai sesuai aturan putus. |
+
+### Belajar Mandiri berhenti setelah dipulihkan
+
+Selama Fokus dengan Check-In aktif, jaga halaman tetap terlihat. Chrome bisa melaporkan halaman tersembunyi saat jendela diminimalkan atau tertutup penuh. Jika status ini berlangsung lebih dari 10 detik, riwayat menampilkan **Keluar tab** dan waktu fokus dipotong sejak halaman mulai tersembunyi.
+
+Untuk menguji pemulihan, masuk lagi dan pilih **Lanjutkan di sini**. Pastikan timer mengikuti waktu mulai semula. Catat waktu perubahan `document.visibilityState` selama pengujian. Pindah tab 5 detik lalu kembali, pastikan timer berlanjut. Setelah setidaknya satu menit fokus, pindah tab 13 detik dan periksa alasan berhenti serta menit fokus setelah login ulang.
 
 ## 4. Rencana cadangan
 
@@ -207,7 +222,7 @@ Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. P
 - [ ] DNS: kedua nama memakai CNAME ke tunnel dengan proxy menyala.
 - [ ] SSL/TLS: **Always Use HTTPS** menyala. Wake Lock layar Arena butuh HTTPS.
 - [ ] Aturan redirect `www.fokusbareng.my.id` ke `fokusbareng.my.id`. Cookie login berlaku per alamat. Tanpa redirect, pengunjung yang masuk lewat `www` tampak belum masuk di alamat tanpa `www`.
-- [ ] **Rate limiting: dua aturan, sudah dibuat dan diuji 14 Des 2026 (rinciannya di D11 `docs/arsip/rencana-google-login.md`).** Cek: Security rules menampilkan Rate limiting rules 1 dari 1, dan Rules menampilkan 1 URL Rewrite aktif. Paket Free hanya boleh memakai Path di aturan rate limit, jadi ada dua aturan. Aturan 1 (Rules, Transform Rules, URL Rewrite, `Cap rl untuk aksi sensitif`) menulis ulang path `/api/index.php` menjadi `/api/index.php/rl` bila `aksi` adalah `daftar`, `masuk`, `masuk_google`, atau `buat_room`. Bila aturannya dibuat ulang: di kolom path isi `api/index.php/rl` tanpa garis miring awal, karena kolomnya sudah menampilkan `/`. Aturan 2 (Security rules, `Batas laju aksi sensitif`): Path `/api/index.php/rl`, karakteristik IP, periode 10 detik, 60 permintaan, aksi Block 10 detik. **Jangan** buat aturan rate limit untuk seluruh `/api/index.php`: polling `ambil_room` dan `detak_kehadiran` memblokir semua pengunjung yang berbagi satu IP. Aturan 1 bergantung pada Apache yang menerima path tambahan setelah `index.php`. Bila daftar atau masuk gagal sesudah `docker/apache.conf` diubah, hapus aturan 1 (aturan 2 sendirian tidak berbuat apa-apa).
+- [ ] **Rate limiting: dua aturan, sudah dibuat dan diuji 14 Des 2026 (rinciannya di D11 `docs/arsip/rencana-google-login.md`).** Cek: Security rules menampilkan Rate limiting rules 1 dari 1, dan Rules menampilkan 1 URL Rewrite aktif. Paket Free hanya boleh memakai Path di aturan rate limit, jadi ada dua aturan. Aturan 1 (Rules, Transform Rules, URL Rewrite, `Cap rl untuk aksi sensitif`) menulis ulang path `/api/index.php` menjadi `/api/index.php/rl` bila `aksi` adalah `daftar`, `masuk`, `masuk_google`, atau `buat_room`. Bila aturannya dibuat ulang: di kolom path isi `api/index.php/rl` tanpa garis miring awal, karena kolomnya sudah menampilkan `/`. Aturan 2 (Security rules, `Batas laju aksi sensitif`): Path `/api/index.php/rl`, karakteristik IP, periode 10 detik, 200 permintaan (26 Desember 2026), aksi Block 10 detik. **Jangan** buat aturan rate limit untuk seluruh `/api/index.php`: polling `ambil_room` dan `detak_kehadiran` memblokir semua pengunjung yang berbagi satu IP. Aturan 1 bergantung pada Apache yang menerima path tambahan setelah `index.php`. Bila daftar atau masuk gagal sesudah `docker/apache.conf` diubah, hapus aturan 1 (aturan 2 sendirian tidak berbuat apa-apa).
 - [ ] **Bot Fight Mode**: bila menyala, uji daftar dan buat room dari ponsel di data seluler. Bila gagal, matikan.
 - [ ] Hostinger: domain aktif, masa berlaku melewati 7 Jan 2027, nameserver mengarah ke Cloudflare.
 - [ ] Setelah expo: lepaskan `fokusbareng.my.id` dari proyek Vercel.

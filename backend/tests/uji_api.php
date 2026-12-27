@@ -217,7 +217,7 @@ try {
     $id = sebagai($A, 'buat_room', ['p_durasi' => 25, 'p_mode' => 'normal']);
     cek(strlen($id) === 20);
     harus_gagal('invalid-argument', fn () => sebagai($A, 'buat_room', ['p_durasi' => 30, 'p_mode' => 'normal'])); ok('durasi 30 ditolak');
-    sama(sebagai($B, 'buka_room', ['p_id' => $id]), 'guest_lobby');
+    sama(sebagai($B, 'buka_room', ['p_id' => $id, 'p_pin' => pin_room($id)]), 'guest_lobby');
     sama(sebagai($B, 'buka_room', ['p_id' => $id]), 'guest_lobby');
     sama(sebagai($A, 'buka_room', ['p_id' => $id]), 'host_lobby');
     sama(sebagai($C, 'buka_room', ['p_id' => $id]), 'full'); ok('tamu bergabung, orang ketiga penuh');
@@ -294,7 +294,7 @@ try {
 
     // Keluar sebelum Check-In pertama dibuka: tanpa poin
     $awal = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
-    sebagai($C, 'buka_room', ['p_id' => $awal]);
+    sebagai($C, 'buka_room', ['p_id' => $awal, 'p_pin' => pin_room($awal)]);
     sebagai($A, 'simpan_notes', ['p_id' => $awal, 'p_isi' => 'Traktir es teh.']);
     sebagai($C, 'simpan_notes', ['p_id' => $awal, 'p_isi' => 'Bayar parkir.']);
     sebagai($A, 'minta_mulai', ['p_id' => $awal]);
@@ -307,7 +307,7 @@ try {
     // Battle ditinggal kedua pemain dan waktunya habis: riwayat_saya menilainya (seri, waktu habis)
     $sebelum = count(sebagai($A, 'riwayat_saya'));
     $tinggal = sebagai($A, 'buat_room', ['p_durasi' => 15, 'p_mode' => 'normal']);
-    sebagai($C, 'buka_room', ['p_id' => $tinggal]);
+    sebagai($C, 'buka_room', ['p_id' => $tinggal, 'p_pin' => pin_room($tinggal)]);
     sebagai($A, 'simpan_notes', ['p_id' => $tinggal, 'p_isi' => 'Traktir es teh.']);
     sebagai($C, 'simpan_notes', ['p_id' => $tinggal, 'p_isi' => 'Bayar parkir.']);
     sebagai($A, 'minta_mulai', ['p_id' => $tinggal]);
@@ -457,13 +457,25 @@ try {
     harus_gagal('invalid-argument', fn () => $simpan($A, $s1['id'], 25, $now, false, 'manual'));
     // Jalur sesi yang sudah dimulai sebelum migrasi.
     q('UPDATE sesi_mandiri_berjalan SET rencana = NULL WHERE uid = ?', [$A]);
-    $legacy = sebagai($A, 'mulai_sesi_mandiri', $opsiC + ['p_lanjut' => $s1['id']]);
-    sama([$legacy['conflict'], $legacy['canResume'], $legacy['needsSummary']], [$s1['id'], false, false]);
+    $legacy = q('SELECT * FROM sesi_mandiri_berjalan WHERE uid = ?', [$A])->fetch();
+    foreach (['p_lanjut', 'p_ganti'] as $pilihan) {
+        harus_gagal('invalid-argument', fn () => sebagai($A, 'mulai_sesi_mandiri', $opsiC + [$pilihan => $s1['id']]));
+    }
+    $baruA = sebagai($A, 'mulai_sesi_mandiri', $opsiC);
+    cek(isset($baruA['id']));
+    sama(sebagai($A, 'mulai_sesi_mandiri', $opsiC)['conflict'], $baruA['id']);
+    $pindah = sebagai($A, 'mulai_sesi_mandiri', $opsiC + ['p_lanjut' => $baruA['id']]);
+    sama(q('SELECT * FROM sesi_mandiri_berjalan WHERE id_sesi = ?', [$s1['id']])->fetch(), $legacy);
+    sebagai($A, 'update_mandiri', ['p_id' => $pindah['id'], 'p_aksi' => 'batal']);
+    $baruA = sebagai($A, 'mulai_sesi_mandiri', $opsiC);
+    sama(q('SELECT * FROM sesi_mandiri_berjalan WHERE id_sesi = ?', [$s1['id']])->fetch(), $legacy);
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']);
     sama($simpan($A, $s1['id'], 27, $now, false, 'keluar_tab'), $s1['id']); // simpan ulang aman
     harus_gagal('invalid-argument', fn () => $simpan($B, $s1['id'], 1, $now, false, 'manual'));
 
-    $lama = sebagai($A, 'mulai_sesi_mandiri', ['p_teknik' => 'block', 'p_check_in' => true]);
+    sama(sebagai($A, 'mulai_sesi_mandiri', $opsiC)['conflict'], $baruA['id']);
+    ok('sesi lama dan sesi baru tetap terpisah saat lanjut, batal dan simpan dari perangkat asal');
+    $lama = $baruA;
     $opsi = ['p_teknik' => 'block', 'p_blok' => 15, 'p_check_in' => false];
     $active = sebagai($A, 'mulai_sesi_mandiri', $opsi);
     sama([$active['conflict'], $active['startedAt'], $active['needsSummary']], [$lama['id'], $lama['startedAt'], false]);

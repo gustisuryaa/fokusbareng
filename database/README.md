@@ -4,7 +4,7 @@
 
 ## Instalasi baru
 
-Docker Compose memasang [fokusbareng.sql](fokusbareng.sql) saat volume MySQL pertama kali dibuat. Skema ini sudah mencakup empat perubahan di bawah. Jangan mengimpor migrasi tambahan pada instalasi baru. [SQL tugas kuliah](../docs/erd/akademik/README.md) hanya untuk server latihan.
+Docker Compose memasang [fokusbareng.sql](fokusbareng.sql) saat volume MySQL pertama kali dibuat. Skema ini sudah mencakup lima perubahan di bawah. Jangan mengimpor migrasi tambahan pada instalasi baru. [SQL tugas kuliah](../docs/erd/akademik/README.md) hanya untuk server latihan.
 
 ## Volume lama
 
@@ -28,6 +28,9 @@ Bandingkan dengan DDL aktif, termasuk indeks dan kendala. Terapkan hanya perubah
 | 2 | [Keandalan](migrasi-keandalan.sql) | Setelah langkah 1, menambah reset_coba, reset_berikut dan rencana sesi aktif |
 | 3 | [Login Google](migrasi-google-login.sql) | google_sub unik, kata_sandi nullable dan kendala chk_pengguna_masuk |
 | 4 | [Status room](migrasi-status-room.sql) | View status_room. Jika sudah ada, periksa dengan `SHOW CREATE VIEW status_room` |
+| 5 | [Mandiri lama](migrasi-mandiri-lama.sql) | Setelah langkah 2. PK menjadi `id_sesi`, indeks unik `(uid, tanpa_jadwal)` memisahkan sesi lama dan sesi aktif. |
+
+Hentikan penulisan selama migrasi Mandiri dan pergantian web. Setelah akun punya dua baris, jangan jalankan backend lama karena operasi lamanya mengubah seluruh sesi berdasarkan UID.
 
 Sesudah uji pada salinan berhasil dan tim siap, ulangi perubahan terpilih pada volume tujuan sebelum memasang web baru. Periksa `/api/ready`, login, profil, riwayat, duel dan Mandiri. Jika gagal, hentikan penulisan dan pulihkan cadangan terverifikasi pada volume terpisah bersama versi web yang cocok. Pertahankan volume lama sampai hasilnya diperiksa.
 

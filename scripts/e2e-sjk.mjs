@@ -47,10 +47,11 @@ export async function exercise({ compose, request, log }) {
       }
       assert(res.ok && Object.hasOwn(json, 'data'), action + ' HTTP ' + res.status + ' ' + json.error?.code)
       for (const line of res.headers.getSetCookie()) {
-        if (line.startsWith('PHPSESSID=')) cookie = line.split(';')[0]
+        if (line.startsWith('PHPSESSID=') || (!cookie && line.startsWith('fb_daftar='))) cookie = line.split(';')[0]
       }
       return json.data
     }
+    await call('sesi')
     const { uid } = await call('daftar', { name, ...credentials })
     assert(uid && cookie)
     async function verifyLogin() {
@@ -72,7 +73,7 @@ export async function exercise({ compose, request, log }) {
   const a = await player('Latihan A')
   const b = await player('Latihan B')
   const room = { p_id: await a.call('buat_room', {p_mode:'normal', p_durasi:15}) }
-  assert.equal(await b.call('buka_room', room), 'guest_lobby')
+  assert.equal(await b.call('buka_room', { ...room, p_pin: (await a.call('ambil_room', room)).invitePin }), 'guest_lobby')
   await a.call('simpan_notes', {...room, p_isi:'Baca buku'})
   await b.call('simpan_notes', {...room, p_isi:'Bawa buku'})
   await a.call('minta_mulai', room)

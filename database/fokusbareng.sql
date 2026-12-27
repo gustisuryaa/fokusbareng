@@ -149,9 +149,10 @@ CREATE TABLE sesi_mandiri_berjalan (
   teknik         ENUM('pomodoro', 'fokus_panjang', 'satu_blok') NOT NULL,
   check_in_aktif BOOLEAN     NOT NULL,
   waktu_mulai    DATETIME(3) NOT NULL,
-  PRIMARY KEY (uid),
   rencana JSON NULL,
-  UNIQUE (id_sesi),
+  tanpa_jadwal BOOLEAN GENERATED ALWAYS AS (rencana IS NULL) STORED,
+  PRIMARY KEY (id_sesi),
+  UNIQUE KEY uq_mandiri_jadwal (uid, tanpa_jadwal),
   CONSTRAINT fk_berjalan_pengguna FOREIGN KEY (uid) REFERENCES pengguna (uid) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
