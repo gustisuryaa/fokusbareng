@@ -33,7 +33,6 @@ const ladderOpen = ref(false)
 
 const tier = useTierProgress(computed(() => profile.value?.points ?? 0))
 const { points: POINTS } = NORMAL_RULES
-const pointsRule = `Duel penuh: menang +${POINTS.win} · Seri +${POINTS.draw} · Kalah +${POINTS.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt dengan Check-In`
 
 const lastMatchText = computed(() => {
   const last = profile.value?.lastMatch
@@ -263,7 +262,10 @@ onMounted(() => {
         <section class="dashboard__ladder only-desktop" aria-labelledby="ladder-title">
           <div class="dashboard__ladder-head">
             <h2 id="ladder-title" class="body-14-semibold">Tangga gelar</h2>
-            <p class="caption-13-regular">{{ pointsRule }}</p>
+            <button type="button" class="dashboard__points body-14-semibold" aria-haspopup="dialog" @click="ladderOpen = true">
+              Cara dapat poin
+              <AppIcon name="chev" />
+            </button>
           </div>
           <TierLadder variant="track" :current-id="profile ? tier.current.id : ''" :reached-ids="profile ? tier.reachedIds : []" />
         </section>
@@ -271,14 +273,28 @@ onMounted(() => {
 
     </main>
 
-    <SheetDialog :open="ladderOpen && !isDesktop" labelledby="ladder-sheet-title" @close="ladderOpen = false">
+    <SheetDialog :open="ladderOpen" labelledby="ladder-sheet-title" @close="ladderOpen = false">
       <div class="ladder-sheet">
-        <p class="caption-12-semibold dashboard__muted">Tangga gelar</p>
-        <h2 id="ladder-sheet-title" class="heading-24">
-          {{ tier.next ? `${tier.remaining} poin lagi menuju ${tier.next.name}` : 'Gelar tertinggi sudah kamu raih' }}
-        </h2>
-        <TierLadder :current-id="tier.current.id" :reached-ids="tier.reachedIds" />
-        <p class="caption-13-regular dashboard__muted">{{ pointsRule }}</p>
+        <h2 v-if="isDesktop" id="ladder-sheet-title" class="heading-24">Cara dapat poin</h2>
+        <template v-else>
+          <p class="caption-12-semibold dashboard__muted">Tangga gelar</p>
+          <h2 id="ladder-sheet-title" class="heading-24">
+            {{ tier.next ? `${tier.remaining} poin lagi menuju ${tier.next.name}` : 'Gelar tertinggi sudah kamu raih' }}
+          </h2>
+          <TierLadder :current-id="tier.current.id" :reached-ids="tier.reachedIds" />
+        </template>
+        <div class="body-14-regular">
+          <h3 class="body-14-semibold">Duel penuh</h3>
+          <p class="dashboard__muted">Menang +{{ POINTS.win }} · Seri +{{ POINTS.draw }} · Kalah +{{ POINTS.lose }}</p>
+        </div>
+        <div v-if="isDesktop" class="body-14-regular">
+          <h3 class="body-14-semibold">Duel berakhir lebih awal</h3>
+          <p class="dashboard__muted">Sebelum Check-In pertama, kedua pemain mendapat 0 poin. Setelah itu, poin mengikuti durasi duel.</p>
+        </div>
+        <div class="body-14-regular">
+          <h3 class="body-14-semibold">Belajar mandiri</h3>
+          <p class="dashboard__muted">Aktifkan Check-In untuk mendapat 1 poin tiap {{ SOLO_RULES.minutesPerPoint }} menit fokus.</p>
+        </div>
         <AppButton variant="secondary" block @click="ladderOpen = false">Tutup</AppButton>
       </div>
     </SheetDialog>
@@ -661,8 +677,19 @@ button.dashboard__hero:active {
     flex-shrink: 0;
   }
 
-  .dashboard__ladder-head p {
-    text-align: right;
+  .dashboard__points {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-4);
+    min-height: var(--tap-min);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-amber);
+  }
+
+  .dashboard__points:hover {
+    text-decoration: underline;
   }
 
   .dashboard__stat {

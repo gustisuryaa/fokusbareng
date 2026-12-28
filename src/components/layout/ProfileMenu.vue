@@ -149,7 +149,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   z-index: var(--z-menu);
   display: flex;
   flex-direction: column;
-  width: var(--menu-width);
+  width: min(var(--menu-width), 100vw - var(--space-40));
   padding: var(--space-8);
   background-color: var(--bg-elevated);
   border: var(--line-width) solid var(--line-subtle);

@@ -569,6 +569,7 @@ function tierBadgeSize(tierId) {
 
 /* Jarak dan padding header dirapatkan di ponsel supaya tetap muat di lebar 320 px; dikembalikan di desktop */
 .landing__nav {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
