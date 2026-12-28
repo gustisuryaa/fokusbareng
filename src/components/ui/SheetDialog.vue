@@ -4,6 +4,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 // Sheet bawah di ponsel (Figma 133:284, 135:436), dialog tengah di desktop (95:468).
 // Bentuknya diatur lewat CSS di breakpoint 1024 px.
 const props = defineProps({
+  solid: Boolean,
   open: { type: Boolean, default: false },
   // id elemen judul di dalam slot, wajib supaya pembaca layar tahu nama dialognya
   labelledby: { type: String, required: true },
@@ -102,10 +103,11 @@ onBeforeUnmount(() => {
   <Teleport to="body">
     <Transition name="sheet-dialog">
       <div v-if="open" class="sheet-dialog" @keydown="onKeydown">
-        <div class="sheet-dialog__scrim" aria-hidden="true" @click="requestClose" />
+        <div class="sheet-dialog__scrim" :class="{ 'frosted-scrim': !solid }" aria-hidden="true" @click="requestClose" />
         <div
           ref="panel"
           class="sheet-dialog__panel"
+          :class="{ 'frosted-panel': !solid }"
           :role="role"
           aria-modal="true"
           :aria-labelledby="labelledby"
@@ -133,7 +135,7 @@ onBeforeUnmount(() => {
 .sheet-dialog__scrim {
   position: absolute;
   inset: 0;
-  background-color: var(--overlay-scrim);
+  background-color: var(--scrim-bg, var(--overlay-scrim));
 }
 
 /* Ponsel dan tablet: sheet dari bawah, lebar maksimal wadah tablet */
@@ -148,7 +150,7 @@ onBeforeUnmount(() => {
   overflow-wrap: anywhere;
   overscroll-behavior: contain;
   padding: var(--space-12) var(--space-24) calc(var(--space-32) + env(safe-area-inset-bottom));
-  background-color: var(--bg-surface);
+  background-color: var(--panel-bg, var(--bg-surface));
   border-radius: var(--radius-28) var(--radius-28) 0 0;
   outline: none;
 }
