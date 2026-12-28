@@ -87,6 +87,7 @@ const hudClock = computed(() => {
 
 // Satu pembaruan per frame: chip timer, parallax hero, dan cincin penutup
 function updateScroll() {
+  if (mobileMenuOpen.value && menuButton.value?.offsetWidth === 0) mobileMenuOpen.value = false
   const viewport = window.innerHeight
   const maxScroll = document.documentElement.scrollHeight - viewport
   const pageProgress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0
