@@ -434,7 +434,6 @@ onBeforeUnmount(() => {
     v-if="!checkInOpen"
     :open="exitOpen && !ended"
     role="alertdialog"
-    frost-opacity="86%"
     labelledby="exit-title"
     describedby="exit-desc"
     @close="exitOpen = false"

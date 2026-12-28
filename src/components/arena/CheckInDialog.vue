@@ -22,7 +22,6 @@ defineEmits(['answer', 'see-result'])
   <SheetDialog
     :key="mode"
     open
-    solid
     role="alertdialog"
     labelledby="checkin-title"
     describedby="checkin-desc"

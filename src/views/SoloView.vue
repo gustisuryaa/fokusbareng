@@ -39,6 +39,8 @@ const blockMin = ref(SOLO_RULES.defaultBlockMin)
 const checkIn = ref(SOLO_RULES.checkInDefault)
 const sound = ref(readSoundPreference(SOLO_RULES.checkInSoundDefault))
 watch(sound, saveSoundPreference)
+const customized = computed(() => techniqueId.value !== SOLO_RULES.defaultTechniqueId ||
+  blockMin.value !== SOLO_RULES.defaultBlockMin || checkIn.value !== SOLO_RULES.checkInDefault)
 const responseSec = SOLO_RULES.checkIn.responseWindowMs / 1000
 const toleranceSec = SOLO_RULES.leaveTabToleranceMs / 1000
 
@@ -142,7 +144,7 @@ onMounted(() => {
       <p class="caption-12-semibold solo__chip">Belajar mandiri · {{ pointsChip }}</p>
     </header>
 
-    <main class="solo__body">
+    <main class="solo__body" :data-defer-update="starting || customized ? '' : undefined">
       <!-- M10 · panel kiri D07 -->
       <section class="solo__overview" aria-labelledby="solo-title">
         <div class="solo__top only-mobile">

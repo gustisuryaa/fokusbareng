@@ -13,6 +13,11 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     plugins: [vue()],
+    // Tab lama harus bisa menyelesaikan sesi tanpa meminta chunk yang sudah diganti saat deploy.
+    build: env.VITE_DATA_SOURCE === 'php' ? {
+      cssCodeSplit: false,
+      rolldownOptions: { output: { codeSplitting: false } },
+    } : {},
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
