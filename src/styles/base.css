@@ -153,3 +153,20 @@ a {
     display: none !important;
   }
 }
+
+/* Permukaan kecil yang mengambang di atas konten. */
+.frosted {
+  --frost-surface: var(--bg-elevated);
+  background-color: var(--frost-surface);
+}
+
+@supports (background-color: color-mix(in srgb, black 82%, transparent)) and ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .frosted {
+      --text-secondary: #bdbdc2;
+      background-color: color-mix(in srgb, var(--frost-surface) 82%, transparent);
+      -webkit-backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+      backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+    }
+  }
+}

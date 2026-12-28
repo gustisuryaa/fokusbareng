@@ -8,7 +8,7 @@ import { toastState } from '@/composables/useToast'
   <!-- Wilayah live selalu ada di DOM supaya pembaca layar mengumumkan pesan baru -->
   <div class="toast-region" role="status" aria-live="polite" aria-atomic="true">
     <Transition name="toast">
-      <p v-if="toastState.message" :key="toastState.id" class="toast body-14-semibold">
+      <p v-if="toastState.message" :key="toastState.id" class="toast frosted body-14-semibold">
         {{ toastState.message }}
       </p>
     </Transition>
@@ -31,7 +31,6 @@ import { toastState } from '@/composables/useToast'
 .toast {
   max-width: var(--dialog-width);
   padding: var(--space-12) var(--space-16);
-  background-color: var(--bg-elevated);
   border: var(--line-width) solid var(--line-subtle);
   border-radius: var(--radius-12);
   color: var(--text-primary);

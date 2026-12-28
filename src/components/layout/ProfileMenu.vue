@@ -11,6 +11,7 @@ const props = defineProps({
 const emit = defineEmits(['sign-out'])
 
 const open = ref(false)
+const pointerOpened = ref(false)
 const root = ref(null)
 const trigger = ref(null)
 const firstItem = ref(null)
@@ -35,7 +36,8 @@ function close(returnFocus = true) {
   if (returnFocus) trigger.value?.focus()
 }
 
-function toggle() {
+function toggle(event) {
+  pointerOpened.value = event.detail > 0
   if (open.value) close()
   else openMenu()
 }
@@ -45,6 +47,7 @@ function onFocusOut(event) {
 }
 
 function onKeydown(event) {
+  pointerOpened.value = false
   if (event.key === 'Escape' && open.value) {
     event.preventDefault()
     close()
@@ -72,7 +75,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       <AppIcon name="chevd" class="profile-menu__chev" />
     </button>
 
-    <div v-if="open" :id="menuId" class="profile-menu__panel" role="menu" :aria-label="`Menu ${name}`">
+    <div v-if="open" :id="menuId" class="profile-menu__panel frosted" role="menu" :aria-label="`Menu ${name}`">
       <div class="profile-menu__identity">
         <span class="profile-menu__avatar profile-menu__avatar--large avatar-s" aria-hidden="true">{{ initial() }}</span>
         <span class="profile-menu__identity-text">
@@ -80,7 +83,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
           <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
         </span>
       </div>
-      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
+      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" :class="{ 'is-pointer': pointerOpened }" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
         <AppIcon name="out" />
         {{ busy ? 'Sedang keluar…' : 'Keluar' }}
       </button>
@@ -151,7 +154,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   flex-direction: column;
   width: min(var(--menu-width), 100vw - var(--space-40));
   padding: var(--space-8);
-  background-color: var(--bg-elevated);
   border: var(--line-width) solid var(--line-subtle);
   border-radius: var(--radius-20);
   box-shadow: var(--shadow-menu);
@@ -191,6 +193,15 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   border-radius: var(--radius-12);
   color: var(--text-primary);
   text-align: left;
+}
+
+.profile-menu__item.is-pointer:focus {
+  outline: none;
+}
+
+.profile-menu__item:focus-visible {
+  outline-color: var(--text-primary);
+  outline-offset: calc(-1 * var(--space-4));
 }
 
 .profile-menu__item:active {

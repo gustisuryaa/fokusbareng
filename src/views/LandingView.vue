@@ -85,7 +85,7 @@ const hudClock = computed(() => {
   return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
 })
 
-// Satu pembaruan per frame: chip timer halaman dan parallax hero
+// Satu pembaruan per frame: chip timer, parallax hero, dan cincin penutup
 function updateScroll() {
   const viewport = window.innerHeight
   const maxScroll = document.documentElement.scrollHeight - viewport
@@ -93,7 +93,8 @@ function updateScroll() {
   scrolled.value = window.scrollY > 24
   pageSecLeft.value = Math.round(NORMAL_RULES.defaultDurationMin * 60 * (1 - pageProgress))
 
-  const finalTop = finalEl.value?.getBoundingClientRect().top ?? viewport
+  const final = finalEl.value?.getBoundingClientRect()
+  const finalTop = final?.top ?? viewport
   if (finalTop < viewport * 0.5) pageSecLeft.value = 0
   // Chip naik di atas tautan footer bila keduanya bertemu, supaya tidak ada tautan yang tertutup
   const nav = footerNavEl.value?.getBoundingClientRect()
@@ -103,6 +104,10 @@ function updateScroll() {
   hudLift.value = overlaps ? Math.round(hudBottom - nav.top + 16) : 0
 
   if (reducedMotion) return
+  if (final && final.top < viewport && final.bottom > 0) {
+    const progress = clamp01((viewport - final.bottom + 96) / viewport)
+    finalEl.value.style.setProperty('--ring-turn', `${(progress * 40 - 20).toFixed(2)}deg`)
+  }
   const hero = heroEl.value?.getBoundingClientRect()
   if (hero) heroEl.value.style.setProperty('--hero-p', clamp01(-hero.top / hero.height).toFixed(4))
 }
@@ -465,7 +470,7 @@ function tierBadgeSize(tierId) {
     <!-- Chip sisa waktu halaman (desktop): metafora timer untuk progres gulir -->
     <div
       ref="hudEl"
-      class="landing__hud"
+      class="landing__hud frosted"
       :class="{ 'is-hidden': hudHidden }"
       :style="{ transform: hudLift ? `translateY(-${hudLift}px)` : undefined }"
     >
@@ -1095,9 +1100,21 @@ function tierBadgeSize(tierId) {
   left: 50%;
   bottom: calc(96px - min(960px, 150vw));
   width: min(960px, 150vw);
+  max-width: none;
   height: auto;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing__rings g {
+    transform-origin: center;
+    transform: rotate(var(--ring-turn, 0deg));
+  }
+
+  .landing__rings g:last-child {
+    transform: rotate(calc(-1 * var(--ring-turn, 0deg)));
+  }
 }
 
 .landing__ring {
@@ -1233,7 +1250,7 @@ function tierBadgeSize(tierId) {
     align-items: center;
     gap: var(--space-12);
     padding: 0 0 0 var(--space-16);
-    background-color: var(--bg-surface);
+    --frost-surface: var(--bg-surface);
     border: var(--line-width) solid var(--line-subtle);
     border-radius: var(--radius-pill);
   }
