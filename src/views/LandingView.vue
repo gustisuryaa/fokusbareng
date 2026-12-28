@@ -495,11 +495,17 @@ function tierBadgeSize(tierId) {
         <BrandLogo class="title-20 d-heading-24" />
         <p class="caption-13-regular landing__muted">Proyek MPTI dan PABW · Informatika UII · 2026</p>
         <p class="caption-13-regular landing__muted">Kelompok 6 · E-Duel</p>
-        <h2 class="body-14-semibold landing__footer-title">Data yang kami simpan</h2>
+        <h2 class="body-14-semibold landing__footer-title">Kebijakan privasi</h2>
         <p class="caption-13-regular landing__muted landing__footer-data">
           Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat duel dan sesi belajar mandiri
           disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database MySQL dan hanya dipakai untuk
           FokusBareng.
+        </p>
+        <p class="caption-13-regular landing__muted landing__footer-data">
+          Untuk mencegah spam, kami menggunakan Cloudflare Turnstile saat kamu mendaftar dengan email,
+          meminta tautan pemulihan, atau berulang kali gagal masuk. Verifikasi dapat berjalan di latar belakang.
+          Cloudflare memproses alamat IP dan informasi browser untuk membedakan pengunjung dari bot.
+          Baca <a href="https://www.cloudflare.com/turnstile-privacy-policy/" style="color: inherit; text-decoration: underline">Turnstile Privacy Addendum</a>.
         </p>
       </div>
       <nav ref="footerNavEl" class="landing__footer-nav" aria-label="Navigasi footer">

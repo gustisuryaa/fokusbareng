@@ -557,3 +557,78 @@ it('Kembali saat jawaban tertunda meminta konfirmasi dan menunggu hasil server',
   state.confirmEnd()
   expect(soloStore.result.summary.entry.endReason).toBe('manual')
 })
+
+it.each(['tersambung', 'kedaluwarsa', 'ganti akun', 'sudah tercatat', 'keluar'])(
+  'jawaban Arena yang tertunda saat %s', async (situasi) => {
+    const network = { onLine: false }
+    vi.stubGlobal('navigator', network)
+    const battle = { startedAt: Date.now(), checkIns: [{ offsetMs: 0 }, { offsetMs: 30000 }] }
+    const state = mount(Arena)
+    const [, send] = api.listenRoom.mock.calls[0]
+    send({ ...running, battle })
+    await nextTick()
+    await state.handleAnswer()
+    await state.handleAnswer()
+    expect(api.answerCheckIn).not.toHaveBeenCalled()
+    expect(state.answerStatus.value).toMatch(/Offline/)
+    if (situasi === 'kedaluwarsa') await vi.advanceTimersByTimeAsync(31000)
+    if (situasi === 'ganti akun') {
+      authStore.user = { uid: 'B' }
+      await nextTick()
+      authStore.user = { uid: 'A' }
+    }
+    if (situasi === 'sudah tercatat') send({ ...running, battle, responses: { A: { 0: Date.now() } } })
+    if (situasi === 'keluar') {
+      app.unmount()
+      app = null
+    }
+    await nextTick()
+    network.onLine = true
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(api.answerCheckIn).toHaveBeenCalledTimes(situasi === 'tersambung' ? 1 : 0)
+    if (situasi === 'tersambung') expect(api.answerCheckIn).toHaveBeenCalledWith('r1', 0)
+  },
+)
+
+it('Arena menunggu Retry-After dan berhenti saat server menolak jawaban', async () => {
+  const state = mount(Arena)
+  const battle = { startedAt: Date.now(), checkIns: [{ offsetMs: 0 }] }
+  api.listenRoom.mock.calls[0][1]({ ...running, battle })
+  await nextTick()
+  api.answerCheckIn.mockRejectedValueOnce({ code: 'rate-limited', retryMs: 3000 })
+    .mockRejectedValueOnce({ code: 'permission-denied', message: 'Ditolak' })
+  await state.handleAnswer()
+  await vi.advanceTimersByTimeAsync(2750)
+  expect(api.answerCheckIn).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(5000)
+  expect(api.answerCheckIn).toHaveBeenCalledTimes(2)
+  expect(state.answerStatus.value).toBe('Ditolak')
+})
+
+it.each(['cocok', 'diubah', 'tanpa ketukan', 'kedaluwarsa', 'tercatat', 'selesai', 'belum dibuka'])(
+  'refresh Arena memeriksa penanda pada pembacaan pertama: %s', async (situasi) => {
+    const storage = new Map()
+    const key = 'fokusbareng:check-in'
+    vi.stubGlobal('sessionStorage', {
+      getItem: k => storage.get(k),
+      setItem: (k, v) => storage.set(k, v),
+      removeItem: k => storage.delete(k),
+    })
+    if (situasi !== 'tanpa ketukan') storage.set(key, situasi === 'diubah' ? 'lain' : 'aktif')
+    const state = mount(Arena)
+    const [, send] = api.listenRoom.mock.calls[0]
+    const battle = { startedAt: Date.now() - (situasi === 'kedaluwarsa' ? 21000 : 0), checkIns: [{ offsetMs: 0 }] }
+    expect(api.answerCheckIn).not.toHaveBeenCalled()
+    send({
+      ...running, battle, checkInKey: situasi === 'belum dibuka' ? undefined : 'aktif',
+      responses: situasi === 'tercatat' ? { A: { 0: Date.now() } } : {},
+      result: situasi === 'selesai' ? finished.result : null,
+    })
+    await vi.advanceTimersByTimeAsync(1000)
+    if (situasi === 'belum dibuka') send({ ...running, battle, checkInKey: 'aktif' })
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(api.answerCheckIn).toHaveBeenCalledTimes(situasi === 'cocok' ? 1 : 0)
+    expect(storage.has(key)).toBe(false)
+    if (situasi === 'cocok') expect(state.checkInOpen.value).toBe(false)
+  },
+)

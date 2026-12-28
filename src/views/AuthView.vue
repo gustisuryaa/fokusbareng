@@ -1,4 +1,5 @@
 <script setup>
+import TurnstileField from '@/components/auth/TurnstileField.vue'
 import { showToast } from '@/composables/useToast'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Masuk M05·D04 (state f, l, v, x, j), Daftar M06·D05 (state f, v), Daftar gagal M07,
@@ -20,10 +21,14 @@ const props = defineProps({
   mode: { type: String, required: true, validator: (value) => ['login', 'register'].includes(value) },
 })
 
+const turnstile = ref()
+const challenge = ref(0)
+const enabled = DATA_SOURCE === 'php' && Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
 const route = useRoute()
 const router = useRouter()
 
 const isRegister = computed(() => props.mode === 'register')
+const needsCheck = computed(() => enabled && (isRegister.value || challenge.value > 0))
 const destination = computed(() => router.resolve(safeRedirect(route.query.redirect)))
 const expired = computed(() => route.query.expired === '1')
 const inviteRoomId = computed(() => !expired.value && destination.value.name === 'lobby' && destination.value.params.id)
@@ -54,6 +59,7 @@ const tabQuery = computed(() => ({ ...route.query }))
 watch(
   () => props.mode,
   () => {
+    challenge.value = 0
     form.password = ''
     Object.assign(errors, { name: '', email: '', password: '' })
     formError.value = ''
@@ -101,19 +107,22 @@ function validate() {
 
 async function submit() {
   formError.value = ''
-  if (submitting.value || !validate()) return
+  if (submitting.value || (needsCheck.value && !turnstile.value) || !validate()) return
 
   submitting.value = true
   try {
     if (isRegister.value) {
-      await signUp({ name: form.name.trim(), email: form.email, password: form.password })
+      await signUp({ name: form.name.trim(), email: form.email, password: form.password, turnstile: turnstile.value })
     } else {
-      await signIn({ email: form.email, password: form.password })
+      await signIn({ email: form.email, password: form.password, turnstile: turnstile.value })
       if (DATA_SOURCE === 'php' && !isPasswordValid(form.password)) showToast('Perbarui sandi lewat Lupa kata sandi agar akunmu lebih aman.')
     }
     await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
-    if (error.code === ERROR_CODES.EMAIL_TAKEN) {
+    if (needsCheck.value || error.code === 'turnstile-required') challenge.value++
+    if (error.code === 'turnstile-required') {
+      formError.value = 'Untuk keamanan, coba kirim ulang setelah tombol aktif.'
+    } else if (error.code === ERROR_CODES.EMAIL_TAKEN) {
       errors.email = MESSAGES.emailTaken
       nextTick(() => emailField.value?.focus())
     } else if (error.code === ERROR_CODES.INVALID_EMAIL) {
@@ -155,6 +164,7 @@ async function submitGoogle(credential) {
 
 const submitLabel = computed(() => {
   if (submitting.value) return isRegister.value ? 'Sedang mendaftar' : 'Sedang masuk'
+  if (needsCheck.value && !turnstile.value) return 'Menyiapkan…'
   return isRegister.value ? 'Daftar' : 'Masuk'
 })
 </script>
@@ -265,6 +275,7 @@ const submitLabel = computed(() => {
             :to="{ name: 'forgot', query: tabQuery }"
             class="auth__data-link auth__forgot body-14-semibold"
           >Lupa kata sandi?</RouterLink>
+          <TurnstileField v-if="needsCheck" :key="mode + challenge" v-model="turnstile" :action="isRegister ? 'daftar' : 'masuk'" />
           <p v-if="formError" class="auth__alert caption-13-regular" role="alert">
             <AppIcon name="alert" />
             <span>{{ formError }}</span>
@@ -278,11 +289,11 @@ const submitLabel = computed(() => {
 
         <div class="auth__spacer" />
 
-        <AppButton type="submit" block class="auth__submit" :class="{ 'auth__submit--busy': submitting }" :aria-busy="submitting">
+        <AppButton type="submit" :disabled="needsCheck && !turnstile" block class="auth__submit" :class="{ 'auth__submit--busy': submitting }" :aria-busy="submitting">
           {{ submitLabel }}
         </AppButton>
-        <p v-if="isRegister" class="auth__data caption-13-regular">
-          <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Data apa yang disimpan?</RouterLink>
+        <p v-if="isRegister || needsCheck" class="auth__data caption-13-regular">
+          <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Kebijakan privasi</RouterLink>
         </p>
       </form>
     </main>

@@ -56,6 +56,7 @@ export async function exercise({ compose, request, log }) {
     assert(uid && cookie)
     async function verifyLogin() {
       cookie = undefined
+      await call('sesi')
       assert.equal((await call('masuk', credentials)).uid, uid)
       assert(cookie)
     }

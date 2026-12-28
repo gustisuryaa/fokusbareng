@@ -6,10 +6,24 @@
 
 Port web (`8080`) dan phpMyAdmin (`8081`) hanya terbuka di laptop ini (`127.0.0.1`). Ponsel di Wi-Fi yang sama tidak bisa membukanya. Itu disengaja: semua pengunjung harus lewat Cloudflare, supaya HTTPS dan aturan Cloudflare berlaku.
 
+## Uji Invisible Turnstile lokal
+
+Jalankan `sh scripts/gladi.sh --turnstile` dengan Docker dan Chrome. Proyek sementara memakai kunci uji Invisible resmi Cloudflare, database terpisah dan penampung email lokal. Uji ini memeriksa alur formulir dan tampilan, tanpa mengukur kemampuan deteksi bot di jaringan expo.
+
+Mode Invisible ditentukan oleh widget Cloudflare yang terkait dengan sitekey. Build frontend saja tidak mengganti mode widget publik. Saat merencanakan rilis, pastikan mode widget sesuai, tautan Turnstile Privacy Addendum tersedia di kebijakan privasi dan kunci uji tidak dipakai untuk situs publik.
+
+## Rilis web Mac · 28 Desember
+
+Pada Mac publik, `docker-compose.override.yml` kini menunjuk ke `~/.config/fokusbareng/compose-public.yml`. Pertahankan tautan ini. Konfigurasi tersebut memuat pengaturan Mac sebelumnya, sitekey untuk build dan berkas privat `~/.config/fokusbareng/turnstile.conf` khusus web. Jangan menyalin rahasia ke repo, log atau tangkapan layar. Periksa konfigurasi dengan `docker compose config --quiet`. Compose standar tanpa override tidak mengaktifkan Turnstile.
+
+Untuk rollback darurat ke versi sebelum Turnstile, cek tidak ada pemain aktif dan buat backup. Pastikan image `fokusbareng-rollback:web-20261228` masih tersedia. Kembalikan symlink lokal ke `docker/compose.mac.yml`, tag image lama sebagai `fokusbareng-migrasi-web:latest`, lalu jalankan `docker compose up -d --no-build --no-deps --wait web`. Periksa ready lokal dan publik. Tindakan ini mengakhiri sesi web dan menonaktifkan verifikasi Turnstile di aplikasi. Database dan aturan Cloudflare tidak perlu diubah.
+
 ## Undangan dan batas anti-spam di versi PHP dengan PIN
 
 - Pasang QR halaman utama. Host membagikan tautan langsung ke lawan dan menyampaikan PIN enam digit secara terpisah. Jangan proyeksikan layar host. PIN hilang setelah tamu masuk. Peserta yang memuat ulang tidak perlu mengetik PIN lagi.
 - Peramban yang sama bisa membuat 3 akun dalam 5 menit, termasuk akun Google baru. Keluar dari akun tidak menghapus hitungan. Gunakan perangkat masing-masing atau akun demo yang sudah tersedia di laptop bersama.
+- Setelah pembaruan anti-spam 27 Desember terpasang, satu peramban mendapat 12 percobaan gabungan untuk masuk, masuk Google dan daftar per menit. Permintaan email pemulihan dan penggantian sandi masing-masing mendapat 5 percobaan per menit. Batas darurat server tetap 120 per menit per aksi pemulihan untuk seluruh pengguna.
+- Untuk Mandiri, tiap akun mendapat 10 permintaan mulai atau ganti per menit dan 10 permintaan lanjut secara terpisah. Permintaan gagal juga dihitung. Batas ini tidak mencakup Check-In atau penyimpanan hasil.
 - Setiap akun bisa membuat 5 room dan mengirim 6 PIN dalam satu menit. Tunggu sesuai pesan jika batas tercapai. Membuka tautan tanpa mengirim PIN tidak dihitung.
 - Batas aplikasi tidak memakai IP. Aturan Cloudflare tetap menghitung gabungan permintaan dari IP yang sama. Uji dari Wi-Fi lokasi sebelum membuka stan.
 - Hitungan dan kunci PIN tersimpan sementara di satu container web. Jika container dibuat ulang, muat ulang halaman dan gunakan PIN terbaru dari host. Cookie baru atau profil peramban berbeda mendapat kuota pendaftaran baru.

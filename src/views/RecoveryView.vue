@@ -1,4 +1,5 @@
 <script setup>
+import TurnstileField from '@/components/auth/TurnstileField.vue'
 import { nextTick, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -6,11 +7,15 @@ import BrandLogo from '@/components/ui/BrandLogo.vue'
 import PasswordField from '@/components/ui/PasswordField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { isEmailValid, isPasswordValid, PASSWORD_MIN_LENGTH } from '@/lib/validation'
-import { requestPasswordReset, resetPassword } from '@/services'
+import { DATA_SOURCE, requestPasswordReset, resetPassword } from '@/services'
 
+const turnstile = ref()
+const challenge = ref(0)
+const enabled = DATA_SOURCE === 'php' && Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
 const route = useRoute()
 const router = useRouter()
 const reset = route.name === 'reset'
+const needsCheck = enabled && !reset
 const token = new URLSearchParams(route.hash.slice(1)).get('token') || ''
 const invalid = ref(reset && !/^[0-9a-f]{64}$/.test(token))
 const email = ref('')
@@ -63,7 +68,7 @@ onMounted(() => {
 })
 
 async function submit() {
-  if (busy.value || done.value || invalid.value) return
+  if ((needsCheck && !turnstile.value) || busy.value || done.value || invalid.value) return
   if (!reset && !isEmailValid(email.value)) return warn('email', emailInput, 'Masukkan email yang valid, maksimal 100 karakter.')
   if (reset && !isPasswordValid(password.value)) return warn('password', passwordInput, `Gunakan minimal ${PASSWORD_MIN_LENGTH} karakter dan maksimal 72 byte.`)
   if (reset && password.value !== confirm.value) return warn('confirm', confirmInput, 'Kedua kata sandi belum sama.')
@@ -71,12 +76,13 @@ async function submit() {
   busy.value = true
   error.value = ''
   try {
-    const result = reset ? await resetPassword(token, password.value) : await requestPasswordReset(email.value.trim())
+    const result = reset ? await resetPassword(token, password.value) : await requestPasswordReset(email.value.trim(), turnstile.value)
     delayed.value = Boolean(result?.delayed)
     password.value = confirm.value = ''
     if (Number.isFinite(result?.serverNow)) rememberInvite(result.serverNow)
     done.value = true
   } catch (e) {
+    if (needsCheck) challenge.value++
     if (e.code === 'reset-invalid') invalid.value = true
     else error.value = e.message
   } finally {
@@ -111,11 +117,13 @@ async function submit() {
           <p>Masukkan email akunmu untuk menerima tautan pemulihan. <span v-if="googleEnabled">Jika mendaftar lewat Google, gunakan tombol Google di halaman Masuk.</span><span v-else>Akun Google tidak memiliki kata sandi FokusBareng.</span></p>
           <TextField ref="emailInput" v-model="email" :error="field === 'email' ? error : ''" label="Email" type="email" placeholder="nama@email.com" autocomplete="email" :disabled="busy" />
         </template>
+        <TurnstileField v-if="needsCheck" :key="challenge" v-model="turnstile" action="minta_reset" />
         <p v-if="error && !field" role="alert">{{ error }}</p>
-        <AppButton type="submit" :disabled="busy">{{ busy ? 'Memproses…' : reset ? 'Simpan kata sandi' : 'Kirim tautan pemulihan' }}</AppButton>
+        <AppButton type="submit" :disabled="busy || (needsCheck && !turnstile)">{{ busy ? 'Memproses…' : needsCheck && !turnstile ? 'Menyiapkan…' : reset ? 'Simpan kata sandi' : 'Kirim tautan pemulihan' }}</AppButton>
       </template>
       <a v-if="reset && done" :href="loginUrl" class="body-14-semibold">Masuk dengan kata sandi baru</a>
       <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali untuk masuk</RouterLink>
+      <RouterLink v-if="needsCheck" :to="{ name: 'landing', hash: '#data' }" class="caption-13-semibold">Kebijakan privasi</RouterLink>
     </form>
   </main>
 </template>

@@ -71,7 +71,19 @@ try {
     if (!is_object($objek)) gagal('invalid-argument', 'Data tidak valid.');
     $input = (array) $objek;
 
-    if (in_array($aksi, ['minta_reset', 'reset_sandi'], true)) limitResetRequests($aksi);
+    // Batasi sebelum membuka sesi PHP atau transaksi. Satu Wi-Fi bisa dipakai seluruh stan.
+    if (in_array($aksi, ['masuk', 'masuk_google', 'daftar'], true)) {
+        $peramban = id_peramban();
+        batas_expo('akses', $peramban, 12, 60);
+        if ($aksi === 'daftar' || ($aksi === 'masuk' && batas_expo('login', $peramban, 12, 60) > 3)) {
+            periksa_turnstile($aksi, $input);
+        }
+    }
+    if (in_array($aksi, ['minta_reset', 'reset_sandi'], true)) {
+        batas_expo($aksi, id_peramban(), 5, 60);
+        if ($aksi === 'minta_reset') periksa_turnstile($aksi, $input);
+        limitResetRequests($aksi);
+    }
     $login = in_array($aksi, AKSI_AKUN, true) && $aksi !== 'keluar';
     $GLOBALS['uid'] = null;
     if ($login || ($aksi !== 'waktu_server' && isset($_COOKIE[session_name()]))) {
@@ -94,8 +106,12 @@ try {
         gagal('auth/not-signed-in', 'Akun berubah. Muat ulang halaman.', 401);
     }
 
-    if ($aksi === 'sesi') peramban_daftar(true);
+    if ($aksi === 'sesi') id_peramban(true);
     if ($aksi === 'buat_room') batas_expo('room', uid_wajib(), 5, 60);
+    if ($aksi === 'mulai_sesi_mandiri') {
+        $lanjut = param($input, 'p_lanjut', 'string') !== null;
+        batas_expo($lanjut ? 'lanjut' : 'mandiri', uid_wajib(), 10, 60);
+    }
     $pakaiTransaksi = !in_array($aksi, AKSI_TANPA_TRANSAKSI, true);
     if ($pakaiTransaksi) {
         $pdo = db();

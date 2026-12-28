@@ -188,19 +188,66 @@ const missedIndex = ref(null)
 const checkInOpen = computed(() => missedIndex.value !== null || Boolean(active.value && !iAnsweredActive.value && !room.value?.result))
 const checkInSeconds = computed(() => (active.value ? Math.max(0, Math.ceil((active.value.deadline - now.value) / 1000)) : 0))
 
-async function handleAnswer() {
-  if (!active.value || answering.value || iAnsweredActive.value) return
-  const index = active.value.index
-  answering.value = true
+const answerStatus = ref('')
+let sending = false
+let retryAt = 0
+
+const pendingKey = 'fokusbareng:check-in'
+function storeAnswer(key) {
   try {
-    await answerCheckIn(props.id, index)
-    acceptedIndex.value = index
-  } catch (error) {
-    showToast(error?.message || 'Jawaban tidak terkirim.')
-  } finally {
-    answering.value = false
+    if (key) sessionStorage.setItem(pendingKey, key)
+    else sessionStorage.removeItem(pendingKey)
+  } catch {
+    // Penyimpanan diblokir: pengiriman tetap berjalan selama halaman terbuka.
   }
 }
+
+function clearAnswer() {
+  if (answering.value) storeAnswer(null)
+  answering.value = false
+  answerStatus.value = ''
+  retryAt = 0
+}
+
+// Satu ketukan hanya berlaku untuk akun, room dan jendela Check-In ini.
+watch([() => active.value?.index, iAnsweredActive, () => props.id, () => authStore.user?.uid], clearAnswer, { flush: 'sync' })
+onBeforeUnmount(clearAnswer)
+
+function handleAnswer() {
+  if (answering.value || !active.value || iAnsweredActive.value) return
+  answering.value = true
+  storeAnswer(room.value.checkInKey)
+  return sendAnswer()
+}
+
+async function sendAnswer() {
+  if (!answering.value || sending || !active.value || iAnsweredActive.value ||
+      authStore.user?.uid !== uid || now.value < retryAt) return
+  if (navigator.onLine === false) {
+    answerStatus.value = 'Offline. Jawaban akan dikirim saat tersambung.'
+    return
+  }
+  const index = active.value.index
+  sending = true
+  answerStatus.value = 'Mengirim jawaban…'
+  try {
+    await answerCheckIn(props.id, index)
+    if (answering.value && active.value?.index === index) acceptedIndex.value = index
+  } catch (error) {
+    if (!answering.value || active.value?.index !== index) return
+    if (error.code === 'unavailable' || error.code === ERROR_CODES.RATE_LIMITED) {
+      retryAt = now.value + (error.retryMs ?? 1500)
+      answerStatus.value = 'Belum terkirim. Mencoba lagi otomatis…'
+    } else {
+      clearAnswer()
+      answerStatus.value = error.message || 'Jawaban tidak terkirim. Coba lagi.'
+    }
+  } finally {
+    sending = false
+  }
+}
+
+watch([now, connected], sendAnswer)
 
 function goToResult() {
   leaving.value = true
@@ -279,16 +326,25 @@ onMounted(() => {
   stopListening = listenRoom(props.id, (value) => {
     if (authStore.user?.uid !== uid) return
     if (!value?.battle) {
+      storeAnswer(null)
       room.value = null
       return router.replace({ name: 'lobby', params: { id: props.id }, query: queryKeep.value })
     }
     // Saat kembali dari Masuk, hasil yang sudah final langsung dibuka.
     if (!room.value && value.result) {
+      storeAnswer(null)
       stopListening?.()
       presence.stop()
       return goToResult()
     }
+    const firstRead = !room.value
     room.value = value
+    if (firstRead) {
+      let saved
+      try { saved = sessionStorage.getItem(pendingKey) } catch { /* penyimpanan diblokir */ }
+      if (saved && saved === value.checkInKey && active.value && !iAnsweredActive.value) handleAnswer()
+      else if (saved) storeAnswer(null)
+    }
     loadName(value.meta.hostUid)
     loadName(value.guestUid)
   }, onRoomRead)
@@ -372,6 +428,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
       :seconds-left="checkInSeconds"
       :number="(missedIndex ?? active?.index ?? 0) + 1"
       :busy="answering"
+      :status="answerStatus"
       @answer="handleAnswer"
       @see-result="goToResult"
     />

@@ -18,6 +18,8 @@ if (base === '--check') {
 assert.match(process.env.COMPOSE_PROJECT_NAME ?? '', /^fbe2e-[a-f0-9]{16}$/)
 assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/)
 const run = randomBytes(6).toString('hex')
+const combined = process.argv[3] === '--gabungan'
+const network = combined || process.argv[3] === '--jaringan'
 const recovery = process.argv[3] === '--pemulihan'
 const accounts = [0,1].map(i => ({
   email: 'uji-' + run + '-' + i + '@example.com',
@@ -36,15 +38,17 @@ function record(message) {
 async function launchPlayer(i) {
   const player = i ? 'B' : 'A'
   // Dua proses dengan profil sementara. Jendela tetap terpisah agar keduanya terlihat.
-  const browser = await chromium.launch({
-    channel: 'chrome', headless: false, chromiumSandbox: true,
+  const browser = network && i ? browsers[0] : await chromium.launch({
+    channel: network && process.env.PLAYWRIGHT_BROWSERS_PATH ? undefined : 'chrome', headless: network, chromiumSandbox: true,
     args: ['--window-position=' + (i ? 470 : 0) + ',40', '--window-size=1080,820'],
   })
   browsers.push(browser)
   browser.on('disconnected', () => {
     if (!closing) record(player + ': koneksi Chrome terputus')
   })
-  const context = await browser.newContext({ viewport: {width:1280,height:800} })
+  const context = await browser.newContext(network && i ? {
+    viewport: {width:390,height:844}, isMobile:true, hasTouch:true, deviceScaleFactor:2,
+  } : { viewport: {width:1280,height:800} })
   const p = await context.newPage()
   p.on('crash', () => record(player + ': tab crash'))
   p.on('close', () => { if (!closing) record(player + ': tab ditutup') })
@@ -102,6 +106,14 @@ async function start(first, normal = false) {
   await fieldPin.fill(pin)
   await button(b,'Gabung room').click()
   await both(async (p,i) => {
+    if (network && i) {
+      const setting = p.getByRole('button', {name:/Notes untuk lawan/})
+      await setting.tap()
+      await p.locator('#notes-sheet').fill(notes[i])
+      await button(p,'Simpan Notes').tap()
+      await setting.getByText('Tersimpan').waitFor()
+      return
+    }
     const field = p.locator('#notes-inline')
     if (normal) {
       await p.getByRole('radio', { name: /^15 menit/, checked:true }).waitFor()
@@ -119,7 +131,7 @@ async function start(first, normal = false) {
     await button(p,'Aku siap').click()
     await p.locator('.timer-ring [role=timer]').waitFor()
   })
-  if (normal) return new URL(invite).pathname.split('/').at(-1)
+  if (normal || network) return new URL(invite).pathname.split('/').at(-1)
   if (first) record('E01 lulus · undangan, pendaftaran B, Notes terpisah dan demo tiga menit')
 }
 async function play(p,i,miss,deadline) {
@@ -218,7 +230,11 @@ try {
   await a.goto(base + '/daftar')
   await register(a,0)
   await a.waitForURL(base + '/dasbor')
-  if (process.argv[3] === '--normal') {
+  if (network) {
+    const { networkDuel } = await import('./e2e-jaringan.mjs')
+    const load = combined ? await (await import('./duel.mjs')).prepareGroup(98) : null
+    await networkDuel({base, pages, both, start, timer, result, shot, record, load})
+  } else if (process.argv[3] === '--normal') {
     await normalDuel({base, both, start, play, shot, record, notes})
   } else if (recovery) {
     await runRecovery(a, {base, button, register, accounts, timer, record, shot})
@@ -226,7 +242,7 @@ try {
     await duel(a)
   }
 } catch (error) {
-  record('Terhenti: ' + error.message)
+  record('Terhenti: ' + error.message.split('Call log:')[0].trim())
   for (const [i,browser] of browsers.entries()) {
     record((i ? 'B' : 'A') + ': browser tersambung=' + browser.isConnected() + ', tab tertutup=' + pages[i]?.isClosed())
   }
@@ -234,6 +250,6 @@ try {
   throw error
 } finally {
   closing = true
-  await Promise.allSettled(browsers.map(browser => browser.close()))
+  await Promise.allSettled(Array.from(new Set(browsers), browser => browser.close()))
   console.log('Bukti lokal di ' + dir)
 }

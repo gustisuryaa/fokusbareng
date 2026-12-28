@@ -265,11 +265,18 @@ try {
     ok('battle mulai, ' . count($offsets) . ' Check-In, jadwal tersembunyi');
     harus_gagal('permission-denied', fn () => sebagai($A, 'simpan_notes', ['p_id' => $id, 'p_isi' => 'ubah'])); ok('Notes terkunci saat battle');
 
+    cek(!isset($roomB['checkInKey']), 'tidak ada penanda sebelum Check-In dibuka');
     // Geser jadwal supaya Check-In pertama terbuka sekarang
     q('UPDATE check_in SET waktu_jadwal = ? WHERE id_room = ? AND urutan = 1', [ke_waktu(sekarang_ms() - 2000), $id]);
-    $terlihat = array_keys(sebagai($B, 'ambil_room', ['p_id' => $id])['battle']['checkIns']);
+    $terbuka = sebagai($B, 'ambil_room', ['p_id' => $id]);
+    $terlihat = array_keys($terbuka['battle']['checkIns']);
+    $keyA = sebagai($A, 'ambil_room', ['p_id' => $id])['checkInKey'];
+    cek(strlen($keyA) === 64 && $terbuka['checkInKey'] !== $keyA);
+    sama(sebagai($A, 'ambil_room', ['p_id' => $id])['checkInKey'], $keyA);
     sama($terlihat, [0], 'hanya Check-In yang sudah dibuka terkirim');
     sebagai($A, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0]);
+    cek(!isset(sebagai($A, 'ambil_room', ['p_id' => $id])['checkInKey']));
+    sama(sebagai($B, 'ambil_room', ['p_id' => $id])['checkInKey'], $terbuka['checkInKey']);
     harus_gagal('permission-denied', fn () => sebagai($A, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0]));
     harus_gagal('permission-denied', fn () => sebagai($C, 'jawab_check_in', ['p_id' => $id, 'p_indeks' => 0])); ok('jawab Check-In sekali, bukan peserta ditolak');
     sebagai($A, 'detak_kehadiran', ['p_id' => $id, 'p_online' => true]);

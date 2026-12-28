@@ -6,6 +6,12 @@ root=$(pwd)
 suffix=$(openssl rand -hex 8)
 export COMPOSE_PROJECT_NAME="fbtest-$suffix"
 export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.test.yml"
+case "${1:-}" in
+  --expo) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml:$root/docker/compose.expo-test.yml" ;;
+  --turnstile) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml" ;;
+  ''|--rooms) ;;
+  *) exit 2 ;;
+esac
 export RESEND_API_KEY=local-test COMPOSE_PROFILES=email COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PATH_SEPARATOR=:
 export DB_PASSWORD="$(openssl rand -hex 16)" DB_ROOT_PASSWORD="$(openssl rand -hex 16)"
 export GOOGLE_CLIENT_ID='' VITE_GOOGLE_CLIENT_ID='' VITE_DATA_SOURCE=php CLOUDFLARE_TUNNEL_TOKEN=''
@@ -34,6 +40,24 @@ check_admin() {
 check_admin
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
+if [ "${1:-}" = --rooms ]; then
+  if ! node scripts/duel.mjs "$base" --rooms; then
+    compose logs web | grep -Eo 'SQLSTATE\[[A-Z0-9]+\].{0,95}' | sort | uniq -c | head
+    compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SHOW ENGINE INNODB STATUS\G"' | grep -E 'index PRIMARY of table .*peserta_room|INSERT INTO peserta_room|WE ROLL BACK' | cut -c1-150 | head
+    exit 1
+  fi
+  exit 0
+elif [ "${1:-}" = --expo ]; then
+  node scripts/duel.mjs "$base" --expo
+  exit 0
+elif [ "${1:-}" = --turnstile ]; then
+  compose up -d --build --wait email
+  echo "Turnstile lokal $base"
+  node scripts/duel.mjs "$base" --turnstile
+  export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
+  node scripts/turnstile-ui.mjs "$base"
+  exit 0
+fi
 check() {
   code=$(curl --max-time 8 -sS -o "$tmp/status" -w '%{http_code}' "$base/api/$1")
   test "$code" = "$2" && grep -qx "{\"status\":\"$3\"}" "$tmp/status" || {
@@ -58,7 +82,7 @@ if grep -qi 'cloudflareinsights' "$tmp/headers"; then exit 1; fi
 if grep -qi '^Strict-Transport-Security:' "$tmp/headers"; then exit 1; fi
 curl -fsSI -H 'Host: fokusbareng.my.id' -H 'X-Forwarded-Proto: https' "$base/" > "$tmp/headers"
 grep -qi '^Strict-Transport-Security: max-age=86400' "$tmp/headers"
-grep -Fiq "script-src 'self' https://accounts.google.com/gsi/client; script-src-elem 'self' https://accounts.google.com/gsi/client https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/;" "$tmp/headers"
+grep -Fiq "script-src 'self' https://accounts.google.com/gsi/client https://challenges.cloudflare.com; script-src-elem 'self' https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://static.cloudflareinsights.com/beacon.min.js https://static.cloudflareinsights.com/beacon.min.js/;" "$tmp/headers"
 grep -Fiq "connect-src 'self' https://accounts.google.com/gsi/;" "$tmp/headers"
 for host in fokusbareng.my.id www.fokusbareng.my.id; do
   for proto in http https; do
@@ -147,7 +171,7 @@ echo "Semua kolom lama 10 tabel cocok setelah migrasi dan status room tersedia."
 compose start --wait email
 check ready 200 ready
 check_profile 200 '"name":"Uji SJK"'
-curl -fsS -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\"}" "$base/api/index.php?aksi=minta_reset"
+curl -fsS -b "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\"}" "$base/api/index.php?aksi=minta_reset"
 key=$(printf '%s' "$suffix@example.test" | openssl dgst -sha256 | awk '{print $NF}')
 for n in 1 2 3 4 5 6 7 8 9 10; do
   if compose exec -T email cat "/tmp/$key" > "$tmp/link" 2>/dev/null; then break; fi
@@ -155,9 +179,9 @@ for n in 1 2 3 4 5 6 7 8 9 10; do
 done
 grep -Eq '#token=[a-f0-9]{64}$' "$tmp/link"
 sed 's/^.*#token=\(.*\)$/{"token":"\1","password":"sandi-uji-baru-2026"}/' "$tmp/link" > "$tmp/reset"
-curl -fsS -H 'Content-Type: application/json' -d @"$tmp/reset" "$base/api/index.php?aksi=reset_sandi"
+curl -fsS -b "$tmp/cookies" -H 'Content-Type: application/json' -d @"$tmp/reset" "$base/api/index.php?aksi=reset_sandi"
 check_profile 401 'auth/not-signed-in'
-curl -fsS -c "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\",\"password\":\"sandi-uji-baru-2026\"}" "$base/api/index.php?aksi=masuk" -o "$tmp/akun"
+curl -fsS -b "$tmp/cookies" -c "$tmp/cookies" -H 'Content-Type: application/json' -d "{\"email\":\"$suffix@example.test\",\"password\":\"sandi-uji-baru-2026\"}" "$base/api/index.php?aksi=masuk" -o "$tmp/akun"
 check_profile 200 '"name":"Uji SJK"'
 # Kegagalan final tetap terpantau setelah token kedaluwarsa, tanpa mengirim email.
 sql fokusbareng -e "UPDATE pengguna SET reset_diminta=NOW()-INTERVAL 16 MINUTE,reset_coba=5,reset_berikut=NOW()-INTERVAL 10 MINUTE WHERE email='$suffix@example.test'"
@@ -165,7 +189,7 @@ for n in 1 2 3 4 5; do
   if compose exec -T email test -f /run/fb/delayed; then break; fi
   sleep 1
 done
-curl -fsS -H 'Content-Type: application/json' -d '{"email":"tidak-ada@example.test"}' "$base/api/index.php?aksi=minta_reset" > "$tmp/delay"
+curl -fsS -b "$tmp/cookies" -H 'Content-Type: application/json' -d '{"email":"tidak-ada@example.test"}' "$base/api/index.php?aksi=minta_reset" > "$tmp/delay"
 grep -q '"delayed":true' "$tmp/delay"
 sql fokusbareng -e "UPDATE pengguna SET reset_diminta=NULL,reset_coba=0,reset_berikut=NULL WHERE email='$suffix@example.test'"
 for n in 1 2 3 4 5; do

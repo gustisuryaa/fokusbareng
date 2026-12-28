@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 
-async function read(page, base, action, params = {}) {
+export async function read(page, base, action, params = {}) {
   const response = await page.request.post(base + '/api/index.php?aksi=' + action, {
-    data: params, maxRedirects: 0, timeout: 10000,
+    data: params, maxRedirects: 0, timeout: 10000, maxRetries: 1,
   })
   try {
     assert.equal(response.status(), 200, action + ' HTTP ' + response.status())

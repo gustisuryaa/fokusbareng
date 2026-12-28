@@ -1,0 +1,5 @@
+# Isolasi beban simulasi dari jaringan Cloudflare.
+services:
+  web:
+    volumes:
+      - ./backend/tests/siteverify-local.php:/var/www/backend/lib/siteverify.php:ro

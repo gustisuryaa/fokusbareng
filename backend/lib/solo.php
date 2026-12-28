@@ -19,6 +19,7 @@ function aksi_mulai_sesi_mandiri(array $in): array
     $lama = q('SELECT * FROM sesi_mandiri_berjalan WHERE uid = ? AND tanpa_jadwal = 0 FOR UPDATE', [$saya])->fetch();
     $resume = param($in, 'p_lanjut', 'string');
     $replace = param($in, 'p_ganti', 'string');
+    if ($resume !== null && $replace !== null) gagal('invalid-argument', 'Pilih lanjut atau ganti sesi.');
     if (!$lama && ($resume !== null || $replace !== null)) gagal('invalid-argument', 'Sesi sudah berakhir.');
     if ($lama && $resume === $lama['id_sesi']) {
         // Ganti ID di bawah kunci agar perangkat sebelumnya tidak bisa menimpa hasil.

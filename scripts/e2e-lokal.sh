@@ -3,8 +3,8 @@
 set -eu
 cd "$(dirname "$0")/.."
 case "${1:-}" in
-  ''|--check|--auto|--pemulihan|--normal|--sjk) ;;
-  *) echo 'Gunakan sh scripts/e2e-lokal.sh [--check|--auto|--pemulihan|--normal|--sjk]' >&2; exit 2 ;;
+  ''|--check|--auto|--pemulihan|--normal|--jaringan|--gabungan|--sjk) ;;
+  *) echo 'Gunakan sh scripts/e2e-lokal.sh [--check|--auto|--pemulihan|--normal|--jaringan|--gabungan|--sjk]' >&2; exit 2 ;;
 esac
 project="fbe2e-$(openssl rand -hex 8)"
 export COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PROFILES='' COMPOSE_PROJECT_NAME="$project"
@@ -39,7 +39,7 @@ compose config --format json | node -e '
 '
 echo "Konfigurasi terisolasi valid. Proyek $project"
 if [ "${1:-}" = --check ]; then exit 0; fi
-if [ "${1:-}" = --auto ] || [ "${1:-}" = --pemulihan ] || [ "${1:-}" = --normal ]; then
+if [ "${1:-}" = --auto ] || [ "${1:-}" = --pemulihan ] || [ "${1:-}" = --normal ] || [ "${1:-}" = --jaringan ] || [ "${1:-}" = --gabungan ]; then
   export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
   node scripts/e2e-duel.mjs --check
 elif [ "${1:-}" != --sjk ] && ! test -t 0; then
@@ -64,8 +64,11 @@ if [ "${1:-}" = --sjk ]; then
   node scripts/e2e-sjk.mjs
   exit 0
 fi
-if [ "${1:-}" = --auto ] || [ "${1:-}" = --pemulihan ] || [ "${1:-}" = --normal ]; then
-  node scripts/e2e-duel.mjs "$base" "$1"
+if [ "${1:-}" = --auto ] || [ "${1:-}" = --pemulihan ] || [ "${1:-}" = --normal ] || [ "${1:-}" = --jaringan ] || [ "${1:-}" = --gabungan ]; then
+  if ! node scripts/e2e-duel.mjs "$base" "$1"; then
+    compose logs web | grep -Eo 'SQLSTATE\[[A-Z0-9]+\].{0,95}' | tail -10
+    exit 1
+  fi
   exit 0
 fi
 echo 'Gunakan dua profil browser terpisah. Simpan bukti sebelum selesai.'

@@ -108,6 +108,18 @@ function aksi_ambil_room(array $in): ?array
         }
     }
     $room = bentuk_room($id, $saya, $r, $data);
+    // Penanda pemulihan bukan bukti jawaban. Waktu dan keanggotaan diperiksa lagi saat menjawab.
+    if ($r['status'] === 'berjalan') {
+        foreach ($data['jadwal'] as $c) {
+            $index = $c['urutan'] - 1;
+            $buka = ke_ms($c['waktu_jadwal']);
+            if ($now < $buka || $now > $buka + aturan_room($r)['responseWindowMs']
+                || isset($data['respons'][$saya][$index])) continue;
+            $scope = implode(':', ['checkin', session_id(), $saya, $id, $r['waktu_mulai'], $index, $buka]);
+            $room['checkInKey'] = hash_hmac('sha256', $scope, kunci_expo());
+            break;
+        }
+    }
     if ($r['status'] === 'menunggu' && $r['uid_pembuat'] === $saya && empty($room['guestUid'])) {
         $room['invitePin'] = pin_room($r['id_room']);
     }

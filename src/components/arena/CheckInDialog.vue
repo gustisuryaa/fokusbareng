@@ -11,6 +11,7 @@ defineProps({
   // Nomor Check-In untuk ditampilkan (mulai dari 1)
   number: { type: Number, default: 1 },
   busy: { type: Boolean, default: false },
+  status: { type: String, default: '' },
   // Belajar Mandiri tidak punya layar Hasil
   missedLabel: { type: String, default: 'Lihat hasil' },
 })
@@ -42,6 +43,7 @@ defineEmits(['answer', 'see-result'])
         </template>
         <template v-else>Check-In ke-{{ number }} tidak dijawab.</template>
       </p>
+      <p v-if="mode === 'ask' && status" role="status" class="checkin__status body-14-semibold">{{ status }}</p>
       <AppButton
         v-if="mode === 'ask'"
         size="lg"
@@ -56,7 +58,7 @@ defineEmits(['answer', 'see-result'])
       <AppButton v-else size="lg" block class="checkin__action" data-autofocus @click="$emit('see-result')">
         {{ missedLabel }}
       </AppButton>
-      <p class="body-14-regular checkin__muted only-desktop">Tekan Enter atau klik tombol</p>
+      <p v-if="!status" class="body-14-regular checkin__muted only-desktop">Tekan Enter atau klik tombol</p>
     </div>
   </SheetDialog>
 </template>
@@ -71,6 +73,7 @@ defineEmits(['answer', 'see-result'])
   color: var(--text-primary);
 }
 
+.checkin__status,
 .checkin__label {
   color: var(--accent-amber);
 }

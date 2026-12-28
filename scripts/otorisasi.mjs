@@ -25,6 +25,7 @@ async function kirim(nama, cookie = '', data = {}, opsi = {}) {
   const body = await response.json()
   const status = opsi.status ?? 200
   assert.equal(response.status, status, [nama, response.status, body.error?.code].join(' '))
+  if (status === 429) assert(Number(response.headers.get('Retry-After')) > 0)
   if (status === 200) assert(Object.hasOwn(body, 'data'), nama)
   else {
     assert.equal(body.error?.code, opsi.kode, nama)
@@ -44,9 +45,10 @@ for (const nama of terlindung) await tanpaSesi(nama)
 assert.equal(await baca('sesi'), null)
 assert.equal(await baca('keluar'), null)
 assert(Number.isInteger(await baca('waktu_server')))
-await baca('minta_reset', '', { email: 'uji@example.test' })
-await tolak('reset_sandi', '', { token: 'invalid', password: 'rahasia-panjang' }, 400, 'reset-invalid')
-await tolak('masuk_google', '', {}, 503, 'auth/google-unavailable')
+const { browser: pemulihan } = await kirim('sesi')
+await baca('minta_reset', pemulihan, { email: 'uji@example.test' })
+await tolak('reset_sandi', pemulihan, { token: 'invalid', password: 'rahasia-panjang' }, 400, 'reset-invalid')
+await tolak('masuk_google', pemulihan, {}, 503, 'auth/google-unavailable')
 await tolak('tidak_terdaftar', '', {}, 404, 'not-found')
 await tolak('sesi', '', {}, 405, 'invalid-argument', { method: 'GET' })
 for (const type of ['text/plain', 'application/jsonp']) {
@@ -98,13 +100,21 @@ for (let i = 0; i < 4; i++) await baca('buat_room', A)
 await tolak('buat_room', A, {}, 429, 'rate-limited')
 await baca('buat_room', B)
 const akunBaru = () => ({ name: 'Uji', email: randomUUID() + '@example.test', password: randomUUID() })
-await tolak('daftar', '', akunBaru(), 400, 'invalid-argument')
+await tolak('daftar', '', akunBaru(), 400, 'cookie-required')
 for (let i = 0; i < 2; i++) await baca('daftar', a.browser, akunBaru())
 await tolak('daftar', a.browser, akunBaru(), 429, 'rate-limited')
 await baca('daftar', b.browser, akunBaru())
 assert.equal(await baca('buka_room', C, room), 'full')
 assert.equal(await baca('nama_pengguna', B, { p_uid: a.uid }), a.name)
 await tolak('nama_pengguna', C, { p_uid: b.uid }, 404, 'not-found')
+// Peramban lain pada alamat lokal yang sama tetap memiliki kuota sendiri.
+for (let i = 0; i < 4; i++) await baca('minta_reset', pemulihan, akunBaru())
+await tolak('minta_reset', pemulihan, akunBaru(), 429, 'rate-limited')
+await baca('minta_reset', b.browser, akunBaru())
+await tolak('reset_sandi', pemulihan, { token: 'invalid', password: 'rahasia-panjang' }, 400, 'reset-invalid')
+for (let i = 0; i < 11; i++) await tolak('masuk_google', pemulihan, {}, 503, 'auth/google-unavailable')
+await tolak('masuk', pemulihan, {}, 429, 'rate-limited')
+await tolak('masuk_google', b.browser, {}, 503, 'auth/google-unavailable')
 const host = ['atur_durasi', 'minta_mulai', 'mulai_battle']
 const peserta = ['ambil_room', 'simpan_notes', 'batal_mulai', 'konfirmasi_siap', 'detak_kehadiran',
   'jawab_check_in', 'keluar_battle', 'klaim_hasil', 'poin_room']
@@ -143,10 +153,20 @@ await tolak('simpan_sesi_mandiri', C, { p_id: solo.id, p_menit: 1, p_selesai: so
   p_penuh: false, p_alasan: 'manual' }, 400, 'invalid-argument')
 assert.deepEqual(await baca('daftar_sesi_mandiri', C, { p_uid: a.uid }), {})
 
+const mulai = { p_teknik: 'block', p_check_in: true }
+for (let i = 0; i < 9; i++) await tolak('mulai_sesi_mandiri', A, {}, 400, 'invalid-argument')
+await tolak('mulai_sesi_mandiri', A, mulai, 429, 'rate-limited')
+const lain = await baca('mulai_sesi_mandiri', B, mulai)
+await tolak('mulai_sesi_mandiri', B, { ...mulai, p_lanjut: lain.id, p_ganti: lain.id }, 400, 'invalid-argument')
+for (let i = 0; i < 9; i++) await tolak('mulai_sesi_mandiri', B, {}, 400, 'invalid-argument')
+await tolak('mulai_sesi_mandiri', B, mulai, 429, 'rate-limited')
+const lanjut = await baca('mulai_sesi_mandiri', B, { ...mulai, p_lanjut: lain.id })
+await baca('update_mandiri', B, { p_id: lanjut.id, p_aksi: 'batal' })
+
 // Berganti akun di perangkat yang sama, lalu keluar. Cookie sebelum rotasi harus sudah dicabut.
 // Simulasi terminasi HTTPS di proxy. Tidak menghubungi tunnel.
 const https = { headers: { Origin: base.replace('http:', 'https:'), 'X-Forwarded-Proto': 'https' } }
-const baru = await kirim('masuk', A, { email: b.email, password: b.password }, https)
+const baru = await kirim('masuk', A + '; ' + a.browser, { email: b.email, password: b.password }, https)
 assert(baru.cookie && baru.cookie !== A && baru.data.uid === b.uid)
 assert(/; Secure/i.test(baru.set))
 assert.equal((await tanpaSesi('profil_saya', A)).set, undefined)

@@ -21,7 +21,7 @@ const serverNow = () => Date.now() + offsetMs
 
 const OFFLINE = () => new ServiceError('unavailable', 'Koneksi bermasalah. Coba lagi.')
 
-async function rpc(aksi, params = {}, signal) {
+async function rpc(aksi, params = {}, signal, retryCookie = true) {
   const userAtStart = currentUser
   // AbortController, bukan AbortSignal.timeout: yang kedua tidak ada di iOS Safari sebelum 16
   const controller = new AbortController()
@@ -74,6 +74,8 @@ async function rpc(aksi, params = {}, signal) {
     throw new ServiceError(ERROR_CODES.NOT_SIGNED_IN, 'Akun berubah. Muat ulang halaman.')
   }
   if (body.error) {
+    // Server memperbarui cookie kedaluwarsa sebelum menjalankan aksi.
+    if (retryCookie && body.error.code === 'cookie-required') return rpc(aksi, params, signal, false)
     // Sesi login habis di server (cookie kedaluwarsa): kosongkan pengguna, router mengembalikan ke Masuk
     if (body.error.code === ERROR_CODES.NOT_SIGNED_IN && currentUser) setUser(null, false)
     throw new ServiceError(body.error.code, body.error.message)
@@ -106,12 +108,12 @@ function setUser(user, broadcast = true) {
   return currentUser
 }
 
-export async function signUp({ name, email, password }) {
-  return setUser(await rpc('daftar', { name, email, password }))
+export async function signUp({ name, email, password, turnstile }) {
+  return setUser(await rpc('daftar', { name, email, password, turnstile }))
 }
 
-export async function signIn({ email, password }) {
-  return setUser(await rpc('masuk', { email, password }))
+export async function signIn({ email, password, turnstile }) {
+  return setUser(await rpc('masuk', { email, password, turnstile }))
 }
 
 // credential = ID token dari tombol Google; server memeriksa tanda tangannya
@@ -119,7 +121,7 @@ export async function signInWithGoogle({ credential }) {
   return setUser(await rpc('masuk_google', { credential }))
 }
 
-export const requestPasswordReset = (email) => rpc('minta_reset', { email })
+export const requestPasswordReset = (email, turnstile) => rpc('minta_reset', { email, turnstile })
 export const resetPassword = (token, password) => rpc('reset_sandi', { token, password })
 
 export async function signOut() {

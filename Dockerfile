@@ -7,6 +7,7 @@ RUN npm ci --no-audit --no-fund
 COPY . .
 # Di Docker sumber data selalu back-end PHP; .env lokal tidak ikut (lihat .dockerignore).
 # Client ID Google (publik) datang lewat ARG dari docker-compose.yml; kosong = tombol Google tidak muncul.
+ARG VITE_TURNSTILE_SITE_KEY=""
 ARG VITE_GOOGLE_CLIENT_ID=""
 RUN VITE_DATA_SOURCE=php VITE_GOOGLE_CLIENT_ID="$VITE_GOOGLE_CLIENT_ID" npm run build
 

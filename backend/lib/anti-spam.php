@@ -29,7 +29,7 @@ function pin_room(string $id): string
 }
 
 // Jendela berjalan. Bersihkan catatan yang lewat waktu tanpa menyimpan IP atau email.
-function batas_expo(string $aksi, string $id, int $maks, int $detik): void
+function batas_expo(string $aksi, string $id, int $maks, int $detik): int
 {
     $file = fopen(sys_get_temp_dir() . '/fb-expo-' . $aksi, 'c+');
     if (!$file) gagal('unavailable', 'Coba lagi nanti.', 503);
@@ -47,24 +47,49 @@ function batas_expo(string $aksi, string $id, int $maks, int $detik): void
         }
         $data[$id][] = $now;
         storeAttemptCount($file, json_encode($data, JSON_THROW_ON_ERROR));
+        return count($data[$id]);
     } finally {
         fclose($file);
     }
 }
 
-function peramban_daftar(bool $siapkan = false): void
+function id_peramban(bool $siapkan = false): string
 {
-    if (PHP_SAPI === 'cli') return;
     $token = $_COOKIE['fb_daftar'] ?? '';
     $id = is_string($token) ? substr($token, 0, 32) : '';
     $tanda = fn($id) => $id . hash_hmac('sha256', 'daftar:' . $id, kunci_expo());
     if (strlen($id) === 32 && hash_equals($tanda($id), $token)) {
-        if (!$siapkan) batas_expo('daftar', $id, 3, 300);
-        return;
+        return $id;
     }
-    setcookie('fb_daftar', $tanda(id_acak(32)), [
+    $id = id_acak(32);
+    setcookie('fb_daftar', $tanda($id), [
         'expires' => time() + 86400, 'path' => '/api', 'secure' => session_get_cookie_params()['secure'],
         'httponly' => true, 'samesite' => 'Lax',
     ]);
-    if (!$siapkan) gagal('invalid-argument', 'Aktifkan cookie, lalu coba lagi.', 400);
+    if (!$siapkan) gagal('cookie-required', 'Aktifkan cookie, lalu coba lagi.', 400);
+    return $id;
+}
+
+function peramban_daftar(): void
+{
+    if (PHP_SAPI !== 'cli') batas_expo('daftar', id_peramban(), 3, 300);
+}
+
+function periksa_turnstile(string $aksi, array $input): void
+{
+    $secret = getenv('TURNSTILE_SECRET_KEY');
+    $host = getenv('TURNSTILE_HOSTNAME');
+    if (!$secret && !$host) return;
+    if (!$secret || !$host) gagal('unavailable', 'Verifikasi belum tersedia.', 503);
+    $token = param($input, 'turnstile', 'string');
+    if ($token && strlen($token) <= 2048) {
+        require_once __DIR__ . '/siteverify.php';
+        $hasil = siteverify($secret, $token);
+        if (!is_bool($hasil['success'] ?? null)) gagal('unavailable', 'Verifikasi sedang terganggu.', 503);
+        $uji = in_array($host, ['localhost', '127.0.0.1'], true)
+            && ($hasil['metadata']['result_with_testing_key'] ?? false) === true;
+        if ($hasil['success'] && ($uji || (($hasil['hostname'] ?? null) === $host
+            && ($hasil['action'] ?? null) === $aksi))) return;
+    }
+    gagal('turnstile-required', 'Selesaikan verifikasi, lalu coba lagi.', 403);
 }

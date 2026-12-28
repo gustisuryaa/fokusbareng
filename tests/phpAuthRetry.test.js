@@ -8,6 +8,15 @@ describe('onAuthChange saat server tidak bisa dihubungi', () => {
     vi.unstubAllGlobals()
   })
 
+  it('mengulang sekali saat server memperbarui cookie dan berhenti jika cookie diblokir', async () => {
+    const response = { json: async () => ({ error: { code: 'cookie-required', message: 'Aktifkan cookie' } }) }
+    const fetch = vi.fn().mockResolvedValue(response)
+    vi.stubGlobal('fetch', fetch)
+    const php = await import('../src/services/php/index.js')
+    await expect(php.requestPasswordReset('uji@example.test')).rejects.toMatchObject({ code: 'cookie-required' })
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+
   it('melapor putus, mencoba lagi, lalu melapor tersambung dan memberi pengguna', async () => {
     vi.useFakeTimers()
     const user = { uid: 'u1', name: 'gusti' }

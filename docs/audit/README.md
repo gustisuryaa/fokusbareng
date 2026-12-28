@@ -2,6 +2,7 @@
 
 Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
 
+- [2026-12-28 · Uji gabungan 100 peserta dan rilis Turnstile](expo-2026-12-28.md)
 - [2026-12-27 · Kesiapan expo dan simulasi 50 pemain](kesiapan-expo-2026-12-27.md)
 - [2026-12-26 · Keamanan expo, PIN dan batas permintaan](keamanan-expo-2026-12-26.md)
 - [2026-12-26 · Audit P2 dan persiapan E2E](audit-p2-2026-12-26.md)
