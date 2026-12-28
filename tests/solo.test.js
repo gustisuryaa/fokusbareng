@@ -11,6 +11,7 @@ import {
   createSession,
   describeTechnique,
   formatDuration,
+  formatRemainingDuration,
   getActiveCheckIn,
   getAwayFocusMs,
   getCheckInWindows,
@@ -32,6 +33,13 @@ function getPlanFocusMin(technique) {
   const focusMin = technique.focusMin ?? Math.max(...SOLO_RULES.blockOptionsMin)
   return focusMin * technique.rounds
 }
+
+it('membulatkan sisa sesi ke atas tanpa menambah durasi yang tercatat', () => {
+  expect(formatRemainingDuration(115 * 60_000 - 1)).toBe('1 jam 55 mnt')
+  expect(formatRemainingDuration(1)).toBe('1 mnt')
+  expect(formatRemainingDuration(0)).toBe('0 mnt')
+  expect(formatDuration(59_999)).toBe('0 mnt')
+})
 
 describe('rencana teknik', () => {
   it('Pomodoro: 4 fokus, 3 istirahat, total 1 jam 55 mnt (M11)', () => {

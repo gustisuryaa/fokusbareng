@@ -54,6 +54,10 @@ export function formatDuration(ms) {
   return minutes === 0 ? `${hours} jam` : `${hours} jam ${minutes} mnt`
 }
 
+export function formatRemainingDuration(ms) {
+  return formatDuration(Math.ceil(ms / MINUTE) * MINUTE)
+}
+
 // id dan now berasal dari mulai_sesi_mandiri, jadi waktu mulai sesi tercatat di server
 export function createSession({ id = null, techniqueId, blockMin, checkIn, sound = true, now, serverSchedule, random = Math.random }) {
   const technique = getTechnique(techniqueId)

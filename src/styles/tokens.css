@@ -65,6 +65,7 @@
   --space-20: 20px;
   --space-24: 24px;
   --space-28: 28px;
+  --page-padding-mobile: max(var(--space-24), env(safe-area-inset-top)) var(--space-20) max(var(--space-28), env(safe-area-inset-bottom));
   --space-32: 32px;
   --font-size-32: 32px;
   --space-40: 40px;

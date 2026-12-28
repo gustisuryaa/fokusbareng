@@ -197,6 +197,9 @@ watch(winnerNotes, (text, previous) => {
             <p :class="{ skeleton: loadingPoints && delta === null }" class="angka-hero-m d-angka-hero-l result__points-value">{{ delta === null ? '–' : delta > 0 ? `+${delta}` : '0' }}</p>
             <p class="caption-12-semibold result__muted">{{ delta !== null ? 'Poin didapat' : loadingPoints ? 'Memuat poin…' : 'Poin belum bisa dimuat' }}</p>
             <AppButton v-if="delta === null && !loadingPoints" variant="secondary" @click="recordPoints(id)">Muat ulang poin</AppButton>
+            <p v-if="summary?.total" class="only-mobile body-14-regular result__muted">
+              Check-In dijawab · {{ summary.answered }} dari {{ summary.total }}
+            </p>
             <p v-if="pointsNote" class="caption-13-regular result__muted result__points-note">{{ pointsNote }}</p>
           </template>
           <!-- Mode demo tanpa poin: angka utama diganti Check-In yang dijawab supaya layar tetap punya fokus -->
@@ -217,7 +220,7 @@ watch(winnerNotes, (text, previous) => {
             <TierBadge :tier="tier.current.id" :size="28" class="only-desktop" />
             <span class="title-20 d-heading-28 result__tier-name">{{ tier.current.name }}</span>
             <span class="body-16-semibold d-title-20">
-              {{ pointsAfter }}<span class="only-desktop"> poin</span>
+              {{ pointsAfter }} poin
             </span>
           </div>
           <div class="result__progress" role="progressbar" :aria-valuenow="Math.round(tier.progress * 100)" aria-valuemin="0" aria-valuemax="100" :aria-label="`Progres menuju ${tier.next?.name ?? 'gelar tertinggi'}`">
@@ -297,7 +300,7 @@ watch(winnerNotes, (text, previous) => {
   max-width: var(--container-tablet);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
   color: var(--text-primary);
 }
 

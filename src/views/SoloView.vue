@@ -306,7 +306,7 @@ onMounted(() => {
 
 .solo__overview,
 .solo__technique {
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
 }
 
 .solo--overview .solo__technique,
@@ -557,7 +557,7 @@ onMounted(() => {
 
   .solo__technique {
     flex: 1;
-    gap: var(--space-16);
+    gap: clamp(var(--space-12), 1.8vh, var(--space-16));
     min-width: 0;
     min-height: 0;
     padding: 0;

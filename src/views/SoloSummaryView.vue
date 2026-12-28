@@ -263,7 +263,7 @@ onMounted(() => {
   max-width: var(--container-tablet);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
   color: var(--text-primary);
 }
 

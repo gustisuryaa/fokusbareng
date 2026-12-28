@@ -22,7 +22,7 @@ import {
   buildSoloEntry,
   buildSoloSummary,
   calcSoloPoints,
-  formatDuration,
+  formatRemainingDuration,
   getActiveCheckIn,
   getAwayFocusMs,
   getCheckInWindows,
@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
         <section class="session__rhythm" aria-labelledby="rhythm-title">
           <div class="session__rhythm-head">
             <h2 id="rhythm-title" class="caption-12-semibold">Ritme sesi</h2>
-            <p class="caption-13-regular">Sisa {{ formatDuration(position.done ? 0 : position.sessionRemainingMs) }}</p>
+            <p class="caption-13-regular">Sisa {{ formatRemainingDuration(position.done ? 0 : position.sessionRemainingMs) }}</p>
           </div>
           <RhythmBar :items="rhythmItems" :marker="marker" />
           <ul class="session__legend only-mobile">
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
   max-width: var(--container-tablet);
   height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
   overflow: hidden;
 }
 

@@ -469,7 +469,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   max-width: var(--container-tablet);
   height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
   overflow: hidden;
 }
 

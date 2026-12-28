@@ -612,7 +612,7 @@ watch(myNotes, (saved, previous) => {
   max-width: var(--container-tablet);
   min-height: 100dvh;
   margin-inline: auto;
-  padding: var(--space-56) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
 }
 
 .lobby--pin {
@@ -717,6 +717,12 @@ watch(myNotes, (saved, previous) => {
   border: 0;
   color: var(--text-primary);
   text-align: left;
+}
+
+@media (hover: hover) {
+  button.lobby__setting:hover .body-16-semibold {
+    color: var(--accent-amber);
+  }
 }
 
 .lobby__setting + .lobby__setting {
