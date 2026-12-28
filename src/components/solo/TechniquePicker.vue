@@ -44,7 +44,7 @@ function onKeydown(event, index) {
         :ref="(el) => { optionEls[index] = el }"
         type="button"
         role="radio"
-        class="technique__option frosted-panel"
+        class="technique__option"
         :class="{ 'technique__option--checked': option.id === techniqueId }"
         :aria-checked="option.id === techniqueId ? 'true' : 'false'"
         :tabindex="option.id === techniqueId ? 0 : -1"
@@ -98,7 +98,7 @@ function onKeydown(event, index) {
   gap: var(--space-12);
   width: 100%;
   padding: var(--space-16);
-  background-color: var(--panel-bg, var(--bg-surface));
+  background-color: var(--bg-surface);
   border: var(--line-width-strong) solid transparent;
   border-radius: var(--radius-20);
   color: var(--text-primary);

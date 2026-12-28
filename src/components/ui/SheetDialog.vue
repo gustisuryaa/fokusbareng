@@ -5,6 +5,7 @@ import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 // Bentuknya diatur lewat CSS di breakpoint 1024 px.
 const props = defineProps({
   solid: Boolean,
+  frostOpacity: String,
   open: { type: Boolean, default: false },
   // id elemen judul di dalam slot, wajib supaya pembaca layar tahu nama dialognya
   labelledby: { type: String, required: true },
@@ -108,6 +109,7 @@ onBeforeUnmount(() => {
           ref="panel"
           class="sheet-dialog__panel"
           :class="{ 'frosted-panel': !solid }"
+          :style="{ '--frost-opacity': frostOpacity }"
           :role="role"
           aria-modal="true"
           :aria-labelledby="labelledby"
