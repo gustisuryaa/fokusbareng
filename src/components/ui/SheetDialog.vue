@@ -54,7 +54,7 @@ function onKeydown(event) {
 
   const first = items[0]
   const last = items[items.length - 1]
-  if (event.shiftKey && document.activeElement === first) {
+  if (event.shiftKey && (document.activeElement === first || document.activeElement === panel.value)) {
     event.preventDefault()
     last.focus()
   } else if (!event.shiftKey && document.activeElement === last) {
@@ -82,7 +82,10 @@ watch(
       const marked = panel.value?.querySelector('[data-autofocus]')
       const markedTarget = marked?.matches(FOCUSABLE) ? marked : marked?.querySelector(FOCUSABLE)
       const target = markedTarget ?? getFocusable()[0] ?? panel.value
-      target?.focus()
+      // Jangan lewati judul dan isi panjang saat tombol pertama berada di bawah layar.
+      const sheet = panel.value
+      if (props.role === 'dialog' && target.matches('button') && target.offsetTop + target.offsetHeight > sheet.clientHeight) sheet.focus()
+      else target.focus()
     } else if (returnFocusTo) {
       restoreFocus()
     }
@@ -142,6 +145,8 @@ onBeforeUnmount(() => {
   max-width: var(--container-tablet);
   max-height: 90dvh;
   overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
   padding: var(--space-12) var(--space-24) calc(var(--space-32) + env(safe-area-inset-bottom));
   background-color: var(--bg-surface);
   border-radius: var(--radius-28) var(--radius-28) 0 0;
@@ -176,6 +181,13 @@ onBeforeUnmount(() => {
 .sheet-dialog-enter-from .sheet-dialog__panel,
 .sheet-dialog-leave-to .sheet-dialog__panel {
   transform: translateY(100%);
+}
+
+@media (max-width: 359px) {
+  .sheet-dialog__panel {
+    padding-inline: var(--space-16);
+    padding-bottom: calc(var(--space-20) + env(safe-area-inset-bottom));
+  }
 }
 
 /* Desktop: dialog di tengah, dissolve 120 ms tanpa geser */

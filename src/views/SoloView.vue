@@ -268,7 +268,7 @@ onMounted(() => {
           {{ conflict.needsSummary ? 'Buka hasil sesi' : 'Lanjutkan di sini' }}
         </AppButton>
         <AppButton variant="secondary" danger :disabled="starting" @click="startSession({ replace: conflict.conflict })">Ganti dengan sesi baru</AppButton>
-        <AppButton variant="secondary" :disabled="starting" @click="conflict = null">Batal</AppButton>
+        <AppButton variant="secondary" :data-autofocus="conflict.canResume ? undefined : true" :disabled="starting" @click="conflict = null">Batal</AppButton>
       </div>
     </SheetDialog>
   </div>

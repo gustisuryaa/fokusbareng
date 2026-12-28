@@ -453,7 +453,7 @@ onBeforeUnmount(() => {
       </dl>
       <div class="exit__actions">
         <AppButton size="lg" block data-autofocus @click="exitOpen = false">Lanjut fokus</AppButton>
-        <AppButton variant="secondary" block :disabled="syncing" @click="confirmEnd">Akhiri sesi</AppButton>
+        <AppButton size="lg" variant="secondary" block :disabled="syncing" @click="confirmEnd">Akhiri sesi</AppButton>
       </div>
       <p class="body-14-regular exit__muted only-desktop">Tekan Esc untuk lanjut fokus.</p>
     </div>

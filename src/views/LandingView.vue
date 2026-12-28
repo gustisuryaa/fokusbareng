@@ -586,6 +586,12 @@ function tierBadgeSize(tierId) {
   text-decoration: none;
 }
 
+@media (max-width: 359px) {
+  .landing__brand .brand-logo {
+    font-size: 16px;
+  }
+}
+
 .landing__nav-actions {
   display: flex;
   align-items: center;

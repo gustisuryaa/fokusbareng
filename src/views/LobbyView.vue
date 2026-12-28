@@ -362,6 +362,7 @@ watch([room, status], ([value, currentStatus]) => {
     entry.value = 'invalid'
     return
   }
+  if (confirmOpen.value) notesSheetOpen.value = durationSheetOpen.value = false
   loadName(value.meta.hostUid)
   loadName(value.guestUid)
 

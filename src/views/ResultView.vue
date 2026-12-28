@@ -54,7 +54,7 @@ const description = computed(() => {
   if (outcome.value === 'draw') {
     if (value.reason === 'missed_checkin') return `Kalian berdua melewatkan Check-In ke-${nth}.`
     if (value.reason === 'disconnect') return `Kalian berdua terputus lebih dari ${toleranceSec.value} detik.`
-    return 'Timer habis, kalian berdua lolos semua Check-In. Tidak ada Notes yang dijalankan.'
+    return 'Timer habis, kalian berdua lolos semua Check-In.'
   }
   const won = outcome.value === 'win'
   if (value.reason === 'missed_checkin') return won ? `Lawan tidak menjawab Check-In ke-${nth}.` : `Kamu tidak menjawab Check-In ke-${nth}.`
@@ -190,7 +190,9 @@ watch(winnerNotes, (text, previous) => {
         <h1 id="result-title" class="heading-40 d-display-56 result__tone result__title">
           <AppIcon :name="titleIcon" class="result__title-icon" />{{ title }}
         </h1>
-        <p class="body-16-regular result__muted">{{ description }}</p>
+        <p class="body-16-regular result__muted">
+          {{ description }} <span v-if="outcome === 'draw'">Tidak ada Notes yang dijalankan.</span>
+        </p>
 
         <div class="result__points">
           <template v-if="awardsPoints">
@@ -247,7 +249,7 @@ watch(winnerNotes, (text, previous) => {
         </section>
 
         <section v-if="winnerNotes" class="result__card" aria-labelledby="consequence-label">
-          <p id="consequence-label" class="caption-12-semibold result__muted">Konsekuensi dari {{ winnerName }}</p>
+          <p id="consequence-label" class="caption-12-semibold result__muted">Notes dari {{ winnerName }}</p>
           <p class="title-20">{{ winnerNotes }}</p>
         </section>
 
@@ -260,10 +262,9 @@ watch(winnerNotes, (text, previous) => {
 
     <SheetDialog :open="notesOpen" labelledby="winner-notes-title" describedby="winner-notes-text" @close="notesOpen = false">
       <div class="winner-notes">
-        <p class="caption-12-semibold winner-notes__label">Notes dari pemenang</p>
-        <h2 id="winner-notes-title" class="heading-28">{{ winnerName }} menang</h2>
+        <p class="caption-12-semibold winner-notes__label">Kamu kalah</p>
+        <h2 id="winner-notes-title" class="heading-28">Notes dari {{ winnerName }}</h2>
         <p id="winner-notes-text" class="title-20 winner-notes__text">{{ winnerNotes }}</p>
-        <p class="body-16-regular result__muted">Ditulis {{ winnerName }} sebelum duel dimulai.</p>
         <AppButton size="lg" block class="winner-notes__action" data-autofocus @click="notesOpen = false">Oke, aku jalankan</AppButton>
         <p class="body-14-regular result__muted only-desktop">Tekan Enter atau klik tombol</p>
       </div>

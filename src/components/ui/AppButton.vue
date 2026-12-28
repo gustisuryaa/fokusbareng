@@ -107,11 +107,11 @@ const isLink = computed(() => props.to !== null && !props.disabled)
 
 /* Hover hanya untuk perangkat dengan pointer. Di HP yang terlihat adalah Pressed. */
 @media (hover: hover) {
-  .app-button--primary:not(:disabled):hover {
+  .app-button--primary:not(:disabled, [aria-disabled="true"]):hover {
     background-color: var(--accent-amber-hover);
   }
 
-  .app-button--primary:not(:disabled):active {
+  .app-button--primary:not(:disabled, [aria-disabled="true"]):active {
     background-color: var(--accent-amber-pressed);
   }
 
