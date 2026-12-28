@@ -39,9 +39,7 @@ const heading = computed(() => {
   if (name === 'dashboard' && query.buat === '1') return ['Siap memulai duel?', 'Setelah berhasil masuk atau mendaftar, room akan dibuat otomatis.']
   if (name === 'arena') return ['Kembali ke arena', 'Lanjutkan ke halaman duelmu.']
   if (name === 'result') return ['Hasil duel', 'Lihat hasil duelmu setelah masuk.']
-  return isRegister.value
-    ? ['Buat akun', 'Simpan progres dan poin belajarmu.']
-    : ['Masuk ke akunmu', '']
+  return [isRegister.value ? 'Buat akun' : 'Masuk ke akunmu', '']
 })
 const responseWindowSec = NORMAL_RULES.checkIn.responseWindowMs / 1000
 
@@ -326,7 +324,7 @@ const submitLabel = computed(() => {
   flex-direction: column;
   width: 100%;
   max-width: var(--container-tablet);
-  padding: var(--space-24) var(--space-20) var(--space-28);
+  padding: var(--page-padding-mobile);
 }
 
 .auth__banner { margin-top: var(--space-16); }
@@ -349,7 +347,7 @@ const submitLabel = computed(() => {
 .auth__fields {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
+  gap: var(--space-16);
   margin-top: var(--space-16);
 }
 

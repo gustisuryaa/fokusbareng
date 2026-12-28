@@ -94,7 +94,9 @@ async function submit() {
 <template>
   <main class="recovery">
     <form class="recovery__form" novalidate @submit.prevent="submit">
-      <BrandLogo class="title-20" />
+      <RouterLink :to="{ name: 'landing' }" class="recovery__brand" aria-label="Kembali ke beranda FokusBareng">
+        <BrandLogo class="title-20" />
+      </RouterLink>
       <template v-if="invalid">
         <h1 class="heading-28">Tautan tidak berlaku</h1>
         <p role="alert">Tautan sudah dipakai, kedaluwarsa, atau tidak lengkap. Jika kamu memuat ulang halaman, buka kembali tautan dari email.</p>
@@ -104,14 +106,14 @@ async function submit() {
         <h1 class="heading-28" role="status">{{ reset ? 'Kata sandi diperbarui' : 'Periksa emailmu' }}</h1>
         <p v-if="reset">Semua sesi sebelumnya telah berakhir. Masuk lagi dengan kata sandi baru. Jika room belum terbuka, buka kembali undangan asli.</p>
         <p v-else-if="delayed" role="status">Pengiriman sedang terlambat. Periksa kotak masuk dan spam. Jika tautan belum tiba dalam 15 menit, minta lagi.</p>
-        <p v-else>Jika email ini terdaftar dengan kata sandi, kamu akan menerima tautan yang berlaku 15 menit. Periksa juga folder spam. Jika belum masuk, coba lagi setelah 15 menit.</p>
+        <p v-else>Jika akunmu menggunakan kata sandi, tautan pemulihan akan dikirim ke emailmu. Tautan berlaku 15 menit. Periksa folder spam atau coba lagi setelah 15 menit.</p>
       </template>
       <template v-else>
         <h1 class="heading-28">{{ reset ? 'Buat kata sandi baru' : 'Lupa kata sandi?' }}</h1>
         <template v-if="reset">
           <PasswordField ref="passwordInput" v-model="password" :error="field === 'password' ? error : ''" label="Kata sandi baru" autocomplete="new-password"
             :hint="`Minimal ${PASSWORD_MIN_LENGTH} karakter.`" :disabled="busy" />
-          <PasswordField ref="confirmInput" v-model="confirm" :error="field === 'confirm' ? error : ''" label="Ulangi kata sandi baru" autocomplete="new-password" :disabled="busy" />
+          <PasswordField ref="confirmInput" v-model="confirm" :error="field === 'confirm' ? error : ''" label="Konfirmasi kata sandi baru" autocomplete="new-password" :disabled="busy" />
         </template>
         <template v-else>
           <p>Masukkan email akunmu untuk menerima tautan pemulihan. <span v-if="googleEnabled">Jika mendaftar lewat Google, gunakan tombol Google di halaman Masuk.</span><span v-else>Akun Google tidak memiliki kata sandi FokusBareng.</span></p>
@@ -122,8 +124,8 @@ async function submit() {
         <AppButton type="submit" :disabled="busy || (needsCheck && !turnstile)">{{ busy ? 'Memproses…' : needsCheck && !turnstile ? 'Menyiapkan…' : reset ? 'Simpan kata sandi' : 'Kirim tautan pemulihan' }}</AppButton>
       </template>
       <a v-if="reset && done" :href="loginUrl" class="body-14-semibold">Masuk dengan kata sandi baru</a>
-      <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali untuk masuk</RouterLink>
-      <RouterLink v-if="needsCheck" :to="{ name: 'landing', hash: '#data' }" class="caption-13-semibold">Kebijakan privasi</RouterLink>
+      <RouterLink v-else :to="{ name: 'login', query: route.query }" class="body-14-semibold">Kembali ke halaman masuk</RouterLink>
+      <RouterLink v-if="needsCheck" :to="{ name: 'landing', hash: '#data' }" class="recovery__privacy caption-13-semibold">Kebijakan privasi</RouterLink>
     </form>
   </main>
 </template>
@@ -133,20 +135,40 @@ async function submit() {
   display: grid;
   place-items: center;
   min-height: 100dvh;
-  padding: var(--space-20);
+  padding: var(--page-padding-mobile);
 }
 .recovery__form {
   display: flex;
   flex-direction: column;
   width: min(100%, 400px);
-  gap: var(--space-20);
+  gap: var(--space-16);
 }
-.recovery p { color: var(--text-secondary); line-height: 1.5; }
+.recovery__brand {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-bottom: var(--space-4);
+  text-decoration: none;
+}
+.recovery h1 + p { margin-top: calc(-1 * var(--space-8)); }
+@media (max-width: 639px) {
+  .recovery { align-items: start; }
+}
+@media (min-width: 1024px) {
+  .recovery h1 { font-size: var(--font-size-32); }
+}
+.recovery__privacy {
+  margin-top: calc(-1 * var(--space-12));
+}
+.recovery p { color: var(--text-secondary); line-height: 1.5; text-wrap: pretty; }
 .recovery [role="alert"] { color: var(--status-danger); }
-.recovery a.body-14-semibold {
+.recovery a.body-14-semibold,
+.recovery__privacy {
   display: grid;
   place-items: center;
   min-height: var(--tap-min);
   color: var(--accent-amber);
+  text-underline-offset: var(--space-4);
 }
 </style>

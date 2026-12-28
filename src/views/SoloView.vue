@@ -322,7 +322,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: var(--space-28);
+  margin-bottom: var(--space-20);
 }
 
 .solo__chip {
@@ -446,7 +446,7 @@ onMounted(() => {
 }
 
 .solo__overview .solo__history {
-  margin-bottom: var(--space-28);
+  margin-bottom: var(--space-20);
 }
 
 .solo__setting {
@@ -557,7 +557,7 @@ onMounted(() => {
 
   .solo__technique {
     flex: 1;
-    gap: clamp(var(--space-12), 1.8vh, var(--space-16));
+    gap: clamp(var(--space-12), 1.6vh, var(--space-16));
     min-width: 0;
     min-height: 0;
     padding: 0;

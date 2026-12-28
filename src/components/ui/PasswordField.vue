@@ -35,7 +35,7 @@ defineExpose({ focus: () => field.value?.focus() })
       <button
         type="button"
         class="password-toggle"
-        aria-label="Tampilkan kata sandi"
+        :aria-label="`Tampilkan ${label.toLowerCase()}`"
         :aria-pressed="visible"
         :disabled="disabled"
         @click="visible = !visible"

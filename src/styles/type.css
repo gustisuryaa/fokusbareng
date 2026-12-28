@@ -50,6 +50,12 @@
 .caption-12-semibold { font-family: var(--font-sans); font-size: 12px; font-weight: 600; line-height: normal; letter-spacing: 0; }
 .caption-12-regular { font-family: var(--font-sans); font-size: 12px; font-weight: 400; line-height: normal; letter-spacing: 0; }
 
+/* Beri ruang antarbaris pada penjelasan tanpa mengubah tinggi kontrol dan angka. */
+p:is(.body-16-regular, .body-14-regular, .caption-13-regular, .caption-13-semibold) {
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
 /* Varian desktop: kelas d-<style> menimpa style dasar mulai 1024 px.
    Dipakai bila Figma memakai style berbeda di frame mobile dan desktop. */
 @media (min-width: 1024px) {

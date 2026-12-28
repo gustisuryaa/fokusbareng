@@ -283,17 +283,17 @@ onMounted(() => {
           </h2>
           <TierLadder :current-id="tier.current.id" :reached-ids="tier.reachedIds" />
         </template>
-        <div class="body-14-regular">
+        <div class="ladder-sheet__rule">
           <h3 class="body-14-semibold">Duel penuh</h3>
-          <p class="dashboard__muted">Menang +{{ POINTS.win }} · Seri +{{ POINTS.draw }} · Kalah +{{ POINTS.lose }}</p>
+          <p class="body-14-regular dashboard__muted">Menang +{{ POINTS.win }} · Seri +{{ POINTS.draw }} · Kalah +{{ POINTS.lose }}</p>
         </div>
-        <div v-if="isDesktop" class="body-14-regular">
+        <div v-if="isDesktop" class="ladder-sheet__rule">
           <h3 class="body-14-semibold">Duel berakhir lebih awal</h3>
-          <p class="dashboard__muted">Sebelum Check-In pertama, kedua pemain mendapat 0 poin. Setelah itu, poin mengikuti durasi duel.</p>
+          <p class="body-14-regular dashboard__muted">Sebelum Check-In pertama, kedua pemain mendapat 0 poin. Setelah itu, poin mengikuti durasi duel.</p>
         </div>
-        <div class="body-14-regular">
+        <div class="ladder-sheet__rule">
           <h3 class="body-14-semibold">Belajar mandiri</h3>
-          <p class="dashboard__muted">Aktifkan Check-In untuk mendapat 1 poin tiap {{ SOLO_RULES.minutesPerPoint }} menit fokus.</p>
+          <p class="body-14-regular dashboard__muted">Aktifkan Check-In untuk mendapat 1 poin tiap {{ SOLO_RULES.minutesPerPoint }} menit fokus.</p>
         </div>
         <AppButton variant="secondary" block @click="ladderOpen = false">Tutup</AppButton>
       </div>
@@ -538,7 +538,12 @@ button.dashboard__hero:active {
 .ladder-sheet {
   display: flex;
   flex-direction: column;
-  gap: var(--space-12);
+  gap: var(--space-16);
+}
+
+.ladder-sheet__rule {
+  display: grid;
+  gap: var(--space-4);
 }
 
 @media (min-width: 640px) and (max-width: 1023.98px) {
