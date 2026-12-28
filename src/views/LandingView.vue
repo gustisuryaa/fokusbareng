@@ -256,23 +256,25 @@ function tierBadgeSize(tierId) {
     </header>
 
     <nav
-      v-if="mobileMenuOpen"
+      :inert="!mobileMenuOpen"
       id="landing-mobile-nav"
       ref="mobileDrawer"
       class="landing__mobile-drawer landing__narrow"
       aria-label="Navigasi bagian"
     >
-      <a
-        v-for="section in NAV_SECTIONS"
-        :key="section.id"
-        :href="`#${section.id}`"
-        class="landing__mobile-link body-16-semibold"
-        :class="{ 'is-active': activeId === section.id }"
-        @click="mobileMenuOpen = false"
-      >
-        {{ section.label }}
-      </a>
-      <RouterLink :to="{ name: 'login' }" class="landing__mobile-link body-16-semibold">Masuk</RouterLink>
+      <div class="landing__mobile-items">
+        <a
+          v-for="section in NAV_SECTIONS"
+          :key="section.id"
+          :href="`#${section.id}`"
+          class="landing__mobile-link body-16-semibold"
+          :class="{ 'is-active': activeId === section.id }"
+          @click="mobileMenuOpen = false"
+        >
+          {{ section.label }}
+        </a>
+        <RouterLink :to="{ name: 'login' }" class="landing__mobile-link body-16-semibold">Masuk</RouterLink>
+      </div>
     </nav>
 
     <main id="main-content">
@@ -683,12 +685,32 @@ function tierBadgeSize(tierId) {
 }
 
 .landing__mobile-drawer {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--motion-base) var(--ease-out);
+}
+
+.landing__mobile-drawer[inert] {
+  grid-template-rows: 0fr;
+}
+
+.landing__mobile-items {
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-8) var(--landing-gutter) var(--space-16);
+  padding-inline: var(--landing-gutter);
   background-color: var(--bg-surface);
-  border-bottom: var(--line-width) solid var(--line-subtle);
+  box-shadow: inset 0 -1px var(--line-subtle);
+}
+
+.landing__mobile-link:first-child {
+  margin-top: var(--space-8);
+}
+
+.landing__mobile-link:last-child {
+  margin-bottom: var(--space-16);
 }
 
 .landing__mobile-link {

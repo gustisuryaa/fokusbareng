@@ -75,19 +75,21 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
       <AppIcon name="chevd" class="profile-menu__chev" />
     </button>
 
-    <div v-if="open" :id="menuId" class="profile-menu__panel frosted" role="menu" :aria-label="`Menu ${name}`">
-      <div class="profile-menu__identity">
-        <span class="profile-menu__avatar profile-menu__avatar--large avatar-s" aria-hidden="true">{{ initial() }}</span>
-        <span class="profile-menu__identity-text">
-          <span class="body-16-bold">{{ name }}</span>
-          <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
-        </span>
+    <Transition name="profile-dropdown">
+      <div v-show="open" :inert="!open" :id="menuId" class="profile-menu__panel frosted" role="menu" :aria-label="`Menu ${name}`">
+        <div class="profile-menu__identity">
+          <span class="profile-menu__avatar profile-menu__avatar--large avatar-s" aria-hidden="true">{{ initial() }}</span>
+          <span class="profile-menu__identity-text">
+            <span class="body-16-bold">{{ name }}</span>
+            <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
+          </span>
+        </div>
+        <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" :class="{ 'is-pointer': pointerOpened }" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
+          <AppIcon name="out" />
+          {{ busy ? 'Sedang keluar…' : 'Keluar' }}
+        </button>
       </div>
-      <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" :class="{ 'is-pointer': pointerOpened }" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
-        <AppIcon name="out" />
-        {{ busy ? 'Sedang keluar…' : 'Keluar' }}
-      </button>
-    </div>
+    </Transition>
   </div>
 </template>
 
@@ -125,7 +127,23 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   white-space: nowrap;
 }
 
+.profile-dropdown-enter-active,
+.profile-dropdown-leave-active {
+  transition: opacity var(--motion-fast) var(--ease-out), transform var(--motion-base) var(--ease-out);
+}
+
+.profile-dropdown-enter-from,
+.profile-dropdown-leave-to {
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--space-8)));
+}
+
+.profile-menu__trigger[aria-expanded="true"] .profile-menu__chev {
+  transform: rotate(180deg);
+}
+
 .profile-menu__chev {
+  transition: transform var(--motion-base) var(--ease-out);
   color: var(--text-secondary);
 }
 
