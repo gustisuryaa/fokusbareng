@@ -2,6 +2,8 @@
 
 Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
 
+- [2026-12-29 · Audit ulang rilis dan pemisahan akun MySQL](rilis-2026-12-29.md)
+- [2026-12-29 · Audit teknis repo, aplikasi, MySQL dan Docker](teknis-2026-12-29.md)
 - [2026-12-28 · Uji 100 peserta, Turnstile Invisible dan restore setelah pembersihan](expo-2026-12-28.md)
 - [2026-12-27 · Kesiapan expo dan simulasi 50 pemain](kesiapan-expo-2026-12-27.md)
 - [2026-12-26 · Keamanan expo, PIN dan batas permintaan](keamanan-expo-2026-12-26.md)

@@ -1,6 +1,10 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")/.."
+if [ -f "$HOME/.config/fokusbareng/compose-public.yml" ] && [ docker-compose.override.yml -ef "$HOME/.config/fokusbareng/compose-public.yml" ]; then
+  echo "Override khusus terdeteksi. Periksa runbook rilis publik sebelum membangun ulang." >&2
+  exit 1
+fi
 docker info >/dev/null
 if [ ! -e .env ]; then
   project=$(basename "$PWD" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9_-' | sed 's/^[-_]*//')

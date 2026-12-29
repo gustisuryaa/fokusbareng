@@ -38,6 +38,10 @@ check_admin() {
   echo "phpMyAdmin: halaman masuk dan koneksi ke db siap."
 }
 check_admin
+sh scripts/akun-runtime.sh "$tmp/runtime.yml"
+export COMPOSE_FILE="$COMPOSE_FILE:$tmp/runtime.yml"
+compose up -d --no-deps --wait web
+compose exec -T web sh -ec 'test "$DB_USER" = fb_web'
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
 if [ "${1:-}" = --rooms ]; then
@@ -109,6 +113,7 @@ if [ -z "${PHP_BIN:-}" ] && ! command -v php >/dev/null; then
 fi
 FB_TEST_DB=1 npm test
 compose up -d --build --wait email
+compose exec -T email sh -ec 'test "$DB_USER" = fb_email'
 node scripts/otorisasi.mjs "$base"
 duel=0
 node scripts/duel.mjs "$base" || duel=$?
@@ -222,7 +227,7 @@ check_profile 200 '"name":"Uji SJK"'
 compose down
 # Uji pengaturan Mac tanpa memilih profil email atau menyebut layanan pendamping.
 unset COMPOSE_PROFILES
-export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.mac.yml:$root/docker/compose.test.yml"
+export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.mac.yml:$root/docker/compose.test.yml:$tmp/runtime.yml"
 compose up -d --wait --wait-timeout 150 web
 test "$(compose ps --format '{{.Health}}' email)" = healthy
 compose exec -T web test -f /run/fb/heartbeat

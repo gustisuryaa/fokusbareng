@@ -12,11 +12,39 @@ Jalankan `sh scripts/gladi.sh --turnstile` dengan Docker dan Chrome. Proyek seme
 
 Mode Invisible ditentukan oleh widget Cloudflare yang terkait dengan sitekey. Build frontend saja tidak mengganti mode widget publik. Saat merencanakan rilis, pastikan mode widget sesuai, tautan Turnstile Privacy Addendum tersedia di kebijakan privasi dan kunci uji tidak dipakai untuk situs publik.
 
-## Rilis web Mac · 28 Desember
+## Rilis publik
 
 Pada Mac publik, `docker-compose.override.yml` kini menunjuk ke `~/.config/fokusbareng/compose-public.yml`. Pertahankan tautan ini. Konfigurasi tersebut memuat pengaturan Mac sebelumnya, sitekey untuk build dan berkas privat `~/.config/fokusbareng/turnstile.conf` khusus web. Jangan menyalin rahasia ke repo, log atau tangkapan layar. Periksa konfigurasi dengan `docker compose config --quiet`. Compose standar tanpa override tidak mengaktifkan Turnstile.
 
-Untuk rollback darurat ke versi sebelum Turnstile, cek tidak ada pemain aktif dan buat backup. Pastikan image `fokusbareng-rollback:web-20261228` masih tersedia. Kembalikan symlink lokal ke `docker/compose.mac.yml`, tag image lama sebagai `fokusbareng-migrasi-web:latest`, lalu jalankan `docker compose up -d --no-build --no-deps --wait web`. Periksa ready lokal dan publik. Tindakan ini mengakhiri sesi web dan menonaktifkan verifikasi Turnstile di aplikasi. Database dan aturan Cloudflare tidak perlu diubah.
+### Hak akses MySQL
+
+Pada host publik, web menggunakan `fb_web` dan pengirim reset menggunakan `fb_email`. Akun `fokusbareng` tetap untuk administrasi lokal dan presentasi phpMyAdmin. Jangan bagikan sandi administrator. Simpan salinan privat konfigurasi bersama cadangan di tempat aman. Dump aplikasi tidak menyertakan akun MySQL.
+
+Hanya saat menyiapkan database pengganti yang sudah dipulihkan dan belum memiliki kedua akun, jalankan `sh scripts/akun-runtime.sh "$HOME/.config/fokusbareng/runtime.yml"` dengan target baru. Skrip menolak target yang sudah ada dan tidak mengganti akun lama. Jika gagal, periksa keberadaan kedua akun dan haknya sebelum melanjutkan. Di dalam masing-masing layanan pada override privat, sertakan baris berikut sesuai nama layanan, pertahankan pengaturan Resend dan Turnstile.
+
+```yaml
+services:
+  web:
+    extends: {file: "${HOME}/.config/fokusbareng/runtime.yml", service: web}
+  email:
+    extends: {file: "${HOME}/.config/fokusbareng/runtime.yml", service: email}
+```
+
+### Urutan rilis aman
+
+1. Jalankan `sh scripts/gladi.sh` di proyek terisolasi. Catat revisi, ID image web dan email yang aktif, lalu beri tag rollback unik pada kedua image sebelum build. Simpan override lama di luar repo dengan izin 0600.
+2. Jalankan `sh scripts/backup.sh`. Uji restore di MySQL terpisah. Bandingkan data, sepuluh tabel, view status_room dan trigger trg_peserta_maks_dua. Jangan mengimpor dump ke volume aktif.
+3. Jalankan `docker compose build web email`. Pastikan sitekey build sesuai dengan widget publik. Umumkan jeda penggunaan. Penggantian container web menghapus sesi login lokal, kunci PIN dan hitungan pembatasan. Jangan mengganti web selama expo berlangsung.
+4. Gunakan blok berikut pada Mac publik dengan Node.js. Pemeriksaan hanya membaca kondisi saat itu. Jika ada sesi baru atau permintaan reset yang sedang diproses, tunda rilis. Jangan menghapus lobi atau sesi lama.
+
+```sh
+sh scripts/cek-rilis.sh &&
+docker compose up -d --no-deps --no-build --wait email web &&
+curl -fsS --max-time 10 http://127.0.0.1:8080/api/ready &&
+curl -fsS --max-time 10 https://fokusbareng.my.id/api/ready
+```
+
+5. Periksa status semua container, akun DB yang digunakan kedua layanan dan kesamaan data sebelum dan sesudah rilis. Pastikan halaman masuk terbuka. Jika perlu rollback, tag ulang image simpanan sebagai `fokusbareng-migrasi-web:latest` dan `fokusbareng-migrasi-email:latest`. Pertahankan konfigurasi privat yang tervalidasi. Bila masalahnya berasal dari konfigurasi, pulihkan salinan privat yang cocok dengan image dan periksa kembali izin akun. Jalankan ulang hanya layanan terdampak dengan `--no-deps --no-build --wait`. Verifikasi kedua URL ready. Jangan mengganti volume MySQL.
 
 ## Undangan dan batas anti-spam di versi PHP dengan PIN
 
@@ -76,13 +104,13 @@ Di Mac demo yang sudah dikonfigurasi, jalankan dari folder proyek di dua Termina
 
 ```sh
 # Terminal A, hanya pada host publik
-docker compose --profile tunnel --profile email up -d --wait web db email tunnel
+docker compose --profile tunnel --profile email start --wait
 
 # Terminal B
 sh scripts/monitor-expo.sh --split
 ```
 
-Perintah tunnel tanpa `--wait` juga tetap berlaku. Tunggu web dan DB sehat sebelum menjalankan monitor. Pada [Mac dengan startup otomatis](../../README.md#startup-otomatis-di-mac-dengan-resend), `docker compose --profile tunnel up -d --wait` menjalankan kelima layanan. Di instalasi standar, tambahkan `phpmyadmin` ke daftar layanan bila perlu mengaksesnya secara lokal. Jangan melakukan uji stop pada host yang sedang melayani pengunjung.
+Perintah start memakai container yang sudah ada. Pastikan kelima layanan tersedia dengan `docker compose --profile tunnel --profile email ps -a`. Tunggu web dan DB sehat sebelum menjalankan monitor. Di instalasi standar, tambahkan `phpmyadmin` ke daftar layanan bila perlu mengaksesnya secara lokal. Jangan melakukan uji stop pada host yang sedang melayani pengunjung.
 
 - **FokusBareng - Web** mengikuti HTTP 200 dari /api/health pada 127.0.0.1 port 8080. Ini memeriksa Apache dan PHP lokal. Gangguan domain atau tunnel saja tidak terdeteksi.
 - **FokusBareng - Database MySQL** menjalankan SELECT di container db dengan akun aplikasi. Jika Docker tidak bisa melakukan exec atau akun tidak bisa membaca tabel pengguna, check ini juga gagal.
@@ -120,7 +148,7 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 ## 1. Sebelum hari H (di rumah, internet stabil)
 
 - [ ] `docker compose --profile tunnel pull`. Versi `cloudflared` dipatok di `docker-compose.yml`. Bila tag-nya tidak ada, perintah ini gagal sekarang, bukan di hari expo.
-- [ ] `docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel`
+- [ ] Ikuti [rilis publik](#rilis-publik) bila perlu memperbarui image. Untuk menyalakan layanan yang sudah disiapkan, gunakan `docker compose --profile tunnel --profile email start --wait`.
 - [ ] `docker compose --profile tunnel --profile email ps -a`: pastikan web, db dan email healthy serta tunnel berjalan.
 - [ ] Dari ponsel di **data seluler** (bukan Wi-Fi rumah): buka `https://fokusbareng.my.id`, daftar, buat room, ajak ponsel kedua lewat tautan, main satu battle demo.
 - [ ] Buat cadangan (bagian 5). Simpan di luar folder proyek.
@@ -131,7 +159,7 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 
 1. Colok charger. Sambungkan laptop ke Wi-Fi tempat expo (atau hotspot ponsel, bagian 4).
 2. `open -a Docker`. Tunggu sampai Docker Desktop berstatus running.
-3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel --profile email up -d --wait web db email tunnel`
+3. `cd ~/Projects/fokusbareng-migrasi && docker compose --profile tunnel --profile email start --wait`
 4. `docker compose --profile tunnel --profile email ps -a`. Lalu buka `https://fokusbareng.my.id` dari ponsel di data seluler.
 5. Di tab terminal lain: `caffeinate -dims`. Biarkan jalan sepanjang expo. Jangan tutup layar laptop: laptop tetap tidur bila layar ditutup.
 6. Dasbor Cloudflare, halaman Tunnels: `fokusbareng-expo` harus **Healthy**.
@@ -188,10 +216,10 @@ Jangan hapus versi Vercel dan proyek Supabase sebelum expo selesai.
 
 ### Sebelum membuka stan
 
-Setelah memperbarui kode, jalankan dari folder proyek. Container web yang dibuat ulang bisa mengakhiri sesi login. Selesaikan duel aktif sebelum melakukannya.
+Lakukan [rilis publik](#rilis-publik) sebelum hari expo jika ada perubahan. Pada hari expo cukup nyalakan container yang sudah disiapkan dan periksa kondisinya.
 
 ```bash
-docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel
+docker compose --profile tunnel --profile email start --wait
 docker compose --profile tunnel --profile email ps -a
 curl -i http://127.0.0.1:8080/api/health
 curl -i http://127.0.0.1:8080/api/ready
@@ -306,7 +334,7 @@ Tombol Google hanya muncul bila `GOOGLE_CLIENT_ID` terisi di `.env`. Tanpa itu, 
 docker compose exec -T db sh -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" fokusbareng' < database/migrasi-google-login.sql
 ```
 
-4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu `docker compose --profile tunnel --profile email up -d --build --wait web db email tunnel`. Client ID tertanam di hasil build, jadi `--build` wajib.
+4. Isi `GOOGLE_CLIENT_ID=` di `.env`, lalu ikuti [prosedur rilis publik](#rilis-publik). Client ID tertanam di hasil build, jadi `--build` wajib.
 5. Cek bahwa container web bisa mengambil kunci Google (butuh internet keluar dan sertifikat CA). Hasilnya harus `ok`:
 
 ```bash
@@ -323,7 +351,7 @@ docker compose exec -T web php -r 'echo strlen((string) @file_get_contents("http
 - Akun buatan Google tidak punya sandi, jadi tidak ada "lupa sandi" untuk akun itu: mereka masuk lewat Google lagi.
 - Email yang sudah terdaftar dengan sandi **tidak** ditautkan ke Google. Pengguna itu tetap masuk dengan email dan sandi.
 - CSP di [Apache](../../docker/apache.conf) mengizinkan skrip `/gsi/client`, gaya `/gsi/style`, serta koneksi dan iframe `/gsi/` di accounts.google.com sesuai [panduan Google](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid).
-- **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu `docker compose up -d --build`. Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi.
+- **Mematikan lagi:** kosongkan `GOOGLE_CLIENT_ID`, lalu ikuti [prosedur rilis publik](#rilis-publik). Akun buatan Google tidak bisa masuk sampai Google dinyalakan lagi.
 
 ### Pantauan domain dan email
 

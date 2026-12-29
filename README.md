@@ -63,6 +63,8 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 
 ## Menjalankan
 
+**Server publik Expo** sudah memiliki konfigurasi privat tersendiri. Ikuti [prosedur rilis publik](docs/operasional/runbook-expo.md#rilis-publik) sebelum membangun ulang atau mengganti container. Pertahankan override publik. Panduan instalasi di bawah ditujukan untuk laptop lokal.
+
 ### Presentasi SJK · dari clone sampai login phpMyAdmin
 
 #### 1. Siapkan laptop
@@ -136,12 +138,12 @@ npm run dev
 Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 
 - `php` untuk expo dan SJK. Docker selalu memilih PHP + MySQL. Untuk pengembangan dengan MAMP, ikuti [panduan backend](backend/README.md).
-- `mock` untuk uji antarmuka dengan data tiruan di peramban.
+- `mock` untuk uji antarmuka dengan data tiruan di peramban. Gunakan sandi fiktif karena mock menyimpan sandi apa adanya di localStorage.
 - `supabase` untuk [versi alternatif](supabase/README.md). Akun dan riwayat terpisah. Uji login dan duel sebelum mengandalkannya sebagai cadangan.
 
 ### Docker manual
 
-**Database lama** perlu [migrasi pemulihan sandi](backend/README.md#pemulihan-kata-sandi) dan [migrasi keandalan sesi dan email](backend/README.md#keandalan-sesi-dan-email) sebelum menjalankan versi ini, termasuk jika pengiriman email belum aktif. Database baru sudah memakai skema terbaru.
+**Database lama** perlu diperiksa mengikuti [lima tahap migrasi bersyarat](database/README.md#volume-lama), termasuk login Google, status room dan Mandiri lama. Cadangkan dan uji pemulihan dahulu. Database baru sudah memakai skema lengkap.
 
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 
@@ -153,7 +155,7 @@ Jika RESEND_API_KEY terisi, gunakan `sh scripts/sjk.sh` agar layanan email juga 
 
 #### Startup otomatis di Mac dengan Resend
 
-Untuk Mac yang sudah memiliki `RESEND_API_KEY`, aktifkan [konfigurasi Mac](docker/compose.mac.yml) sekali per clone dengan `ln -s docker/compose.mac.yml docker-compose.override.yml` dari folder proyek. Jika sudah ada berkas override, periksa isinya dahulu. Git mengabaikan tautan lokal ini.
+Untuk Mac pengembangan lokal yang sudah memiliki `RESEND_API_KEY`, aktifkan [konfigurasi Mac](docker/compose.mac.yml) sekali per clone dengan `ln -s docker/compose.mac.yml docker-compose.override.yml` dari folder proyek. Jika sudah ada berkas override, periksa isinya dahulu. Git mengabaikan tautan lokal ini.
 
 Setelah itu, pilih salah satu perintah berikut.
 
@@ -164,7 +166,7 @@ docker compose --profile tunnel up -d --wait   # termasuk tunnel publik
 
 Memilih `up -d --wait web` juga menyalakan ketiga layanan pendamping. Di Docker Desktop, gunakan tombol Start pada grup proyek jika semua container sudah dibuat. Tombol Start satu container hanya menjalankan container itu. phpMyAdmin tetap di [127.0.0.1:8081](http://127.0.0.1:8081).
 
-Untuk kembali ke konfigurasi standar tanpa Resend, hentikan pengirim dengan `docker compose stop email`. Jika override adalah tautan yang dibuat di atas, lepaskan dengan `test -L docker-compose.override.yml && unlink docker-compose.override.yml` sebelum mengosongkan kunci. Jalankan kembali `sh scripts/sjk.sh`.
+Untuk kembali ke konfigurasi standar tanpa Resend, hentikan pengirim dengan `docker compose stop email`. Jika override adalah tautan yang dibuat di atas, lepaskan dengan `test "$(readlink docker-compose.override.yml)" = docker/compose.mac.yml && unlink docker-compose.override.yml` sebelum mengosongkan kunci. Jika target berbeda, berhenti dan pertahankan konfigurasi yang ada. Setelah tautan lokal dilepas, jalankan kembali `sh scripts/sjk.sh`.
 
 Untuk expo (tunnel ke `https://fokusbareng.my.id`, cadangan data, rencana cadangan): lihat `docs/operasional/runbook-expo.md`.
 
