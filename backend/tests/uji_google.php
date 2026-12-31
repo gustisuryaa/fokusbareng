@@ -50,10 +50,10 @@ function transaksi(callable $fn)
     }
 }
 function aksi(string $nama, array $in): ?array { return transaksi(fn () => ('aksi_' . $nama)($in)); }
-function masuk_google(string $token, ?callable $kunci = null): array
+function masuk_google(string $token, ?callable $kunci = null, string $mode = 'register'): array
 {
     global $kunciUji;
-    return transaksi(fn () => aksi_masuk_google(['credential' => $token], $kunci ?? $kunciUji));
+    return transaksi(fn () => aksi_masuk_google(['credential' => $token, 'mode' => $mode], $kunci ?? $kunciUji));
 }
 
 function b64u(string $s): string { return rtrim(strtr(base64_encode($s), '+/', '-_'), '='); }
@@ -98,6 +98,7 @@ try {
 
     // Akun baru
     $email = 'baru' . DOMAIN_UJI;
+    harus_gagal('auth/google-new', fn () => masuk_google(token(klaim($email), $kunciPrivat), null, 'login'));
     $akun = masuk_google(token(klaim($email, ['name' => 'Budi Uji']), $kunciPrivat));
     sama(array_keys($akun), ['uid', 'name', 'email'], 'bentuk balasan');
     sama([$akun['name'], $akun['email'], strlen($akun['uid'])], ['Budi Uji', $email, 28]);
@@ -106,12 +107,13 @@ try {
     cek(session_id() !== $sesiAwal, 'ID sesi tidak diganti');
     ok('token sah membuat akun tanpa sandi dan menyimpan sesi');
 
-    $lagi = masuk_google(token(klaim($email), $kunciPrivat));
+    harus_gagal('auth/google-existing', fn () => masuk_google(token(klaim($email), $kunciPrivat)));
+    $lagi = masuk_google(token(klaim($email), $kunciPrivat), null, 'login');
     sama($lagi['uid'], $akun['uid'], 'uid berbeda');
     sama(hitung(), 1, 'akun ganda');
     $subLain = klaim($email, ['sub' => strtoupper('sub-' . $email)]);
     harus_gagal('auth/account-exists-with-different-credential', fn () => masuk_google(token($subLain, $kunciPrivat)));
-    $ganti = masuk_google(token(klaim('ganti' . DOMAIN_UJI, ['sub' => 'sub-' . $email]), $kunciPrivat));
+    $ganti = masuk_google(token(klaim('ganti' . DOMAIN_UJI, ['sub' => 'sub-' . $email]), $kunciPrivat), null, 'login');
     sama([$ganti['uid'], $ganti['email']], [$akun['uid'], $email], 'sub yang dikenal harus tetap ke akun lama');
     ok('masuk berikutnya memakai sub, walau email di Google berubah');
 

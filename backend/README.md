@@ -179,3 +179,13 @@ docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -u "$MYSQL_U
 ### Tujuan setelah pemulihan
 
 Respons sukses `minta_reset` dan `reset_sandi` memuat `serverNow` dalam milidetik. Browser menyimpan tujuan room yang valid selama maksimal 15 menit sejak permintaan awal. Meminta ulang dari halaman tautan tidak berlaku tidak memperpanjang batas itu. Saat masuk, server tetap memeriksa masa berlaku room. Di perangkat lain, buka ulang undangan asli.
+
+## Aktivasi akun baru
+
+Dengan kunci Resend, Compose mengaktifkan `VERIFY_EMAIL=1` pada web dan pengirim. Jalankan kedua layanan dengan versi yang sama. Periksa [migrasi volume lama](../database/README.md#volume-lama) sebelum memperbarui container. Lingkungan lokal tanpa pengirim tetap mendukung pendaftaran latihan langsung. Pemeriksaan rilis publik mensyaratkan aktivasi di kedua layanan.
+
+Pada mode aktivasi, respons sesi menyertakan header `X-Verify-Email: 1`. Permintaan `daftar` pertama hanya membutuhkan email dan verifikasi Turnstile jika dikonfigurasi. Respons `pending` belum memberikan sesi pengguna. Pengirim lokal dalam gladi menyimpan tautan uji di container sementara. Pengirim publik mengirim tautan ke domain FokusBareng. Pemilik email membuka tautan lalu memilih nama dan kata sandi. Server mengambil alamat dari antrean, memeriksa umur tautan, dan membuat akun dalam transaksi yang sama dengan konsumsi token. Permintaan berulang dalam 15 menit memakai tautan pertama. Entri kedaluwarsa dibersihkan saat permintaan pendaftaran berikutnya. Akun yang sudah ada tetap memakai metode masuk semula.
+
+Aksi `masuk_google` memerlukan `mode: register` untuk membuat akun. Mode masuk dengan identitas baru menghasilkan `auth/google-new`. Mode daftar dengan identitas lama menghasilkan `auth/google-existing`. Keduanya menunggu pilihan pengguna sebelum permintaan berikutnya. Kredensial Google tidak disalin ke penyimpanan browser.
+
+Uji terpisah dengan `sh scripts/gladi.sh --activation` atau jalankan keseluruhan gladi. Keduanya memerlukan Chrome dan Playwright Core. Pada browser yang berbeda, buka ulang undangan setelah aktivasi.

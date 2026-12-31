@@ -43,6 +43,8 @@ GRANT SELECT, INSERT ON fokusbareng.check_in TO 'fb_web'@'%';
 GRANT SELECT, INSERT ON fokusbareng.respons_check_in TO 'fb_web'@'%';
 GRANT SELECT, INSERT ON fokusbareng.sesi_mandiri TO 'fb_web'@'%';
 GRANT SELECT, INSERT, UPDATE, DELETE ON fokusbareng.sesi_mandiri_berjalan TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE, DELETE ON fokusbareng.aktivasi_email TO 'fb_web'@'%';
+GRANT SELECT, UPDATE (reset_berikut, reset_coba, reset_hash) ON fokusbareng.aktivasi_email TO 'fb_email'@'%';
 GRANT SELECT ON fokusbareng.tier TO 'fb_web'@'%';
 GRANT SELECT (uid, email, reset_diminta, reset_coba, reset_hash, reset_berikut, kata_sandi),
       UPDATE (reset_berikut, reset_coba, reset_hash)

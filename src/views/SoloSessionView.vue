@@ -1,4 +1,5 @@
 <script setup>
+import SoundSettings from '@/components/ui/SoundSettings.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: M12 dan D08 (fokus), M13 dan D08i (istirahat). Logika sesi: src/domain/solo.js.
 // Saat sesi berakhir (selesai, diakhiri, Check-In terlewat, keluar tab) hasilnya dibawa ke Rangkuman (M32 sampai M38).
@@ -11,7 +12,7 @@ import RhythmBar from '@/components/solo/RhythmBar.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, playFinishChime } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime, sound } from '@/composables/useCheckInSound'
 import { useSessionScreen } from '@/composables/useSessionScreen'
 import { useServerClock } from '@/composables/useServerClock'
 import { showToast } from '@/composables/useToast'
@@ -120,7 +121,7 @@ const exitText = computed(() => {
 })
 
 // Satu bunyi setiap kali Check-In baru muncul, tidak diulang selama belum dijawab
-const soundOn = computed(() => session.value?.checkInSound !== false && Boolean(session.value?.checkIn))
+const soundOn = computed(() => sound.value && Boolean(session.value?.checkIn))
 watch(
   () => active.value?.key,
   (key, previous) => {
@@ -392,6 +393,7 @@ onBeforeUnmount(() => {
         >
           dari {{ segment.ms / 60000 }} menit
         </TimerRing>
+        <SoundSettings v-if="session.checkIn && !checkInOpen" session />
         <p class="body-14-regular d-body-16-regular session__helper" role="status">{{ helperText }}</p>
       </div>
 

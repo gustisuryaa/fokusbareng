@@ -11,6 +11,7 @@ const services = DATA_SOURCE === 'supabase'
 export const {
   requestPasswordReset,
   resetPassword,
+  requiresActivation,
   signUp,
   signIn,
   signInWithGoogle,

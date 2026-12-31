@@ -1,3 +1,4 @@
+import { ref, watch } from 'vue'
 // Bunyi pengingat Check-In dan bunyi selesai, dibuat dengan Web Audio tanpa file suara.
 // Peramban baru mengizinkan suara setelah ada interaksi, jadi unlockSound dipanggil dari klik pengguna.
 
@@ -21,31 +22,47 @@ const FINISH_NOTES = [
 
 let context = null
 
-export function readSoundPreference(fallback) {
+function preference(key, fallback, parse) {
+  let initial = fallback
   try {
-    const stored = localStorage.getItem(PREF_KEY)
-    return stored === null ? fallback : stored === 'on'
-  } catch {
-    return fallback
-  }
+    const stored = localStorage.getItem(key)
+    if (stored !== null) initial = parse(stored) ?? fallback
+  } catch { /* Gunakan nilai bawaan. */ }
+  const value = ref(initial)
+  watch(value, next => {
+    try {
+      localStorage.setItem(key, typeof next === 'boolean' ? (next ? 'on' : 'off') : String(next))
+    } catch { /* Berlaku selama tab ini terbuka. */ }
+  }, { flush: 'sync' })
+  return value
 }
 
-export function saveSoundPreference(enabled) {
+const enabled = value => value === 'on'
+const percent = value => /^(100|[0-9]{1,2})$/.test(value) ? Number(value) : null
+export const sound = preference(PREF_KEY, true, enabled)
+export const finishSound = preference('fokusbareng:finish-sound', true, enabled)
+export const volume = preference('fokusbareng:checkin-volume', 70, percent)
+export const finishVolume = preference('fokusbareng:finish-volume', 70, percent)
+export const audioReady = ref(false)
+
+export async function unlockSound() {
   try {
-    localStorage.setItem(PREF_KEY, enabled ? 'on' : 'off')
+    const AudioContextClass = window.AudioContext ?? window.webkitAudioContext
+    if (!AudioContextClass) return false
+    if (!context || context.state === 'closed') {
+      context = new AudioContextClass()
+      context.onstatechange = () => { audioReady.value = context.state === 'running' }
+    }
+    if (context.state !== 'running') await context.resume()
+    audioReady.value = context.state === 'running'
   } catch {
-    // Penyimpanan ditolak: pilihan hanya berlaku untuk sesi ini
+    audioReady.value = false
   }
+  return audioReady.value
 }
 
-export function unlockSound() {
-  const AudioContextClass = window.AudioContext ?? window.webkitAudioContext
-  if (!AudioContextClass) return
-  context ??= new AudioContextClass()
-  if (context.state === 'suspended') context.resume().catch(() => {})
-}
-
-function playNotes(notes) {
+function playNotes(notes, level) {
+  if (!sound.value || !level) return
   if (!context || context.state !== 'running') return
   const now = context.currentTime
   for (const note of notes) {
@@ -56,7 +73,7 @@ function playNotes(notes) {
     oscillator.frequency.value = note.hz
     // Naik cepat lalu meluruh, supaya terdengar seperti "ting" dan tidak berbunyi klik
     gain.gain.setValueAtTime(0.0001, start)
-    gain.gain.exponentialRampToValueAtTime(PEAK_GAIN, start + 0.01)
+    gain.gain.exponentialRampToValueAtTime(PEAK_GAIN * level / 100, start + 0.01)
     gain.gain.exponentialRampToValueAtTime(0.0001, start + note.sec)
     oscillator.connect(gain).connect(context.destination)
     oscillator.start(start)
@@ -64,5 +81,5 @@ function playNotes(notes) {
   }
 }
 
-export const playCheckInChime = () => playNotes(CHECK_IN_NOTES)
-export const playFinishChime = () => playNotes(FINISH_NOTES)
+export const playCheckInChime = () => playNotes(CHECK_IN_NOTES, volume.value)
+export const playFinishChime = () => finishSound.value && playNotes(FINISH_NOTES, finishVolume.value)

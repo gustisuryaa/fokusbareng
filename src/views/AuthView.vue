@@ -15,7 +15,7 @@ import TextField from '@/components/ui/TextField.vue'
 import { NORMAL_RULES } from '@/config/gameRules'
 import { NAME_MAX_LENGTH, PASSWORD_MIN_LENGTH, isEmailValid, isNameValid, isPasswordValid } from '@/lib/validation'
 import { safeRedirect } from '@/router'
-import { DATA_SOURCE, ERROR_CODES, signIn, signInWithGoogle, signUp } from '@/services'
+import { DATA_SOURCE, ERROR_CODES, requiresActivation, signIn, signInWithGoogle, signUp } from '@/services'
 
 const props = defineProps({
   mode: { type: String, required: true, validator: (value) => ['login', 'register'].includes(value) },
@@ -28,11 +28,30 @@ const route = useRoute()
 const router = useRouter()
 
 const isRegister = computed(() => props.mode === 'register')
+const activation = ref(isRegister.value ? new URLSearchParams(route.hash.slice(1)).get('aktivasi') : null)
+const requestLink = computed(() => isRegister.value && requiresActivation?.() && !activation.value)
+const pending = ref(false)
+const googleChoice = ref(null)
+const prompt = ref(null)
+watch([pending, googleChoice], () => nextTick(() => prompt.value?.focus()))
+const inviteKey = 'fokusbareng:activation-destination'
+if (activation.value) {
+  let returnPath = route.query.redirect
+  try {
+    const saved = JSON.parse(localStorage.getItem(inviteKey))
+    if (saved?.until > Date.now()) returnPath = saved.path
+    localStorage.removeItem(inviteKey)
+  } catch { /* Penyimpanan opsional. */ }
+  router.replace({ name: 'register', query: { redirect: safeRedirect(returnPath) } })
+}
 const needsCheck = computed(() => enabled && (isRegister.value || challenge.value > 0))
 const destination = computed(() => router.resolve(safeRedirect(route.query.redirect)))
 const expired = computed(() => route.query.expired === '1')
 const inviteRoomId = computed(() => !expired.value && destination.value.name === 'lobby' && destination.value.params.id)
 const heading = computed(() => {
+  if (pending.value) return ['Periksa emailmu', 'Buka tautan aktivasi untuk memilih nama dan kata sandi. Tautan berlaku 15 menit. Periksa folder spam atau minta lagi setelah 15 menit.']
+  if (activation.value) return ['Selesaikan pendaftaran', 'Pilih nama tampilan dan kata sandi untuk mengaktifkan akunmu.']
+  if (requestLink.value) return ['Buat akun', 'Daftar dengan email untuk menerima tautan aktivasi.']
   const { name, query } = destination.value
   if (expired.value && !isRegister.value) return ['Masuk kembali', 'Sesi masukmu telah berakhir. Masuk kembali untuk melanjutkan.']
   if (inviteRoomId.value) return [isRegister.value ? 'Buat akun' : 'Masuk untuk bergabung', '']
@@ -58,6 +77,9 @@ watch(
   () => props.mode,
   () => {
     challenge.value = 0
+    activation.value = null
+    pending.value = false
+    googleChoice.value = null
     form.password = ''
     Object.assign(errors, { name: '', email: '', password: '' })
     formError.value = ''
@@ -86,11 +108,11 @@ const GOOGLE_ERRORS = {
 
 function validate() {
   errors.name = ''
-  if (isRegister.value && !isNameValid(form.name)) {
+  if (isRegister.value && !requestLink.value && !isNameValid(form.name)) {
     errors.name = form.name.trim().length === 0 ? MESSAGES.nameRequired : MESSAGES.nameTooLong
   }
-  errors.email = isEmailValid(form.email) ? '' : MESSAGES.email
-  errors.password = isPasswordValid(form.password, { login: !isRegister.value })
+  errors.email = activation.value || isEmailValid(form.email) ? '' : MESSAGES.email
+  errors.password = requestLink.value || isPasswordValid(form.password, { login: !isRegister.value })
     ? '' : isRegister.value ? MESSAGES.password : 'Periksa kembali kata sandimu.'
 
   // Fokus ke field pertama yang salah supaya pengguna keyboard langsung tahu
@@ -110,7 +132,15 @@ async function submit() {
   submitting.value = true
   try {
     if (isRegister.value) {
-      await signUp({ name: form.name.trim(), email: form.email, password: form.password, turnstile: turnstile.value })
+      const result = await signUp({ activation: activation.value, name: form.name.trim(), email: form.email, password: form.password, turnstile: turnstile.value })
+      if (result?.pending) {
+        pending.value = true
+        challenge.value++
+        try {
+          localStorage.setItem(inviteKey, JSON.stringify({ path: safeRedirect(route.query.redirect), until: Date.now() + 900000 }))
+        } catch { /* Undangan tetap bisa dibuka ulang. */ }
+        return
+      }
     } else {
       await signIn({ email: form.email, password: form.password, turnstile: turnstile.value })
       if (DATA_SOURCE === 'php' && !isPasswordValid(form.password)) showToast('Perbarui sandi lewat Lupa kata sandi agar akunmu lebih aman.')
@@ -118,7 +148,11 @@ async function submit() {
     await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
     if (needsCheck.value || error.code === 'turnstile-required') challenge.value++
-    if (error.code === 'turnstile-required') {
+    if (['activation-invalid', 'email-unavailable'].includes(error.code)) {
+      activation.value = null
+      form.password = ''
+      formError.value = error.message
+    } else if (error.code === 'turnstile-required') {
       formError.value = 'Untuk keamanan, coba kirim ulang setelah tombol aktif.'
     } else if (error.code === ERROR_CODES.EMAIL_TAKEN) {
       errors.email = MESSAGES.emailTaken
@@ -130,7 +164,7 @@ async function submit() {
     } else if (error.code === ERROR_CODES.INVALID_ARGUMENT) {
       formError.value = error.message
     } else if (error.code === ERROR_CODES.INVALID_CREDENTIAL) {
-      formError.value = MESSAGES.wrongCredential
+      formError.value = MESSAGES.wrongCredential + (import.meta.env.VITE_GOOGLE_CLIENT_ID && DATA_SOURCE === 'php' ? ' Jika dulu memakai Google, pilih Masuk dengan Google.' : '')
     } else if (error.code === ERROR_CODES.TOO_MANY_ATTEMPTS) {
       formError.value = MESSAGES.tooManyAttempts
     } else if (error.code === ERROR_CODES.USE_GOOGLE) {
@@ -143,15 +177,19 @@ async function submit() {
   }
 }
 
-// Token dari tombol Google; server membuat akun bila email belum terdaftar
-async function submitGoogle(credential) {
+async function submitGoogle(credential, mode = props.mode) {
+  googleChoice.value = null
   formError.value = ''
   if (submitting.value) return
   submitting.value = true
   try {
-    await signInWithGoogle({ credential })
+    await signInWithGoogle({ credential, mode })
     await router.replace(safeRedirect(route.query.redirect))
   } catch (error) {
+    if (['auth/google-new', 'auth/google-existing'].includes(error.code)) {
+      googleChoice.value = { credential, mode: error.code === 'auth/google-new' ? 'register' : 'login' }
+      return
+    }
     formError.value = ['unavailable', ERROR_CODES.RATE_LIMITED].includes(error.code)
       ? error.message
       : GOOGLE_ERRORS[error.code] ?? MESSAGES.googleFailed
@@ -163,6 +201,8 @@ async function submitGoogle(credential) {
 const submitLabel = computed(() => {
   if (submitting.value) return isRegister.value ? 'Sedang mendaftar' : 'Sedang masuk'
   if (needsCheck.value && !turnstile.value) return 'Menyiapkan…'
+  if (requestLink.value) return 'Kirim tautan aktivasi'
+  if (activation.value) return 'Aktifkan akun'
   return isRegister.value ? 'Daftar' : 'Masuk'
 })
 </script>
@@ -196,7 +236,7 @@ const submitLabel = computed(() => {
     </aside>
 
     <main class="auth__main">
-      <form class="auth__form" novalidate @submit.prevent="submit">
+      <form class="auth__form" novalidate @submit.prevent="!pending && !googleChoice && submit()">
         <RouterLink :to="{ name: 'landing' }" class="auth__brand only-mobile" aria-label="Kembali ke beranda FokusBareng">
           <BrandLogo class="title-20" />
         </RouterLink>
@@ -207,6 +247,18 @@ const submitLabel = computed(() => {
           <p v-if="heading[1]" class="body-16-regular auth__muted" role="status">{{ heading[1] }}</p>
         </div>
 
+        <div v-if="pending" class="auth__fields">
+          <p ref="prompt" tabindex="-1" role="status">Tujuan pengiriman {{ form.email }}.</p>
+          <AppButton type="button" @click="pending = false">Kembali ke pendaftaran</AppButton>
+          <RouterLink :to="{ name: 'login', query: tabQuery }">Masuk</RouterLink>
+        </div>
+        <div v-else-if="googleChoice" class="auth__fields">
+          <p ref="prompt" tabindex="-1" role="status">{{ googleChoice.mode === 'register' ? 'Kamu belum memiliki akun FokusBareng. Lanjut daftar dengan akun Google ini?' : 'Akun Google ini sudah terdaftar. Lanjut masuk?' }}</p>
+          <a v-if="googleChoice.mode === 'register'" class="auth__data-link" href="/#data" target="_blank" rel="noopener">Kebijakan privasi (tab baru)</a>
+          <AppButton type="button" @click="submitGoogle(googleChoice.credential, googleChoice.mode)">{{ googleChoice.mode === 'register' ? 'Lanjut daftar' : 'Lanjut masuk' }}</AppButton>
+          <AppButton variant="secondary" @click="googleChoice = null">Batal</AppButton>
+        </div>
+        <template v-else>
         <div class="auth__fields">
           <nav :inert="submitting" class="auth__tabs" aria-label="Masuk atau Daftar">
             <RouterLink
@@ -226,10 +278,10 @@ const submitLabel = computed(() => {
               Daftar
             </RouterLink>
           </nav>
-          <GoogleSignInButton :text="isRegister ? 'signup_with' : 'signin_with'" :busy="submitting" @credential="submitGoogle" />
+          <GoogleSignInButton v-if="!activation" :text="isRegister ? 'signup_with' : 'signin_with'" :busy="submitting" @credential="submitGoogle" />
 
           <TextField
-            v-if="isRegister"
+            v-if="isRegister && !requestLink"
             ref="nameField"
             v-model="form.name"
             label="Nama tampilan"
@@ -240,6 +292,7 @@ const submitLabel = computed(() => {
             :disabled="submitting"
           />
           <TextField
+            v-if="!activation"
             ref="emailField"
             v-model="form.email"
             @input="errors.email = ''"
@@ -256,7 +309,7 @@ const submitLabel = computed(() => {
             :to="{ name: 'login', query: tabQuery }"
             class="auth__data-link body-14-semibold"
           >Masuk dengan email ini →</RouterLink>
-          <PasswordField
+          <PasswordField v-if="!requestLink"
             :key="mode"
             ref="passwordField"
             v-model="form.password"
@@ -278,6 +331,7 @@ const submitLabel = computed(() => {
             <AppIcon name="alert" />
             <span>{{ formError }}</span>
           </p>
+          <RouterLink v-if="!isRegister && formError.startsWith(MESSAGES.wrongCredential)" :to="{ name: 'register', query: tabQuery }" class="auth__data-link">Belum punya akun? Daftar</RouterLink>
           <RouterLink
             v-if="isRegister && formError === MESSAGES.emailHasPassword"
             :to="{ name: 'login', query: tabQuery }"
@@ -293,6 +347,7 @@ const submitLabel = computed(() => {
         <p v-if="isRegister || needsCheck" class="auth__data caption-13-regular">
           <RouterLink :to="{ name: 'landing', hash: '#data' }" class="auth__data-link caption-13-semibold">Kebijakan privasi</RouterLink>
         </p>
+        </template>
       </form>
     </main>
   </div>

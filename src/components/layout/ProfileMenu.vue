@@ -1,5 +1,5 @@
 <script setup>
-// Figma: Button/Profil + Menu/Profil (M01b 38:341, D01b 38:465). Isinya Keluar (WBS 3.2.3).
+import SoundSettings from '@/components/ui/SoundSettings.vue'
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 
@@ -10,6 +10,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['sign-out'])
 
+const settings = ref(null)
 const open = ref(false)
 const pointerOpened = ref(false)
 const root = ref(null)
@@ -84,12 +85,14 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
             <span v-if="email" class="caption-12-regular profile-menu__email">{{ email }}</span>
           </span>
         </div>
-        <button ref="firstItem" type="button" :disabled="busy" :aria-busy="busy" role="menuitem" :class="{ 'is-pointer': pointerOpened }" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
+        <button ref="firstItem" type="button" role="menuitem" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="close(); settings.show()">Pengaturan suara</button>
+        <button type="button" :disabled="busy" :aria-busy="busy" role="menuitem" :class="{ 'is-pointer': pointerOpened }" class="profile-menu__item body-16-semibold" @mousedown.prevent @click="emit('sign-out')">
           <AppIcon name="out" />
           {{ busy ? 'Sedang keluar…' : 'Keluar' }}
         </button>
       </div>
     </Transition>
+    <SoundSettings ref="settings" hidden-trigger />
   </div>
 </template>
 

@@ -38,7 +38,8 @@ function mulai_transaksi(string $aksi): void
     // Riwayat membaca daftar sebelum mengunci tiap room. Baca jawaban terbaru setelah
     // menunggu kunci, tanpa mengubah isolasi untuk transaksi lain.
     // Saat tambah peserta, hindari gap lock antar-room dari trigger penghitung peserta.
-    if (in_array($aksi, ['riwayat_saya', 'profil_saya', 'buat_room', 'buka_room'], true)) {
+    // Pembersihan aktivasi kedaluwarsa tidak boleh mengunci rentang pendaftaran baru.
+    if (in_array($aksi, ['daftar', 'riwayat_saya', 'profil_saya', 'buat_room', 'buka_room'], true)) {
         db()->exec('SET TRANSACTION ISOLATION LEVEL READ COMMITTED');
     }
     db()->beginTransaction();

@@ -143,7 +143,7 @@ Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
 
 ### Docker manual
 
-**Database lama** perlu diperiksa mengikuti [lima tahap migrasi bersyarat](database/README.md#volume-lama), termasuk login Google, status room dan Mandiri lama. Cadangkan dan uji pemulihan dahulu. Database baru sudah memakai skema lengkap.
+**Database lama** perlu diperiksa mengikuti [enam tahap migrasi bersyarat](database/README.md#volume-lama), termasuk login Google, status room, Mandiri lama dan aktivasi email. Cadangkan dan uji pemulihan dahulu. Database baru sudah memakai skema lengkap.
 
 Menjalankan dengan Docker (web di `http://localhost:8080`, phpMyAdmin di `http://localhost:8081`). Isi `DB_PASSWORD` dan `DB_ROOT_PASSWORD` di `.env` dulu (lihat `.env.example`):
 

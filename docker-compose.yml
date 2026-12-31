@@ -30,6 +30,7 @@ services:
     volumes: ["email-status:/run/fb:ro"]
     environment: &web-env
       RESET_PULSE: /run/fb/heartbeat
+      VERIFY_EMAIL: ${RESEND_API_KEY:+1}
       RESET_ENABLED: ${RESEND_API_KEY:+1}
       DB_HOST: db
       DB_PORT: "3306"

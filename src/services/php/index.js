@@ -21,6 +21,9 @@ const serverNow = () => Date.now() + offsetMs
 
 const OFFLINE = () => new ServiceError('unavailable', 'Koneksi bermasalah. Coba lagi.')
 
+let verifyEmail = false
+export const requiresActivation = () => verifyEmail
+
 async function rpc(aksi, params = {}, signal, retryCookie = true) {
   const userAtStart = currentUser
   // AbortController, bukan AbortSignal.timeout: yang kedua tidak ada di iOS Safari sebelum 16
@@ -60,6 +63,7 @@ async function rpc(aksi, params = {}, signal, retryCookie = true) {
         : 'Server belum bisa melayani permintaan. Coba lagi sebentar.'
       throw new ServiceError('unavailable', message)
     }
+    if (aksi === 'sesi') verifyEmail = response.headers?.get('X-Verify-Email') === '1'
     body = await response.json()
     if (!body || (!body.error && !Object.hasOwn(body, 'data'))) throw OFFLINE()
   } catch (error) {
@@ -108,8 +112,9 @@ function setUser(user, broadcast = true) {
   return currentUser
 }
 
-export async function signUp({ name, email, password, turnstile }) {
-  return setUser(await rpc('daftar', { name, email, password, turnstile }))
+export async function signUp({ name, email, password, turnstile, activation }) {
+  const result = await rpc('daftar', { name, email, password, turnstile, activation })
+  return result.pending ? result : setUser(result)
 }
 
 export async function signIn({ email, password, turnstile }) {
@@ -117,8 +122,8 @@ export async function signIn({ email, password, turnstile }) {
 }
 
 // credential = ID token dari tombol Google; server memeriksa tanda tangannya
-export async function signInWithGoogle({ credential }) {
-  return setUser(await rpc('masuk_google', { credential }))
+export async function signInWithGoogle({ credential, mode }) {
+  return setUser(await rpc('masuk_google', { credential, mode }))
 }
 
 export const requestPasswordReset = (email, turnstile) => rpc('minta_reset', { email, turnstile })

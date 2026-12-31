@@ -1,4 +1,5 @@
 <script setup>
+import SoundSettings from '@/components/ui/SoundSettings.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Arena M03·D03, menjelang akhir M03b·D03b, Check-In M04·D03c, habis M14·D09, keluar M18·D12.
 // Putus sinyal kamu M22·M22b·M23·D22·D23, lawan M17·M17b·M24·D13·D13b·D24. Wasit: src/domain/referee.js.
@@ -10,7 +11,7 @@ import PresenceChip from '@/components/arena/PresenceChip.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { playCheckInChime, playFinishChime, readSoundPreference } from '@/composables/useCheckInSound'
+import { playCheckInChime, playFinishChime, sound as soundOn } from '@/composables/useCheckInSound'
 import { useSessionScreen } from '@/composables/useSessionScreen'
 import { useConnection } from '@/composables/useConnection'
 import { usePlayerNames } from '@/composables/usePlayerNames'
@@ -174,11 +175,10 @@ const helper = computed(() => {
 })
 
 // Satu bunyi setiap Check-In baru, hanya bila belum dijawab. Pilihan diatur di Lobi.
-const soundOn = readSoundPreference(true)
 watch(
   () => active.value?.index,
   (index, previous) => {
-    if (soundOn && index !== undefined && index !== previous && !iAnsweredActive.value && !room.value?.result) {
+    if (soundOn.value && index !== undefined && index !== previous && !iAnsweredActive.value && !room.value?.result) {
       playCheckInChime()
     }
   },
@@ -283,7 +283,7 @@ watch(
     if (!result || authStore.user?.uid !== uid) return
     stopListening?.()
     presence.stop()
-    if (soundOn) playFinishChime()
+    if (soundOn.value) playFinishChime()
     // Kamu sendiri yang melewatkan Check-In: tampilkan "Waktu habis" dulu (M14)
     if (result.reason === 'missed_checkin' && result.loserUid === uid) {
       missedIndex.value = result.checkInIndex
@@ -397,7 +397,10 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
                 </span>
               </template>
             </p>
-            <button type="button" class="arena__exit body-14-semibold" @click="exitOpen = true">Keluar dari Arena</button>
+            <div>
+              <SoundSettings v-if="!checkInOpen" session />
+              <button type="button" class="arena__exit body-14-semibold" @click="exitOpen = true">Keluar dari Arena</button>
+            </div>
           </div>
         </div>
 

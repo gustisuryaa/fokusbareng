@@ -507,7 +507,7 @@ function tierBadgeSize(tierId) {
         <p class="caption-13-regular landing__muted landing__footer-data">
           Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat duel dan sesi belajar mandiri
           disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database MySQL dan hanya dipakai untuk
-          FokusBareng.
+          FokusBareng. Resend memproses alamat email untuk mengirim tautan aktivasi dan pemulihan. Pengaturan suara tersimpan di browser ini.
         </p>
         <p class="caption-13-regular landing__muted landing__footer-data">
           Untuk mencegah spam, kami menggunakan Cloudflare Turnstile saat kamu mendaftar dengan email,

@@ -124,7 +124,7 @@ const router = createRouter({
   routes,
   // Tautan #cara-main dan sejenisnya di landing. Pindah halaman mulai dari atas, Back kembali ke posisi lama.
   scrollBehavior(to, from, savedPosition) {
-    if (to.name === 'reset') return { top: 0 }
+    if (to.name === 'reset' || to.name === 'register') return { top: 0 }
     if (to.hash) {
       return waitForElement(to.hash).then(() => ({
         el: to.hash,

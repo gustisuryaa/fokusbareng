@@ -9,6 +9,7 @@ export COMPOSE_FILE="$root/docker-compose.yml:$root/docker/compose.test.yml"
 case "${1:-}" in
   --expo) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml:$root/docker/compose.expo-test.yml" ;;
   --turnstile) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml" ;;
+  --activation) export TEST_VERIFY_EMAIL=1 ;;
   ''|--rooms) ;;
   *) exit 2 ;;
 esac
@@ -44,7 +45,12 @@ compose up -d --no-deps --wait web
 compose exec -T web sh -ec 'test "$DB_USER" = fb_web'
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
-if [ "${1:-}" = --rooms ]; then
+if [ "${1:-}" = --activation ]; then
+  compose up -d --build --wait email
+  export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
+  node scripts/aktivasi-ui.mjs "$base"
+  exit 0
+elif [ "${1:-}" = --rooms ]; then
   if ! node scripts/duel.mjs "$base" --rooms; then
     compose logs web | grep -Eo 'SQLSTATE\[[A-Z0-9]+\].{0,95}' | sort | uniq -c | head
     compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -e "SHOW ENGINE INNODB STATUS\G"' | grep -E 'index PRIMARY of table .*peserta_room|INSERT INTO peserta_room|WE ROLL BACK' | cut -c1-150 | head
@@ -149,6 +155,7 @@ echo "Pengirim berhenti dengan kode $exit_code"
 test "$exit_code" = 0
 compose exec -T web test ! -e /run/fb/heartbeat
 sql fokusbareng -e "INSERT INTO sesi_mandiri SELECT 'gladi-migrasi',uid,'satu_blok',15,NOW() - INTERVAL 15 MINUTE,NOW(),1,1,3,'selesai' FROM pengguna WHERE email='$suffix@example.test';
+ DROP TABLE aktivasi_email;
  DROP VIEW status_room;
  ALTER TABLE sesi_mandiri_berjalan DROP PRIMARY KEY, ADD PRIMARY KEY (uid), ADD UNIQUE KEY id_sesi (id_sesi),
    DROP INDEX uq_mandiri_jadwal, DROP COLUMN tanpa_jadwal;
@@ -166,6 +173,7 @@ check ready 503 unavailable
 sql fokusbareng < database/migrasi-keandalan.sql
 check ready 503 unavailable
 sql fokusbareng < database/migrasi-mandiri-lama.sql
+sql fokusbareng < database/migrasi-aktivasi.sql
 sql fokusbareng < "$tmp/legacy.sql" > "$tmp/after"
 LC_ALL=C sort "$tmp/before" > "$tmp/old"
 LC_ALL=C sort "$tmp/after" > "$tmp/new"
@@ -239,4 +247,10 @@ check ready 200 ready
 test "$before" = "$(counts fokusbareng)"
 echo "Data tetap ada setelah down dan up."
 if [ "$duel" -ne 0 ]; then exit "$duel"; fi
+export TEST_VERIFY_EMAIL=1
+compose up -d --wait web email
+base=$(url)
+check ready 200 ready
+export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
+node scripts/aktivasi-ui.mjs "$base"
 echo "Gladi selesai."

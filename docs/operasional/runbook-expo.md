@@ -33,9 +33,9 @@ services:
 ### Urutan rilis aman
 
 1. Jalankan `sh scripts/gladi.sh` di proyek terisolasi. Catat revisi, ID image web dan email yang aktif, lalu beri tag rollback unik pada kedua image sebelum build. Simpan override lama di luar repo dengan izin 0600.
-2. Jalankan `sh scripts/backup.sh`. Uji restore di MySQL terpisah. Bandingkan data, sepuluh tabel, view status_room dan trigger trg_peserta_maks_dua. Jangan mengimpor dump ke volume aktif.
+2. Jalankan `sh scripts/backup.sh`. Uji restore di MySQL terpisah. Bandingkan isi seluruh tabel, view status_room dan trigger trg_peserta_maks_dua. Jangan mengimpor dump ke volume aktif. Untuk volume sebelum aktivasi email, uji [migrasi dan izin tabel aktivasi](../../database/README.md#volume-lama) pada salinan dahulu. Setelah tidak ada sesi atau antrean reset aktif dan penulisan dihentikan, terapkan migrasi dan izin sebelum menjalankan pemeriksaan rilis.
 3. Jalankan `docker compose build web email`. Pastikan sitekey build sesuai dengan widget publik. Umumkan jeda penggunaan. Penggantian container web menghapus sesi login lokal, kunci PIN dan hitungan pembatasan. Jangan mengganti web selama expo berlangsung.
-4. Gunakan blok berikut pada Mac publik dengan Node.js. Pemeriksaan hanya membaca kondisi saat itu. Jika ada sesi baru atau permintaan reset yang sedang diproses, tunda rilis. Jangan menghapus lobi atau sesi lama.
+4. Gunakan blok berikut pada Mac publik dengan Node.js. Pemeriksaan hanya membaca kondisi saat itu. Jika ada sesi baru atau permintaan reset maupun aktivasi yang sedang diproses, tunda rilis. Jangan menghapus lobi atau sesi lama.
 
 ```sh
 sh scripts/cek-rilis.sh &&

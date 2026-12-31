@@ -119,7 +119,8 @@ try {
     }
     $data = ('aksi_' . $aksi)($input);
     if ($pakaiTransaksi) $pdo->commit();
-    if ($login) simpan_sesi_login($data['uid'], $GLOBALS['versi_login'] ?? 0);
+    if ($login && isset($data['uid'])) simpan_sesi_login($data['uid'], $GLOBALS['versi_login'] ?? 0);
+    if ($aksi === 'sesi') header('X-Verify-Email: ' . (getenv('VERIFY_EMAIL') ? '1' : '0'));
     kirim(200, ['data' => $data]);
 } catch (GalatApi $e) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();

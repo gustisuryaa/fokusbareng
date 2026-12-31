@@ -41,6 +41,33 @@ function aksi_daftar(array $in): array
     $email = strtolower(trim((string) param($in, 'email', 'string')));
     $sandi = (string) param($in, 'password', 'string');
 
+    if (getenv('VERIFY_EMAIL')) {
+        $token = (string) param($in, 'activation', 'string');
+        if ($token === '') {
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) {
+                gagal('auth/invalid-email', 'Email tidak valid.');
+            }
+            peramban_daftar();
+            limitResetRequests('aktivasi');
+            $pulse = getenv('RESET_PULSE');
+            if (!getenv('RESET_ENABLED') || ($pulse && @filemtime($pulse) < time() - 40)) {
+                gagal('email-unavailable', 'Pengiriman email belum tersedia. Coba lagi nanti.');
+            }
+            q('DELETE FROM aktivasi_email WHERE reset_diminta <= NOW(3) - INTERVAL 15 MINUTE');
+            if (q('SELECT 1 FROM pengguna WHERE email = ?', [$email])->fetchColumn()) {
+                gagal('auth/email-already-in-use', 'Pendaftaran belum berhasil. Coba masuk atau pulihkan kata sandi.');
+            }
+            q('INSERT INTO aktivasi_email (uid,email,reset_diminta) VALUES (?,?,NOW(3))
+               ON DUPLICATE KEY UPDATE uid = uid', [id_acak(28), $email]);
+            return ['pending' => true];
+        }
+        $email = q('SELECT email FROM aktivasi_email WHERE reset_hash = ?
+                    AND reset_diminta > NOW(3) - INTERVAL 15 MINUTE FOR UPDATE',
+                   [hash('sha256', $token, true)])->fetchColumn();
+        if (!$email) gagal('activation-invalid', 'Tautan tidak berlaku. Minta tautan baru melalui Daftar.');
+        q('DELETE FROM aktivasi_email WHERE email = ?', [$email]);
+    }
+
     if (mb_strlen($nama) < 1 || mb_strlen($nama) > 60) {
         gagal('invalid-argument', 'Nama harus 1 sampai 60 karakter.');
     }
@@ -53,7 +80,7 @@ function aksi_daftar(array $in): array
         gagal('auth/email-already-in-use', 'Pendaftaran belum berhasil. Coba masuk atau pulihkan kata sandi.');
     }
 
-    peramban_daftar();
+    if (!getenv('VERIFY_EMAIL')) peramban_daftar();
     $uid = id_acak(28);
     q('INSERT INTO pengguna (uid, nama, email, kata_sandi, dibuat_pada) VALUES (?, ?, ?, ?, ?)',
         [$uid, $nama, $email, password_hash($sandi, PASSWORD_DEFAULT), ke_waktu(sekarang_ms())]);
@@ -121,7 +148,7 @@ function aksi_masuk(array $in): array
     return data_akun($baris['uid']);
 }
 
-// Masuk dengan Google; akun dibuat otomatis di masuk pertama. Kunci akun adalah "sub", bukan email.
+// Pembuatan akun Google perlu pilihan daftar yang eksplisit. Kunci akun adalah "sub", bukan email.
 // Email yang sudah punya sandi tidak ditautkan ke Google: email di jalur sandi tidak diverifikasi, jadi menautkannya membuka pembajakan akun.
 // shortcut: dua permintaan pertama yang bersamaan untuk sub yang sama memicu galat unik sekali (400) dan pengguna menekan lagi; tangkap galat itu dan ulangi SELECT bila sering terjadi.
 function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
@@ -135,10 +162,13 @@ function aksi_masuk_google(array $in, ?callable $ambilKunci = null): array
     if ($baris && $baris['google_sub'] !== $klaim['sub']) {
         gagal('auth/account-exists-with-different-credential', 'Identitas Google tidak sesuai.');
     }
+    $daftar = param($in, 'mode', 'string') === 'register';
+    if ($baris && $daftar) gagal('auth/google-existing', 'Akun Google ini sudah terdaftar.');
     if (!$baris) {
         if (q('SELECT 1 FROM pengguna WHERE email = ?', [$klaim['email']])->fetch()) {
             gagal('auth/account-exists-with-different-credential', 'Email ini sudah terdaftar dengan cara masuk lain.');
         }
+        if (!$daftar) gagal('auth/google-new', 'Kamu belum memiliki akun FokusBareng.');
         peramban_daftar();
         $baris = ['uid' => id_acak(28)];
         q('INSERT INTO pengguna (uid, nama, email, google_sub, dibuat_pada) VALUES (?, ?, ?, ?, ?)',

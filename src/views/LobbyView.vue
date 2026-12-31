@@ -1,4 +1,5 @@
 <script setup>
+import SoundSettings from '@/components/ui/SoundSettings.vue'
 import TextField from '@/components/ui/TextField.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Lobi host M02 (a, b, r, n, d, c, sh) · D02 (a, r, c), tamu M21 (r, n) · D21 (r).
@@ -16,7 +17,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import RadioGroup from '@/components/ui/RadioGroup.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
-import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
+import { sound, unlockSound } from '@/composables/useCheckInSound'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { usePresence } from '@/composables/usePresence'
@@ -342,8 +343,6 @@ watch(() => props.id, (id, previous, onCleanup) => {
 }, { immediate: true })
 
 // Pilihan suara Check-In per perangkat, sama dengan Belajar Mandiri
-const sound = ref(readSoundPreference(true))
-watch(sound, saveSoundPreference)
 // Peramban baru mengizinkan bunyi setelah ada sentuhan, misalnya saat menekan "Aku siap"
 function onFirstTouch() {
   if (sound.value) unlockSound()
@@ -493,7 +492,7 @@ watch(myNotes, (saved, previous) => {
           <div class="lobby__setting lobby__setting--static">
             <span class="lobby__setting-text">
               <span id="sound-setting-m" class="body-16-semibold">Suara Check-In</span>
-              <span id="sound-setting-m-desc" class="caption-13-regular lobby__muted">Bunyi saat Check-In muncul dan duel berakhir</span>
+              <span id="sound-setting-m-desc" class="caption-13-regular lobby__muted"><SoundSettings /></span>
             </span>
             <AppSwitch v-model="sound" labelledby="sound-setting-m" describedby="sound-setting-m-desc" />
           </div>
@@ -546,7 +545,7 @@ watch(myNotes, (saved, previous) => {
         <div class="lobby__field lobby__sound">
           <span class="lobby__setting-text">
             <span id="sound-setting-d" class="caption-12-semibold lobby__muted">Suara Check-In</span>
-            <span id="sound-setting-d-desc" class="body-14-regular">Bunyi saat Check-In muncul dan duel berakhir</span>
+            <span id="sound-setting-d-desc" class="body-14-regular"><SoundSettings /></span>
           </span>
           <AppSwitch v-model="sound" labelledby="sound-setting-d" describedby="sound-setting-d-desc" />
         </div>

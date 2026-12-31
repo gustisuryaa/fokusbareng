@@ -1,8 +1,9 @@
 <script setup>
+import SoundSettings from '@/components/ui/SoundSettings.vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: M10 Belajar Mandiri, M11 Pemilihan Teknik, D07 keduanya dalam satu layar.
 // Di ponsel step menentukan bagian yang tampil; di desktop keduanya selalu tampil.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import TechniquePicker from '@/components/solo/TechniquePicker.vue'
 import AppButton from '@/components/ui/AppButton.vue'
@@ -10,7 +11,7 @@ import AppIcon from '@/components/ui/AppIcon.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
-import { readSoundPreference, saveSoundPreference, unlockSound } from '@/composables/useCheckInSound'
+import { sound, unlockSound } from '@/composables/useCheckInSound'
 import { seedSoloClock, useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
 import { END_REASON, buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
@@ -37,8 +38,6 @@ const summary = computed(() => summarizeSolo(entries.value, now.value))
 const techniqueId = ref(SOLO_RULES.defaultTechniqueId)
 const blockMin = ref(SOLO_RULES.defaultBlockMin)
 const checkIn = ref(SOLO_RULES.checkInDefault)
-const sound = ref(readSoundPreference(SOLO_RULES.checkInSoundDefault))
-watch(sound, saveSoundPreference)
 const customized = computed(() => techniqueId.value !== SOLO_RULES.defaultTechniqueId ||
   blockMin.value !== SOLO_RULES.defaultBlockMin || checkIn.value !== SOLO_RULES.checkInDefault)
 const responseSec = SOLO_RULES.checkIn.responseWindowMs / 1000
@@ -241,7 +240,7 @@ onMounted(() => {
         <div v-if="checkIn" class="solo__setting">
           <div class="solo__setting-text">
             <p id="sound-setting" class="body-16-bold">Suara Check-In</p>
-            <p id="sound-setting-desc" class="caption-13-regular solo__muted">Bunyi saat Check-In muncul dan sesi selesai.</p>
+            <p id="sound-setting-desc" class="caption-13-regular solo__muted"><SoundSettings /></p>
           </div>
           <AppSwitch v-model="sound" labelledby="sound-setting" describedby="sound-setting-desc" />
         </div>
