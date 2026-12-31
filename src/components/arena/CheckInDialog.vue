@@ -10,6 +10,7 @@ defineProps({
   secondsLeft: { type: Number, default: 0 },
   // Nomor Check-In untuk ditampilkan (mulai dari 1)
   number: { type: Number, default: 1 },
+  total: { type: Number, default: 0 },
   busy: { type: Boolean, default: false },
   status: { type: String, default: '' },
   // Belajar Mandiri tidak punya layar Hasil
@@ -28,7 +29,7 @@ defineEmits(['answer', 'see-result'])
     :dismissible="false"
   >
     <div class="checkin">
-      <p class="caption-12-semibold checkin__label">Check-In</p>
+      <p class="caption-12-semibold checkin__label">{{ total ? `Check-In ${number} dari ${total}` : 'Check-In' }}</p>
       <h2 id="checkin-title" class="heading-28 d-heading-40">{{ mode === 'ask' ? 'Masih fokus?' : 'Waktu habis' }}</h2>
       <p
         class="angka-hero-m checkin__count"
