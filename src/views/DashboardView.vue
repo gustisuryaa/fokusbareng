@@ -149,7 +149,9 @@ onMounted(() => {
   <div class="dashboard" :class="{ 'loading-data': loading && !profile }">
     <header class="dashboard__header">
       <BrandLogo class="heading-24 only-desktop" />
-      <RouterLink v-if="DATA_SOURCE === 'php'" to="/peringkat" class="demo-link body-14-semibold">Peringkat</RouterLink>
+      <RouterLink v-if="DATA_SOURCE === 'php'" to="/peringkat" class="rank-link" aria-label="Peringkat" title="Peringkat">
+        <AppIcon name="podium" :size="22" />
+      </RouterLink>
       <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
     </header>
 
@@ -209,7 +211,10 @@ onMounted(() => {
           <AppIcon name="book" :size="20" />
           Belajar mandiri
         </AppButton>
-        <RouterLink v-if="DATA_SOURCE === 'php'" class="demo-link body-14-semibold" to="/demo">Coba demo · 1–5 menit</RouterLink>
+        <AppButton v-if="DATA_SOURCE === 'php'" variant="secondary" to="/demo">
+          <AppIcon name="play" :size="20" />
+          Demo · 1–5 menit
+        </AppButton>
       </div>
 
       <div class="dashboard__side">
@@ -224,8 +229,11 @@ onMounted(() => {
               <AppIcon name="book" :size="20" />
               Belajar mandiri
             </AppButton>
+            <AppButton v-if="DATA_SOURCE === 'php'" variant="secondary" to="/demo">
+              <AppIcon name="play" :size="20" />
+              Demo · 1–5 menit
+            </AppButton>
           </div>
-          <RouterLink v-if="DATA_SOURCE === 'php'" class="demo-link body-14-semibold" to="/demo">Coba demo · 1–5 menit</RouterLink>
         </div>
 
         <section class="dashboard__record" aria-label="Rekor">
@@ -305,7 +313,19 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.demo-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--accent-amber); }
+.rank-link {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  color: var(--accent-amber);
+}
+
+.rank-link:hover, .rank-link:focus-visible {
+  background: var(--bg-pressed);
+}
 /* Ponsel dan tablet */
 .dashboard {
   display: flex;
@@ -602,7 +622,7 @@ button.dashboard__hero:active {
     padding-inline: var(--space-40);
   }
 
-  .dashboard__profile {
+  .rank-link {
     margin-left: auto;
   }
 
@@ -653,6 +673,7 @@ button.dashboard__hero:active {
 
   .dashboard__desktop-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-12);
     margin-top: var(--space-16);
   }
@@ -725,6 +746,13 @@ button.dashboard__hero:active {
 
   .dashboard__source-min {
     color: var(--text-secondary);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .dashboard__desktop-actions .app-button {
+    padding-inline: var(--space-12);
+    font-size: 14px;
   }
 }
 
