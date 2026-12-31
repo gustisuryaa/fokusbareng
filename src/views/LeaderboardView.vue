@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import { getTier } from '@/config/gameRules'
 import { getLeaderboard } from '@/services'
@@ -42,7 +43,9 @@ watch([period, retry], async ([value], [previous], cleanup) => {
   <main class="ranking">
     <header>
       <BrandLogo class="title-20" />
-      <RouterLink to="/dasbor">Kembali ke dasbor</RouterLink>
+      <RouterLink to="/dasbor" aria-label="Kembali ke dasbor" title="Kembali ke dasbor">
+        <AppIcon name="back" :size="22" />
+      </RouterLink>
     </header>
     <section class="controls" aria-label="Peringkat">
       <h1>Peringkat</h1>
@@ -98,6 +101,8 @@ watch([period, retry], async ([value], [previous], cleanup) => {
 .ranking { max-width: 1120px; margin: auto; padding: 14px 16px 18px; font-size: 14px; font-weight: 700; }
 header, .controls, .period, .podium { display: flex; align-items: center; justify-content: space-between; }
 a, button { display: grid; place-items: center; min-height: 44px; color: var(--accent-amber); font: inherit; }
+a { width: 44px; border-radius: 50%; background: var(--bg-surface); }
+a:hover, a:focus-visible { background: var(--bg-pressed); }
 button { background: transparent; border: 0; cursor: pointer; }
 button:focus-visible { outline: 2px solid white; outline-offset: 1px; }
 h1 { font-size: 28px; font-weight: 800; }
