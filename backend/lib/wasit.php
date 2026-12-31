@@ -91,12 +91,15 @@ function nilai_battle(string $id, int $now, ?array $r = null, ?array $data = nul
     $a = aturan_room($r);
     $mulai = ke_ms($r['waktu_mulai']);
     $akhir = $mulai + $r['durasi_menit'] * 60000;
-    $batas = min($now, $akhir);
+    return putusan_duel($r['uid_pembuat'], $tamu, $data ?? data_battle($id), $a, $now, $mulai, $akhir);
+}
 
-    $data ??= data_battle($id);
-    $kalahHost = kekalahan($data, $r['uid_pembuat'], $a, $now, $mulai);
+function putusan_duel(string $host, string $tamu, array $data, array $a, int $now, int $mulai, int $akhir): ?array
+{
+    $batas = min($now, $akhir);
+    $kalahHost = kekalahan($data, $host, $a, $now, $mulai);
     if ($kalahHost) {
-        $kalahHost['uid'] = $r['uid_pembuat'];
+        $kalahHost['uid'] = $host;
     }
     $kalahTamu = kekalahan($data, $tamu, $a, $now, $mulai);
     if ($kalahTamu) {
@@ -128,7 +131,7 @@ function nilai_battle(string $id, int $now, ?array $r = null, ?array $data = nul
         $kalah = $x['at'] < $y['at'] ? $x : $y;
     } else {
         $kalah = $putus[0];
-        $lain = $kalah['uid'] === $r['uid_pembuat'] ? $kalahTamu : $kalahHost;
+        $lain = $kalah['uid'] === $host ? $kalahTamu : $kalahHost;
         // Lawan juga belum menjawab Check-In yang sama dan masih punya waktu: tunggu, hasilnya bisa seri
         if ($now < $akhir && $kalah['index'] !== null && $lain && $lain['index'] === $kalah['index'] && $lain['at'] >= $batas) {
             return null;
@@ -138,7 +141,7 @@ function nilai_battle(string $id, int $now, ?array $r = null, ?array $data = nul
     $hasil = [
         'outcome' => 'win',
         'reason' => $kalah['reason'],
-        'winnerUid' => $kalah['uid'] === $r['uid_pembuat'] ? $tamu : $r['uid_pembuat'],
+        'winnerUid' => $kalah['uid'] === $host ? $tamu : $host,
         'loserUid' => $kalah['uid'],
         'at' => $kalah['at'],
     ];

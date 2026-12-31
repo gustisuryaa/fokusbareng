@@ -3,6 +3,10 @@
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 $ready = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/ready';
+if (!$ready) {
+    require_once __DIR__ . '/../lib/demo.php';
+    bersihkan_demo();
+}
 if ($ready) {
     try {
         require_once __DIR__ . '/../lib/db.php';

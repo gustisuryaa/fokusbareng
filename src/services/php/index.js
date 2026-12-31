@@ -39,7 +39,7 @@ async function rpc(aksi, params = {}, signal, retryCookie = true) {
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(userAtStart ? { 'X-FokusBareng-Uid': userAtStart.uid } : {}),
+        ...(userAtStart && aksi !== 'demo' ? { 'X-FokusBareng-Uid': userAtStart.uid } : {}),
       },
       body: JSON.stringify(params),
       signal: controller.signal,
@@ -74,7 +74,7 @@ async function rpc(aksi, params = {}, signal, retryCookie = true) {
     signal?.removeEventListener('abort', abort)
   }
   if (signal?.aborted || !body) throw OFFLINE()
-  if (currentUser !== userAtStart) {
+  if (aksi !== 'demo' && currentUser !== userAtStart) {
     throw new ServiceError(ERROR_CODES.NOT_SIGNED_IN, 'Akun berubah. Muat ulang halaman.')
   }
   if (body.error) {
@@ -344,3 +344,5 @@ export async function getServerOffset(soloId) {
   offsetMs = server - Math.round((sentAt + receivedAt) / 2)
   return offsetMs
 }
+
+export const demoAction = (params, signal) => rpc('demo', params, signal)

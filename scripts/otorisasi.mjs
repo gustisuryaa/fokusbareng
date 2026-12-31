@@ -10,7 +10,7 @@ assert(Number(new URL(base).port) > 1024 && !['8080', '8081'].includes(new URL(b
 
 const sumber = readFileSync(new URL('../backend/api/index.php', import.meta.url), 'utf8')
 const aksi = sumber.match(/const DAFTAR_AKSI = \[([^\]]+)\]/)[1].match(/[a-z_]+/g)
-const publik = ['daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'waktu_server', 'minta_reset', 'reset_sandi']
+const publik = ['demo', 'daftar', 'masuk', 'masuk_google', 'keluar', 'sesi', 'waktu_server', 'minta_reset', 'reset_sandi']
 const terlindung = aksi.filter(x => !publik.includes(x))
 const dicoba = new Set()
 
@@ -49,6 +49,7 @@ const { browser: pemulihan } = await kirim('sesi')
 await baca('minta_reset', pemulihan, { email: 'uji@example.test' })
 await tolak('reset_sandi', pemulihan, { token: 'invalid', password: 'rahasia-panjang' }, 400, 'reset-invalid')
 await tolak('masuk_google', pemulihan, {}, 503, 'auth/google-unavailable')
+await tolak('demo', pemulihan, {}, 400, 'invalid-argument')
 await tolak('tidak_terdaftar', '', {}, 404, 'not-found')
 await tolak('sesi', '', {}, 405, 'invalid-argument', { method: 'GET' })
 for (const type of ['text/plain', 'application/jsonp']) {

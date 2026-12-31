@@ -15,12 +15,13 @@ Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
 | Pemeriksaan jenis konten mencocokkan awalan teks. Server menerima array JSON sebagai masukan. | API hanya menerima POST dengan tipe media `application/json`, objek JSON maksimal 16 KiB dan kedalaman terbatas. Bila ada, Origin harus cocok dengan skema dan host, dan Sec-Fetch-Site harus bernilai `same-origin`. |
 | Batas gagal login membaca dan menulis penghitung secara terpisah. | Penguncian berkas mencakup pemeriksaan dan pembaruan satu akun. Setelah lima kegagalan, percobaan berikutnya menerima 429 dan Retry-After sampai jendela lima menit berakhir. |
 
-## Matriks 29 aksi
+## Matriks 30 aksi
 
-Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Delapan aksi pertama dapat dipanggil tanpa login. Sebanyak 21 aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
+Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Sembilan aksi pertama dapat dipanggil tanpa login. Sebanyak 21 aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
 
 | Aksi | Pemanggil | Batas data atau tindakan |
 |---|---|---|
+| `demo` | Tamu atau pengguna yang sudah masuk | Identitas sementara per tab, terpisah dari sesi PHP. Kode undangan hanya untuk bergabung. Hanya host dapat memulai duel. Notes pemenang hanya dikirim ke lawan yang kalah. Server menetapkan jadwal dan hasil. |
 | `daftar` | Publik | Maksimal 3 akun baru per 5 menit per cookie peramban, termasuk pendaftaran Google. Nama 1–60 karakter, sandi minimal 15 karakter dan maksimal 72 byte. |
 | `masuk` | Publik | Sandi harus cocok dengan akun. Akun lama tetap bisa masuk dengan sandi 6–14 karakter. Penghitung memakai email akun yang tersimpan. |
 | `masuk_google` | Publik | Hanya jika diaktifkan. Verifikasi token dan cocokkan identitas Google secara persis. Tidak menautkan akun hanya berdasarkan email. |

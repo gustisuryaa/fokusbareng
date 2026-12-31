@@ -4,6 +4,11 @@ import { authStore, isSignedIn, waitForAuth } from '@/stores/authStore'
 
 const routes = [
   {
+    path: '/demo',
+    name: 'demo',
+    component: () => import('@/views/DemoView.vue'),
+  },
+  {
     // Halaman pertama untuk tamu (Figma: Landing page v2, L01/L02). Pemain yang sudah masuk diarahkan ke Dasbor.
     path: '/',
     name: 'landing',
@@ -173,6 +178,7 @@ watch(
 
 // Judul tab per halaman supaya riwayat peramban dan pembaca layar bisa membedakan halaman
 const TITLES = {
+  demo: 'Demo Expo',
   login: 'Masuk',
   forgot: 'Lupa kata sandi',
   reset: 'Atur kata sandi',

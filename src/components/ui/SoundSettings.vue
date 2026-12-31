@@ -54,7 +54,7 @@ async function preview(play) {
 
 <style scoped>
 .sound-link, .settings > div { display:flex; align-items:center; gap:8px; min-height:44px }
-.sound-link { display:inline-flex; color:var(--accent-amber); padding:0 8px }
+.sound-link { background:transparent; border:0; display:inline-flex; color:var(--accent-amber); padding:0 8px }
 .sound-link:disabled { color:var(--text-secondary) }
 .settings { display:grid; gap:8px; text-align:left }
 .settings > div { justify-content:space-between }

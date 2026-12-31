@@ -11,7 +11,9 @@ Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web 
 
 ## Panduan penilaian
 
-Untuk mencoba duel dalam tiga menit, gunakan dua akun di dua browser. Setelah masuk, pembuat room membuka [dasbor mode demo](https://fokusbareng.my.id/dasbor?mode=demo), memilih **Buat room**, lalu membagikan tautan dan PIN enam digit kepada lawan. Kedua pemain mengisi Notes, menyatakan siap dan menjawab Check-In hingga waktu habis. Jika keduanya bertahan, hasilnya seri. Mode demo tidak menambah poin.
+**Tamu Expo** bisa membuka [Coba demo](https://fokusbareng.my.id/demo) dari beranda, Dasbor, atau [QR untuk dicetak](public/demo-expo.png) setelah versi ini dipasang. Pilih Buat room, Gabung atau Mandiri. Gunakan nama panggilan dan pilih 1, 3 atau 5 menit. Bagikan kode delapan karakter atau tautan untuk duel. Data tamu kedaluwarsa otomatis di server web dan tidak masuk ke MySQL. Cek dengan `sh scripts/gladi.sh --demo` di lingkungan uji.
+
+Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browser. Setelah masuk, pembuat room membuka [dasbor mode demo](https://fokusbareng.my.id/dasbor?mode=demo), memilih **Buat room**, lalu membagikan tautan dan PIN enam digit kepada lawan. Kedua pemain mengisi Notes, menyatakan siap dan menjawab Check-In hingga waktu habis. Jika keduanya bertahan, hasilnya seri. Mode demo tidak menambah poin.
 
 | Aspek | Bahan yang bisa diperiksa |
 |---|---|

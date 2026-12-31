@@ -10,7 +10,7 @@ case "${1:-}" in
   --expo) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml:$root/docker/compose.expo-test.yml" ;;
   --turnstile) export COMPOSE_FILE="$COMPOSE_FILE:$root/docker/compose.turnstile-test.yml" ;;
   --activation) export TEST_VERIFY_EMAIL=1 ;;
-  ''|--rooms) ;;
+  ''|--rooms|--demo|--demo-load) ;;
   *) exit 2 ;;
 esac
 export RESEND_API_KEY=local-test COMPOSE_PROFILES=email COMPOSE_DISABLE_ENV_FILE=1 COMPOSE_PATH_SEPARATOR=:
@@ -45,7 +45,23 @@ compose up -d --no-deps --wait web
 compose exec -T web sh -ec 'test "$DB_USER" = fb_web'
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
-if [ "${1:-}" = --activation ]; then
+if [ "${1:-}" = --demo-load ]; then
+  node scripts/demo-load.mjs "$base"
+  exit 0
+elif [ "${1:-}" = --demo ]; then
+  export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
+  node scripts/demo-ui.mjs "$base"
+  # Hanya berkas di container uji. Percepat kedaluwarsa untuk memeriksa pembersihan.
+  compose exec -T web php -r '
+    $files = glob("/tmp/fb-demo-????????.json");
+    if (!$files) exit(1);
+    foreach ($files as $file) if (!touch($file, time() - 1)) exit(1);
+  '
+  curl -fsS "$base/api/health" >/dev/null
+  compose exec -T web php -r 'exit(glob("/tmp/fb-demo-????????.json") ? 1 : 0);'
+  echo "Berkas tamu kedaluwarsa dibersihkan."
+  exit 0
+elif [ "${1:-}" = --activation ]; then
   compose up -d --build --wait email
   export NODE_PATH="${NODE_PATH:-$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules}"
   node scripts/aktivasi-ui.mjs "$base"
@@ -117,6 +133,7 @@ if [ -z "${PHP_BIN:-}" ] && ! command -v php >/dev/null; then
     if [ -x "$php" ]; then export PHP_BIN="$php"; fi
   done
 fi
+"${PHP_BIN:-php}" backend/tests/uji_demo.php
 FB_TEST_DB=1 npm test
 compose up -d --build --wait email
 compose exec -T email sh -ec 'test "$DB_USER" = fb_email'

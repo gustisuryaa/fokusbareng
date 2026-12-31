@@ -1,4 +1,5 @@
 <script setup>
+import { DATA_SOURCE } from '@/services'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Landing page v3 (section 223:1017): L01 v3 desktop 1440, L01t tablet 768, L02 v3 ponsel 390, L02m menu terbuka.
 // Pengguna yang sudah masuk diarahkan router ke Dasbor.
@@ -285,11 +286,13 @@ function tierBadgeSize(tierId) {
             Buat room, undang teman, dan jawab Check-In acak sampai waktu habis. Yang kalah menjalankan Notes pemenang.
           </p>
           <div class="landing__cta">
-            <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
-            <AppButton variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
+            <AppButton v-if="DATA_SOURCE === 'php'" to="/demo">Coba demo</AppButton>
+            <AppButton :variant="DATA_SOURCE === 'php' ? 'secondary' : 'primary'" :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
+            <AppButton v-if="DATA_SOURCE !== 'php'" variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
           </div>
           <p class="caption-13-regular landing__muted">
-            Untuk mahasiswa Informatika UII · Tanpa instalasi
+            <template v-if="DATA_SOURCE === 'php'">Demo 1 menit tanpa akun · <a href="#cara-main" class="demo-link">Lihat cara main</a></template>
+            <template v-else>Untuk mahasiswa Informatika UII · Tanpa instalasi</template>
           </p>
         </div>
         <ArenaPreview class="landing__visual" />
@@ -507,7 +510,7 @@ function tierBadgeSize(tierId) {
         <p class="caption-13-regular landing__muted landing__footer-data">
           Kami menyimpan nama tampilan dan email, serta hash kata sandi untuk akun email atau ID Google untuk akun Google. Riwayat duel dan sesi belajar mandiri
           disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database MySQL dan hanya dipakai untuk
-          FokusBareng. Resend memproses alamat email untuk mengirim tautan aktivasi dan pemulihan. Pengaturan suara tersimpan di browser ini.
+          FokusBareng. Resend memproses alamat email untuk mengirim tautan aktivasi dan pemulihan. Pengaturan suara tersimpan di browser ini. Nama dan Notes demo tamu disimpan sementara di luar database akun. Room kedaluwarsa setelah 10 menit di lobi atau 15 menit sejak sesi dimulai.
         </p>
         <p class="caption-13-regular landing__muted landing__footer-data">
           Untuk mencegah spam, kami menggunakan Cloudflare Turnstile saat kamu mendaftar dengan email,
@@ -526,6 +529,7 @@ function tierBadgeSize(tierId) {
 </template>
 
 <style scoped>
+.demo-link { color: var(--accent-amber); }
 .landing {
   --landing-gutter: var(--space-20);
   --landing-band: 64px;

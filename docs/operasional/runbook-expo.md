@@ -49,7 +49,7 @@ curl -fsS --max-time 10 https://fokusbareng.my.id/api/ready
 ## Undangan dan batas anti-spam di versi PHP dengan PIN
 
 - Pasang QR halaman utama. Host membagikan tautan langsung ke lawan dan menyampaikan PIN enam digit secara terpisah. Jangan proyeksikan layar host. PIN hilang setelah tamu masuk. Peserta yang memuat ulang tidak perlu mengetik PIN lagi.
-- Peramban yang sama bisa membuat 3 akun dalam 5 menit, termasuk akun Google baru. Keluar dari akun tidak menghapus hitungan. Gunakan perangkat masing-masing atau akun demo yang sudah tersedia di laptop bersama.
+- Peramban yang sama bisa membuat 3 akun dalam 5 menit, termasuk akun Google baru. Keluar dari akun tidak menghapus hitungan. Gunakan perangkat masing-masing atau mode tamu di `/demo`. Pada perangkat bersama, pakai profil tanpa akun pribadi dan tutup tab setelah giliran selesai.
 - Setelah pembaruan anti-spam 27 Desember terpasang, satu peramban mendapat 12 percobaan gabungan untuk masuk, masuk Google dan daftar per menit. Permintaan email pemulihan dan penggantian sandi masing-masing mendapat 5 percobaan per menit. Batas darurat server tetap 120 per menit per aksi pemulihan untuk seluruh pengguna.
 - Untuk Mandiri, tiap akun mendapat 10 permintaan mulai atau ganti per menit dan 10 permintaan lanjut secara terpisah. Permintaan gagal juga dihitung. Batas ini tidak mencakup Check-In atau penyimpanan hasil.
 - Setiap akun bisa membuat 5 room dan mengirim 6 PIN dalam satu menit. Tunggu sesuai pesan jika batas tercapai. Membuka tautan tanpa mengirim PIN tidak dihitung.
@@ -164,9 +164,25 @@ Gunakan satu host aktif jika dua database berdiri sendiri. [Cloudflare bisa mene
 5. Di tab terminal lain: `caffeinate -dims`. Biarkan jalan sepanjang expo. Jangan tutup layar laptop: laptop tetap tidur bila layar ditutup.
 6. Dasbor Cloudflare, halaman Tunnels: `fokusbareng-expo` harus **Healthy**.
 
-### Cek alamat dan akun sebelum membagikan QR
+### Demo tamu di booth
 
-Gunakan `https://fokusbareng.my.id/dasbor?mode=demo`. Apache mengarahkan pengunjung HTTP dan www ke alamat HTTPS utama melalui 308. Cloudflare dapat mengalihkan lebih dulu. Uji tanpa akun dari laptop, lalu pindai QR dengan jaringan seluler.
+Pastikan versi yang menyediakan `/demo` sudah terpasang sebelum mencetak [QR Expo](../../public/demo-expo.png). Pindai dari dua perangkat. Pastikan halaman menampilkan **Coba FokusBareng** tanpa kewajiban masuk. Untuk satu pengunjung, pilih **Mandiri**. Untuk dua pengunjung, host memilih **Buat room** dan membagikan kode delapan karakter atau tautan. Lawan memilih **Gabung**. Tulis Notes sebelum masuk lobi. Host menekan **Mulai duel** setelah kedua nama tampil.
+
+| Durasi | Jumlah Check-In | Waktu menjawab |
+|---|---|---|
+| 1 menit | 2 | 8 detik |
+| 3 menit | 3 | 15 detik |
+| 5 menit | 5 | 20 detik |
+
+Usai sesi, pilih **Main lagi** untuk mengulang atau **Selesai** untuk kembali. Pada perangkat bersama, jangan masuk dengan akun pribadi. Hindari informasi pribadi pada nama dan Notes.
+
+Identitas acak disimpan dalam sessionStorage per tab agar muat ulang bisa melanjutkan sesi. Server menyimpan demo di berkas privat sementara dalam satu container web. Akses berakhir 10 menit setelah lobi dibuat atau 15 menit setelah timer mulai. Pemeriksaan kesehatan Docker membersihkan berkas kedaluwarsa setiap 5 detik selama web berjalan. Penggantian container memutus demo. Tunggu sampai pengunjung selesai sebelum rilis. Tidak ada migrasi MySQL untuk mode tamu.
+
+Jalankan `sh scripts/gladi.sh --demo` untuk uji Chrome terpisah, `sh scripts/gladi.sh --demo-load` untuk 25 duel tamu bersamaan, dan `sh scripts/gladi.sh` untuk regresi aplikasi. Periksa juga alur akun lama di bawah ini.
+
+### Cek mode tiga menit untuk akun pribadi
+
+Untuk pengujian akun terdaftar, gunakan `https://fokusbareng.my.id/dasbor?mode=demo`. Apache mengarahkan pengunjung HTTP dan www ke alamat HTTPS utama melalui 308. Cloudflare dapat mengalihkan lebih dulu. Pastikan tautan mengarahkan pengguna tanpa sesi ke halaman masuk.
 
 ```sh
 curl -sS -L --max-redirs 3 -o /dev/null -w '%{http_code} %{url_effective}\n' 'http://www.fokusbareng.my.id/dasbor?mode=demo'
@@ -234,7 +250,7 @@ sh scripts/backup.sh
 
 `sh scripts/gladi.sh` memakai proyek Compose acak, port lokal dinamis dan volume uji baru. Tunnel tidak dinyalakan. Siapkan Docker Desktop dengan Compose yang mendukung `!override`, PHP 8.3 dengan pdo_mysql dan mbstring, Node 24 dan paket dari `npm ci`. Skrip otomatis mencari PHP di MAMP bila perintah php tidak ditemukan.
 
-Skrip memeriksa [otorisasi 29 aksi](../pengujian/otorisasi-backend.md) dengan tiga akun sintetis. Delapan aksi terbuka untuk publik. Pastikan muncul `Otorisasi: 29 aksi, 21 wajib login, 3 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
+Skrip memeriksa [otorisasi 30 aksi](../pengujian/otorisasi-backend.md) dengan enam akun sintetis. Sembilan aksi terbuka untuk publik. Pastikan muncul `Otorisasi: 30 aksi, 21 wajib login, 6 akun uji.` Tahap berikutnya menguji duel demo dua sesi dengan satu Check-In terlewat, beban 10, 20 dan 50 peserta, impor SQL ke database kosong, penghentian layanan dan ketahanan volume. Periksa jumlah permintaan, p95 dan maksimum. P95 berarti 95% permintaan selesai dalam waktu itu atau lebih cepat. Batas waktu satu permintaan adalah 5 detik. Uji beban berlangsung singkat di localhost. Catat juga hasil uji jaringan lokasi.
 
 Gladi juga memeriksa halaman login phpMyAdmin, koneksi dari container itu ke tabel pengguna, pengalihan HTTP dan www termasuk parameter undangan, serta profil akun sintetis dengan cookie yang sama setelah stop/start MySQL dan web. Untuk demo langsung ikuti [urutan SJK](#uji-sjk-dan-laptop-windows) pada laptop latihan.
 

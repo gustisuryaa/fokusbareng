@@ -16,7 +16,7 @@ import { useTierProgress } from '@/composables/useTierProgress'
 import { showToast } from '@/composables/useToast'
 import { NORMAL_RULES, SOLO_RULES, resolveMode } from '@/config/gameRules'
 import { formatDuration } from '@/domain/solo'
-import { createRoom, ERROR_CODES, getProfile, signOut } from '@/services'
+import { DATA_SOURCE, createRoom, ERROR_CODES, getProfile, signOut } from '@/services'
 import { authStore } from '@/stores/authStore'
 
 const route = useRoute()
@@ -208,6 +208,7 @@ onMounted(() => {
           <AppIcon name="book" :size="20" />
           Belajar mandiri
         </AppButton>
+        <RouterLink v-if="DATA_SOURCE === 'php'" class="demo-link body-14-semibold" to="/demo">Coba demo · 1–5 menit</RouterLink>
       </div>
 
       <div class="dashboard__side">
@@ -223,6 +224,7 @@ onMounted(() => {
               Belajar mandiri
             </AppButton>
           </div>
+          <RouterLink v-if="DATA_SOURCE === 'php'" class="demo-link body-14-semibold" to="/demo">Coba demo · 1–5 menit</RouterLink>
         </div>
 
         <section class="dashboard__record" aria-label="Rekor">
@@ -302,6 +304,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.demo-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; color: var(--accent-amber); }
 /* Ponsel dan tablet */
 .dashboard {
   display: flex;
