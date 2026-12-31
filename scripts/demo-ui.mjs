@@ -41,9 +41,16 @@ try {
   await b.goto(base+'/demo')
   for (const p of [a,b,s]) {
     await p.getByLabel('Nama panggilan').waitFor()
+    await p.locator('.app-splash').waitFor({state:'detached'})
     assert(await p.evaluate(()=>document.documentElement.scrollWidth <= innerWidth))
   }
+  for (const width of [320,390,768,900,1024,1440]) {
+    await a.setViewportSize({width,height:820})
+    assert(await a.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), 'Form meluber pada '+width)
+  }
+  await a.setViewportSize({width:375,height:820})
   await a.screenshot({path:dir+'/form.png',fullPage:true})
+  await b.screenshot({path:dir+'/desktop.png',fullPage:true})
   const before = snapshot()
   const host = { token:token(), name:'Host', action:'create', minutes:3 }
   const test = async (p,data) => rpc(p, 'demo',data)
@@ -162,10 +169,17 @@ try {
   await b.getByRole('timer').waitFor()
   await b.context().setOffline(true)
   await b.locator('.demo [role=alert]').waitFor()
+  const timer = b.getByRole('timer')
+  const offlineTime = await timer.innerText()
+  await b.getByText('Perkiraan sisa waktu').waitFor()
+  await b.waitForFunction(previous => document.querySelector('[role=timer]')?.textContent !== previous, offlineTime, {timeout:3000})
+  assert(await timer.isVisible())
+  await b.screenshot({path:dir+'/offline.png',fullPage:true})
   await heading(a,'Kamu menang!')
   await b.context().setOffline(false)
   await heading(b,'Kamu kalah')
-  for (const p of [a,b]) await p.getByText(/Koneksi terputus terlalu lama/).waitFor()
+  await a.getByText(/Koneksi lawan terputus terlalu lama/).waitFor()
+  await b.getByText(/Koneksi terputus terlalu lama/).waitFor()
   console.log('Koneksi putus melewati toleransi, hasil sinkron setelah tersambung kembali.')
   assert.equal((await rpc(s,'sesi')).data.uid,account.uid)
   assert.equal((await rpc(a,'sesi')).data,null)

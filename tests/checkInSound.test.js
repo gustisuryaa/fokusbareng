@@ -5,6 +5,25 @@ afterEach(() => {
   vi.resetModules()
 })
 
+it('setelah muat ulang, suara baru ditandai siap jika browser mengizinkan resume', async () => {
+  let allowed = false
+  vi.stubGlobal('localStorage', { getItem: key => key === 'fokusbareng:checkin-volume' ? '35' : null })
+  vi.stubGlobal('window', { webkitAudioContext: class {
+    state = 'suspended'
+    async resume() {
+      if (!allowed) throw new Error('Interaksi diperlukan')
+      this.state = 'running'
+    }
+  } })
+  const audio = await import('../src/composables/useCheckInSound')
+  expect(await audio.unlockSound()).toBe(false)
+  expect(audio.audioReady.value).toBe(false)
+  allowed = true
+  expect(await audio.unlockSound()).toBe(true)
+  expect(audio.audioReady.value).toBe(true)
+  expect(audio.volume.value).toBe(35)
+})
+
 it('mempertahankan pilihan lama, membatasi volume dan memisahkan bunyi selesai', async () => {
   const saved = new Map([['fokusbareng:checkin-sound', 'off'], ['fokusbareng:checkin-volume', '120']])
   vi.stubGlobal('localStorage', { getItem: key => saved.get(key) ?? null, setItem: (key, value) => saved.set(key, value) })
