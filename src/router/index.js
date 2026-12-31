@@ -111,6 +111,15 @@ if (import.meta.env.DEV) {
   })
 }
 
+if ((import.meta.env.VITE_DATA_SOURCE || 'php') === 'php') {
+  routes.push({
+    path: '/peringkat',
+    name: 'leaderboard',
+    component: () => import('@/views/LeaderboardView.vue'),
+    meta: { requiresAuth: true },
+  })
+}
+
 routes.push({ path: '/:pathMatch(.*)*', redirect: '/' })
 
 // Dari halaman lain (misalnya Daftar ke /#data) halaman tujuan baru terpasang setelah transisi, jadi anchor ditunggu dulu
@@ -184,6 +193,7 @@ const TITLES = {
   reset: 'Atur kata sandi',
   register: 'Daftar',
   dashboard: 'Dasbor',
+  leaderboard: 'Peringkat',
   solo: 'Belajar Mandiri',
   'solo-technique': 'Pilih Teknik Belajar',
   'solo-session': 'Sesi Belajar Mandiri',

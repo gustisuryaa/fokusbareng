@@ -19,6 +19,7 @@ export const {
   signOut,
   onAuthChange,
   getProfile,
+  getLeaderboard,
   getPlayerName,
   createRoom,
   openRoom,

@@ -521,6 +521,25 @@ try {
     sama($profil['lastMatch']['at'], max(array_column($history, 'at')));
     ok('agregat profil cocok dengan riwayat dan melewatkan demo');
 
+    harus_gagal('auth/not-signed-in', fn () => sebagai(null, 'peringkat'));
+    harus_gagal('invalid-argument', fn () => sebagai($A, 'peringkat', ['period' => 'day']));
+    $all = sebagai($A, 'peringkat', ['period' => 'all']);
+    sama($all['me']['points'], $profil['duelPoints'] + $profil['soloPoints']);
+    sama($all['me'], $all['top'][$all['me']['rank'] - 1]);
+    $awalPeringkat = sebagai($C, 'peringkat');
+    $batas = $awalPeringkat['weekStart'];
+    sama(gmdate('N H:i', $batas / 1000 + 7 * 3600), '1 00:00');
+    $totalAwal = sebagai($C, 'peringkat', ['period' => 'all'])['me']['points'] ?? 0;
+    foreach ([-1, 0] as $offset) {
+        $akhir = $batas + $offset;
+        q("INSERT INTO sesi_mandiri (id_sesi, uid, teknik, menit_fokus, waktu_mulai, waktu_selesai, selesai_penuh, check_in_aktif, poin_didapat)
+            VALUES (?, ?, 'pomodoro', 25, ?, ?, 1, 1, 5)", [id_acak(20), $C, ke_waktu($akhir - 1500000), ke_waktu($akhir)]);
+    }
+    $minggu = sebagai($C, 'peringkat')['me'];
+    sama([$minggu['points'], $minggu['total']], [($awalPeringkat['me']['points'] ?? 0) + 5,
+        $totalAwal + 10]);
+    ok('peringkat mengikuti profil, gelar kumulatif dan batas Senin WIB');
+
     // ---------- Room acak untuk uji kesetaraan wasit (dibandingkan dengan referee.js oleh uji-wasit.mjs) ----------
     $kasus = [];
     $rnd = fn ($n) => random_int(0, $n - 1);

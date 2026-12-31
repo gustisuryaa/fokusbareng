@@ -369,3 +369,43 @@ function aksi_poin_room(array $in): ?array
     }
     return riwayat($saya, $id)[$id] ?? null;
 }
+
+// Poin periode menentukan posisi. Gelar selalu mengikuti total pada profil.
+function aksi_peringkat(array $in): array
+{
+    $uid = uid_wajib();
+    $period = $in['period'] ?? 'week';
+    if (!in_array($period, ['week', 'all'], true)) gagal('invalid-argument', 'Periode tidak valid.');
+    $week = new DateTimeImmutable('monday this week midnight', new DateTimeZone('Asia/Jakarta'));
+    $start = $period === 'week' ? gmdate('Y-m-d H:i:s', $week->getTimestamp()) : '1000-01-01 00:00:00';
+    $rows = q("WITH sesi AS (
+        SELECT p.uid, p.poin_didapat AS poin, r.waktu_selesai AS akhir,
+            LEAST(r.durasi_menit, TIMESTAMPDIFF(MINUTE, r.waktu_mulai, r.waktu_selesai)) AS menit
+        FROM peserta_room p JOIN room r ON r.id_room = p.id_room
+        WHERE r.mode = 'normal' AND r.status = 'selesai'
+        UNION ALL
+        SELECT uid, poin_didapat, waktu_selesai, menit_fokus FROM sesi_mandiri
+    ), total AS (
+        SELECT uid, SUM(poin) AS sepanjang, SUM(IF(akhir >= ?, poin, 0)) AS skor,
+            SUM(IF(akhir >= ?, menit, 0)) AS fokus
+        FROM sesi GROUP BY uid HAVING skor > 0
+    ), urutan AS (
+        SELECT *, ROW_NUMBER() OVER (ORDER BY skor DESC, fokus DESC, uid) AS posisi FROM total
+    )
+    SELECT u.nama, t.posisi, t.skor, t.sepanjang, t.uid = ? AS saya
+    FROM urutan t JOIN pengguna u ON u.uid = t.uid
+    WHERE t.posisi <= 50 OR t.uid = ? ORDER BY t.posisi", [$start, $start, $uid, $uid]);
+    $top = [];
+    $me = null;
+    foreach ($rows as $r) {
+        $entry = [
+            'rank' => (int) $r['posisi'],
+            'name' => $r['saya'] ? 'Kamu' : (str_contains($r['nama'], '@') ? 'Pemain' : explode(' ', trim($r['nama']))[0]),
+            'points' => (int) $r['skor'],
+            'total' => (int) $r['sepanjang'],
+        ];
+        if ($r['saya']) $me = $entry;
+        if ($entry['rank'] <= 50) $top[] = $entry;
+    }
+    return ['top' => $top, 'me' => $me, 'weekStart' => $week->getTimestamp() * 1000];
+}

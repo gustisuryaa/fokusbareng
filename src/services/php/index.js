@@ -171,6 +171,8 @@ export function onAuthChange(callback) {
 
 export const getPlayerName = (uid) => rpc('nama_pengguna', { p_uid: uid })
 
+export const getLeaderboard = (period, signal) => rpc('peringkat', { period }, signal)
+
 export async function getProfile(uid) {
   if (uid !== currentUser?.uid) return { name: await getPlayerName(uid) }
   return completeProfile(await rpc('profil_saya'))

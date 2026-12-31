@@ -149,6 +149,7 @@ onMounted(() => {
   <div class="dashboard" :class="{ 'loading-data': loading && !profile }">
     <header class="dashboard__header">
       <BrandLogo class="heading-24 only-desktop" />
+      <RouterLink v-if="DATA_SOURCE === 'php'" to="/peringkat" class="demo-link body-14-semibold">Peringkat</RouterLink>
       <ProfileMenu class="dashboard__profile" :busy="signingOut" :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
     </header>
 
