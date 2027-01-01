@@ -131,7 +131,11 @@ onBeforeUnmount(() => {
     <div class="preview__controls">
       <p class="preview__hint body-14-semibold">
         <i class="preview__dot" aria-hidden="true" />
-        Coba jawab Check-In dalam {{ RESPONSE_SEC }} detik.
+        <template v-if="phase === 'recorded'">Check-In tercatat. Kamu aman.</template>
+        <template v-else-if="phase === 'timeout'">Waktu habis. Coba lagi di ponsel.</template>
+        <template v-else-if="paused">Simulasi dijeda.</template>
+        <template v-else-if="!sheetOpen">Tunggu Check-In muncul di ponsel.</template>
+        <template v-else>Tekan “Masih fokus” dalam {{ RESPONSE_SEC }} detik.</template>
       </p>
       <button
         v-if="!reducedMotion"
@@ -158,6 +162,9 @@ onBeforeUnmount(() => {
 }
 
 .preview__devices {
+  --timer-center: 50% 38%;
+  background: radial-gradient(ellipse 56% 60% at var(--timer-center),
+    color-mix(in srgb, var(--accent-amber) 12%, transparent), transparent);
   display: flex;
   justify-content: center;
   width: 100%;
@@ -169,7 +176,7 @@ onBeforeUnmount(() => {
 }
 
 .preview__phone {
-  width: min(280px, 74%);
+  width: min(300px, 80%);
 }
 
 .preview__checkin-area {
@@ -184,7 +191,7 @@ onBeforeUnmount(() => {
 
 .preview__controls {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-8);
@@ -193,7 +200,7 @@ onBeforeUnmount(() => {
 .preview__pause {
   display: inline-flex;
   align-items: center;
-  min-width: 120px;
+  min-width: 112px;
   justify-content: center;
   min-height: var(--tap-min);
   padding-inline: var(--space-20);
@@ -212,6 +219,12 @@ onBeforeUnmount(() => {
   outline-offset: var(--focus-ring-offset);
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .preview__pause {
+    transition: background-color var(--motion-fast) var(--ease-out);
+  }
+}
+
 @media (hover: hover) {
   .preview__pause:hover {
     background-color: var(--bg-elevated);
@@ -223,9 +236,8 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--space-8);
   margin: 0;
-  padding: var(--space-12) var(--space-16);
-  background-color: var(--accent-amber-tint);
-  border-radius: var(--radius-pill);
+  min-height: var(--tap-min);
+  text-wrap: pretty;
 }
 
 .preview__dot {
@@ -243,10 +255,14 @@ onBeforeUnmount(() => {
   }
 
   .preview__controls {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-16);
     justify-content: flex-start;
   }
 
   .preview__devices {
+    --timer-center: 47% 44%;
     position: relative;
     display: block;
     padding-block: 0 9%;
@@ -254,14 +270,14 @@ onBeforeUnmount(() => {
 
   .preview__tablet {
     display: block;
-    width: 92%;
+    width: 94%;
   }
 
   .preview__phone {
     position: absolute;
     right: 0;
     bottom: 0;
-    width: 28%;
+    width: 30%;
     /* Ponsel berada di depan tablet: satu-satunya bayangan di hero, penanda lapisan */
     filter: drop-shadow(var(--shadow-menu));
   }

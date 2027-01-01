@@ -1,5 +1,6 @@
 <script setup>
 import { DATA_SOURCE } from '@/services'
+import { expo } from '../../backend/aturan.json'
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Landing page v3 (section 223:1017): L01 v3 desktop 1440, L01t tablet 768, L02 v3 ponsel 390, L02m menu terbuka.
 // Pengguna yang sudah masuk diarahkan router ke Dasbor.
@@ -168,14 +169,14 @@ const steps = [
     stageBody: `Tantangan maksimal ${rules.notes.maxLength} karakter. Lawan baru bisa membacanya setelah hasil keluar.`,
   },
   {
-    title: 'Jaga fokus',
+    title: 'Jawab Check-In',
     body: `Layar harus tetap menyala. Check-In muncul acak dan wajib dijawab dalam ${responseSec} detik.`,
     preview: 'checkin',
     stageTitle: 'Check-In di Arena',
     stageBody: `Check-In muncul acak. Tekan “Masih fokus” dalam ${responseSec} detik.`,
   },
   {
-    title: 'Hasil duel',
+    title: 'Lihat hasil duel',
     body: 'Yang kalah menjalankan Notes pemenang. Jika keduanya bertahan, hasilnya seri.',
     preview: 'result',
     stageTitle: 'Hasil dan Notes pemenang',
@@ -281,19 +282,20 @@ function tierBadgeSize(tierId) {
     <main id="main-content">
       <section ref="heroEl" class="landing__hero landing__wrap" aria-labelledby="hero-title">
         <div class="landing__hero-text">
-          <h1 id="hero-title" class="heading-40 d-display-56 d-display-fluid">Fokus bareng teman. Yang lengah duluan, kalah.</h1>
+          <h1 id="hero-title" class="heading-40 d-display-56 d-display-fluid"><span>Fokus bareng teman.</span> Yang lengah duluan, kalah.</h1>
           <p class="body-16-regular landing__muted landing__lead">
-            Buat room, undang teman, dan jawab Check-In acak sampai waktu habis. Yang kalah menjalankan Notes pemenang.
+            Ajak satu teman belajar. Di duel biasa, kamu punya {{ responseSec }} detik untuk menjawab setiap Check-In. Yang kalah menjalankan tantangan pemenang.
           </p>
           <div class="landing__cta">
-            <AppButton v-if="DATA_SOURCE === 'php'" to="/demo">Coba demo</AppButton>
-            <AppButton :variant="DATA_SOURCE === 'php' ? 'secondary' : 'primary'" :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
-            <AppButton v-if="DATA_SOURCE !== 'php'" variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
+            <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
+            <AppButton v-if="DATA_SOURCE === 'php'" variant="secondary" to="/demo">Coba demo</AppButton>
+            <AppButton v-else variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
           </div>
-          <p class="caption-13-regular landing__muted">
-            <template v-if="DATA_SOURCE === 'php'">Demo 1 menit tanpa akun · <a href="#cara-main" class="demo-link">Lihat cara main</a></template>
-            <template v-else>Untuk mahasiswa Informatika UII · Tanpa instalasi</template>
+          <p v-if="DATA_SOURCE === 'php'" class="landing__demo-info caption-13-regular landing__muted">
+            Demo tanpa akun
+            <a href="#cara-main" class="demo-link body-14-semibold">Lihat cara main</a>
           </p>
+          <p v-else class="caption-13-regular landing__muted">Untuk mahasiswa Informatika UII · Tanpa instalasi</p>
         </div>
         <ArenaPreview class="landing__visual" />
       </section>
@@ -464,10 +466,12 @@ function tierBadgeSize(tierId) {
         <div class="landing__wrap landing__final-inner">
           <h2 id="final-title" class="heading-28 d-heading-48">Siap adu fokus?</h2>
           <p class="body-14-regular d-body-16-regular landing__muted">
-            Buat room sekarang dan kirim tautannya ke teman sekelas.
+            <template v-if="DATA_SOURCE === 'php'">Di demo satu menit, kamu punya {{ expo[1].seconds }} detik untuk menjawab setiap Check-In.</template>
+            <template v-else>Buat room sekarang dan kirim tautannya ke teman sekelas.</template>
           </p>
           <div class="landing__final-cta">
-            <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
+            <AppButton v-if="DATA_SOURCE === 'php'" to="/demo">Coba demo sekarang</AppButton>
+            <AppButton v-else :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
           </div>
         </div>
       </section>
@@ -529,7 +533,32 @@ function tierBadgeSize(tierId) {
 </template>
 
 <style scoped>
-.demo-link { color: var(--accent-amber); }
+.landing__hero-text .landing__demo-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-16);
+  margin-top: calc(-1 * var(--space-12));
+}
+
+.demo-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--text-primary);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--text-secondary);
+}
+
+.demo-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--accent-amber);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.demo-link:hover {
+  text-decoration-color: var(--accent-amber);
+}
+
 .landing {
   --landing-gutter: var(--space-20);
   --landing-band: 64px;
@@ -786,6 +815,26 @@ function tierBadgeSize(tierId) {
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
+}
+
+.landing__hero-text h1 {
+  text-wrap: balance;
+  font-size: clamp(28px, 8.4vw, 40px);
+  line-height: 1.14;
+  letter-spacing: -0.035em;
+}
+
+.landing__hero-text h1 span {
+  display: block;
+}
+
+.landing__heading h2 {
+  text-wrap: balance;
+}
+
+.landing__lead {
+  text-wrap: pretty;
+  line-height: 1.6;
 }
 
 .landing__hero-text h1,
@@ -1426,7 +1475,7 @@ function tierBadgeSize(tierId) {
   }
 
   .landing__visual {
-    max-width: 560px;
+    max-width: 664px;
   }
 
   .landing__wide {
@@ -1539,7 +1588,7 @@ function tierBadgeSize(tierId) {
     display: grid;
     grid-template-columns: minmax(0, 480fr) minmax(0, 664fr);
     align-items: center;
-    gap: clamp(var(--space-32), 4.5vw, var(--space-56));
+    gap: clamp(var(--space-24), 2.5vw, var(--space-40));
     padding-top: var(--space-48);
     padding-bottom: 88px;
   }
@@ -1548,13 +1597,16 @@ function tierBadgeSize(tierId) {
     gap: var(--space-20);
   }
 
+  .landing__hero-text h1 {
+    font-size: clamp(34px, 3.35vw, 48px);
+  }
+
   .landing__lead {
-    max-width: 460px;
+    max-width: 44ch;
   }
 
   .landing__cta {
-    margin-top: var(--space-12);
-    margin-bottom: var(--space-12);
+    margin-top: var(--space-8);
   }
 
   .landing__visual {
