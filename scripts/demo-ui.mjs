@@ -38,7 +38,7 @@ try {
   const account = (await rpc(s, 'daftar', { email:'demo@example.test', name:'Pribadi', password:token() })).data
   assert(account.uid)
   await s.goto(base + '/dasbor')
-  await s.getByRole('link', {name:/Coba demo/}).click()
+  await s.getByRole('link', {name:'Demo · 1–5 menit', exact:true}).click()
   await a.goto(base + '/')
   await a.getByRole('link', {name:'Coba demo',exact:true}).click()
   await b.goto(base+'/demo')

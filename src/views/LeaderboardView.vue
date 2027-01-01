@@ -134,6 +134,17 @@ ol:focus-visible { outline-offset: -3px; }
 .mine { background: #372d13; color: var(--accent-amber); }
 .mine small { color: inherit; }
 .message, .skeleton { padding: 20px; text-align: center; }
+@media (max-width: 899px) {
+  .list:not(.skeleton) { height: auto; }
+  ol {
+    flex: none;
+    max-height: max(112px, 100svh - var(--reserved, 570px));
+    max-height: max(112px, round(down, 100svh - var(--reserved, 570px), 56px));
+    scroll-snap-type: y proximity;
+  }
+  li { scroll-snap-align: start; }
+  .list > .message { padding: 10px 16px; }
+}
 @media (max-width: 899px) and (max-height: 740px) {
   .ranking { padding-block: 6px; }
   .controls { gap: 6px; margin: 4px 0; }
@@ -142,7 +153,12 @@ ol:focus-visible { outline-offset: -3px; }
   .stage { height: 218px; }
   .place b { height: calc(var(--height) - 18px); font-size: 23px; line-height: 1; border-width: 4px; }
   .place-3 b { height: 32px; }
-  .list { height: max(162px, 100svh - 384px); }
+  .list { --reserved: 488px; height: max(162px, 100svh - 384px); }
+}
+@media (max-width: 899px) and (max-height: 599px) {
+  .list header { min-height: 40px; }
+  .row { min-height: 48px; padding-block: 4px; }
+  ol { max-height: 96px; }
 }
 @media (min-width: 900px) {
   .ranking { padding-inline: 20px; }

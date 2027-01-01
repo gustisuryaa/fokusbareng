@@ -204,7 +204,9 @@ function finish() {
 <template>
   <main class="demo" :class="stage">
     <header class="row">
-      <RouterLink v-if="stage === 'form'" :to="home"><BrandLogo class="title-20 d-heading-24" /></RouterLink>
+      <RouterLink v-if="stage === 'form'" :to="home" :aria-label="authStore.user ? 'FokusBareng, kembali ke Dasbor' : 'FokusBareng, kembali ke Beranda'">
+        <BrandLogo class="title-20 d-heading-24" />
+      </RouterLink>
       <BrandLogo v-else class="title-20 d-heading-24" />
       <span v-if="stage === 'arena'" class="muted">Demo Expo · {{ room.minutes }} menit</span>
       <span v-else class="guest"><span class="avatar" aria-hidden="true">T</span>Demo Expo</span>
