@@ -24,6 +24,10 @@
 
 [![Beranda FokusBareng dengan pratinjau Arena dan Check-In di ponsel](docs/screenshots/landing.png)](https://fokusbareng.my.id)
 
+## Latar belakang
+
+Belajar mandiri sering terkendala distraksi digital dan sulitnya menjaga konsistensi fokus. FokusBareng dikembangkan untuk membantu mahasiswa membangun kebiasaan belajar melalui sesi fokus mandiri dan duel 1v1 bersama teman, dengan Check-In acak dan sistem poin sebagai motivasi.
+
 ## Cara bermain
 
 1. **Buat room** dan bagikan tautan undangan beserta PIN enam digit kepada teman.
