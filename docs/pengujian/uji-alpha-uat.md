@@ -1,18 +1,25 @@
 # Daftar uji alpha dan UAT FokusBareng
 
-## Prioritas praexpo per 29 Desember 2026
+## Status per 2 Januari 2027
 
-Tim menjalankan **alpha internal (WBS 4.1)** dengan perangkat yang tersedia. Jadwal anggota padat sehingga rekrutmen dan pelaksanaan UAT (WBS 4.2) ditunda sampai tim meninjau hasil alpha dan ketersediaan peserta. Target Charter tetap dicatat terpisah. Sepuluh sesi timer dapat dicicil oleh pasangan yang sama.
+**Alpha internal (WBS 4.1) selesai** berdasarkan konfirmasi tim. **UAT eksternal (WBS 4.2) belum terverifikasi.** Aktivitas 4.2.1 dan 4.2.2 tidak mendapat tanggal selesai atau persentase dari hasil alpha. Target Charter di bawah tetap menjadi acuan.
+
+### Rekap bukti pengujian
+
+| Lingkungan | Hasil tercatat | Batas bukti |
+|---|---|---|
+| macOS, Chrome 159 | E01–E07 lulus. Duel normal 900 detik berakhir seri dengan 15 poin per akun. | Dua akun di lingkungan lokal |
+| macOS, simulasi layar di Chrome | E08 lulus pada 18 dari 18 kombinasi tampilan timer. | Windows fisik belum diverifikasi |
+| Chromium Headless Shell 151 | Uji ulang jaringan selesai dalam 180 detik. Selisih maksimum 0 detik pada 169 sampel. | Satu simulasi setelah Chrome headless berhenti |
+| Dua ponsel fisik | Rincian perangkat dan rekaman per sesi belum tersedia di repo. | Capaian 9 dari 10 sesi belum dapat dihitung |
+
+Sumber pengujian lokal dan versi aplikasi ada di [hasil 2 Januari](../audit/pengumpulan-2027-01-02.md). Bagian 1–3 dan 5 memuat prosedur uji ulang. Tabel S01–S10 dan P01–P10 adalah formulir kosong untuk bukti per sesi dan per peserta.
+
+### Cara mengulang alpha
 
 1. Siapkan dua akun uji berbeda pada laptop dan HP tim. Catat OS, browser, jaringan dan versi aplikasi. Jika tersedia, cek juga apakah angka timer muat di lingkaran pada Windows.
 2. Jalankan [gladi dua akun](e2e.md) dari Lobi sampai timer selesai dan layar Hasil muncul di kedua perangkat. Bandingkan hasil dan poin. Gunakan sesi berikutnya untuk skenario gangguan agar sesi normal bisa selesai.
 3. Bagi skenario bagian 1–3 dan 5 sesuai waktu anggota. Catat kasus yang belum diuji. Rekap temuan setiap selesai sesi, prioritaskan masalah yang menghambat demo, lalu uji ulang setelah perbaikan.
-
-| Tanggal dan penguji | Perangkat A/B dan versi aplikasi | Skenario | Hasil aktual dan bukti | Status | PIC dan hasil uji ulang |
-|---|---|---|---|---|---|
-| — | — | Duel normal hingga Hasil | — | Belum dicatat | — |
-
-Untuk pembaruan Primavera, catat bukti aktual pada aktivitas alpha terkait. Pertahankan WBS 4.2.1 dan 4.2.2 sebagai tindak lanjut. Jangan mengisi tanggal selesai atau persentase UAT dari hasil alpha, simulasi, maupun tes otomatis.
 
 ## 1. Pilih 10 skenario wasit (WBS 4.1.1)
 
@@ -62,10 +69,10 @@ Gunakan `npm test` untuk tes lokal dan `sh scripts/gladi.sh` untuk integrasi PHP
 - [ ] Layar tetap menyala di Arena (Wake Lock butuh HTTPS; uji lewat `https://fokusbareng.my.id`, bukan lewat IP laptop)
 - [ ] Putus sinyal: mode pesawat 8 detik (target pulih), 10 detik (batas), 11 detik (target kalah). Ukur sejak detak terakhir di server. Latensi saat menyambung kembali ikut dihitung
 - [ ] Buka tautan room saat Wi-Fi lambat: tampil memuat dan mencoba lagi, bukan "tidak berlaku"
-- [ ] Docker: `docker compose stop db` lalu `stop web`, nyalakan lagi, catat apa yang tampil
+- [ ] Docker di lingkungan latihan terisolasi: `docker compose stop db` lalu `stop web`, nyalakan lagi, catat apa yang tampil
 - [ ] Lewat data seluler (bukan Wi-Fi laptop): buka `https://fokusbareng.my.id`, daftar, buat room, ajak lawan lewat tautan
 
-## 4. UAT ditunda — target Charter: minimal 10 mahasiswa aktif, minimal 80% kriteria lolos (WBS 4.2)
+## 4. UAT eksternal — target Charter: minimal 10 mahasiswa aktif, minimal 80% kriteria lolos (WBS 4.2)
 
 Kriteria penerimaan **usulan** (Charter belum merinci; jadikan 10 agar 80% = 8):
 

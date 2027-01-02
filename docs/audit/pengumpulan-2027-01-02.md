@@ -2,7 +2,11 @@
 
 Pengujian lokal pada 2 Januari 2027 memakai kode aplikasi dari `5a74159` di macOS, Node.js 24, PHP 8.3 dan MySQL 8.4. Perubahan pengumpulan menyentuh dokumentasi, pengecualian berkas dan alat uji. Setiap gladi menggunakan proyek Docker sementara dengan port lokal dan volume tersendiri.
 
-## Hasil
+## Verifikasi skema produksi pada 2 Januari 2027
+
+Pemeriksaan baca-saja pada MySQL 8.4.13 di Docker mencatat 11 tabel dasar, 69 kolom, 10 FK, view `status_room` dan trigger `trg_peserta_maks_dua`. Nama, tipe dan aturan NULL untuk 69 kolom cocok dengan [kamus data](../erd/kamus-data.md). Keempat FK gabungan menggunakan pasangan kolom yang sama dengan DDL. Kunci unik `(uid, tanpa_jadwal)` membedakan sesi Mandiri berjadwal dan sesi lama. Pemeriksaan ini hanya membaca metadata.
+
+## Hasil gladi lokal
 
 | Pemeriksaan | Hasil pengamatan |
 |---|---|
@@ -10,7 +14,7 @@ Pengujian lokal pada 2 Januari 2027 memakai kode aplikasi dari `5a74159` di macO
 | Tes otomatis | 253 tes tanpa database lulus. Dengan database uji, seluruh 256 tes dari 24 berkas lulus, termasuk API, kesetaraan wasit PHP dan JS, serta simulasi Google. |
 | PHP dan SQL | 20 berkas PHP lolos pemeriksaan sintaks. Latihan P19–P22 lulus dengan 8 kueri. |
 | Hak akses | Pengujian mencakup 31 aksi API, 22 memerlukan login, dengan 6 akun uji. |
-| Penyimpanan | Kolom lama di 10 tabel cocok setelah migrasi. Jumlah baris yang diperiksa cocok sesudah pemulihan cadangan dan setelah layanan dibuat ulang. |
+| Penyimpanan | Kolom lama di 10 tabel cocok setelah migrasi. [Skema terkini](../erd/README.md) mencakup tabel ke-11, `aktivasi_email`. Jumlah baris yang diperiksa cocok sesudah pemulihan cadangan dan setelah layanan dibuat ulang. |
 | E01–E05 dan E07 | Undangan, Notes, seri, Check-In terlewat, muat ulang, navigasi keluar Lobi dan pemulihan Mandiri lintas akun lulus di Chrome 159. |
 | E06 | Duel normal berlangsung 900 detik dengan dua Check-In per pemain. Setelah seri dan dua kali muat ulang, masing-masing akun tetap memiliki 15 poin dan satu entri riwayat. |
 | E08 | Simulasi Chrome di macOS lulus 18/18 kombinasi ukuran, skala dan angka timer. Windows fisik belum diuji. |

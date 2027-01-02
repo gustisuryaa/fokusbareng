@@ -19,7 +19,7 @@ Pesan Pak Andri meminta tiap anggota membawa salinan kode yang sama dan duduk be
 
 ## Jawaban singkat saat diuji
 
-- **Kenapa web tetap merespons saat DB mati?** Apache menyajikan Vue dan PHP. Halaman statis masih bisa muncul. Health menguji PHP tanpa DB. Ready memeriksa koneksi dan akses kolom pada sepuluh tabel dengan LIMIT 0. Tunjukkan profil yang gagal, lalu muat ulang setelah DB pulih.
+- **Kenapa web tetap merespons saat DB mati?** Apache menyajikan Vue dan PHP. Halaman statis masih bisa muncul. Health menguji PHP tanpa DB. Ready memeriksa koneksi dan akses kolom pada 10 tabel dengan LIMIT 0 serta tabel ke-11, `aktivasi_email`, saat `VERIFY_EMAIL` aktif. Tunjukkan profil yang gagal, lalu muat ulang setelah DB pulih.
 - **Bagaimana paket mencapai DB?** Browser mengakses 127.0.0.1 port 8080 yang dipetakan ke web port 80. PHP memakai DNS internal Compose untuk mencapai db port 3306. Port 3307 untuk akses dari host. phpMyAdmin memakai port host 8081 dan terhubung langsung ke db. Ketiga port host hanya terikat ke loopback.
 - **Kenapa laptop teman tidak bisa bergabung lewat localhost?** Loopback menunjuk komputer masing-masing. Untuk demonstrasi dua akun lokal, gunakan dua profil browser pada laptop yang sama. Untuk dua perangkat, gunakan satu situs publik yang sudah disiapkan. Jangan menghentikan host publik saat uji gangguan.
 - **Apa yang bertahan?** Volume bernama db-data menyimpan MySQL di /var/lib/mysql. Skema SQL diimpor ketika volume kosong. Bandingkan jumlah akun sebelum dan sesudah down/up. Sesi PHP dapat hilang saat container web dibuat ulang. Login lagi untuk membuktikan akun tetap ada. Jangan hapus volume.

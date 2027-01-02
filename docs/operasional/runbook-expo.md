@@ -287,7 +287,7 @@ Ulangi alur Lobi, Arena, Hasil dan Belajar Mandiri pada dua perangkat berbeda. P
 
 ## 7. Verifikasi stan menjelang 7 Januari 2027
 
-Tinjauan 26 Desember berdasarkan [gladi 24 Desember](../audit/audit-2026-12-24.md). Gladi terisolasi lulus dengan 181 tes, 29 aksi dan simulasi sampai 50 pemain. Pemulihan cadangan serta health dan ready publik juga sudah diperiksa pada tanggal itu. Ulangi pemeriksaan di lokasi dan catat hasil aktual di [lembar UAT](../pengujian/uji-alpha-uat.md).
+Tinjauan 26 Desember berdasarkan [gladi 24 Desember](../audit/audit-2026-12-24.md). Gladi terisolasi lulus dengan 181 tes, 29 aksi dan simulasi sampai 50 pemain. Pemulihan cadangan serta health dan ready publik juga sudah diperiksa pada tanggal itu. Ulangi pemeriksaan di lokasi dan catat hasil aktual di [lembar uji perangkat](../pengujian/uji-alpha-uat.md).
 
 - [ ] Tunnel di Wi-Fi tempat expo
 - [ ] Banyak ponsel sekaligus lewat satu IP (jumlahnya ditentukan kelompok)

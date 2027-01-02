@@ -14,6 +14,19 @@ Ambang poin setiap gelar. PK `id_tier`.
 | `nama_tier` | `VARCHAR(20)` | Tidak | UK | — |
 | `poin_minimum` | `INT` | Tidak | UK | — |
 
+## aktivasi_email
+
+Permintaan verifikasi sebelum akun dibuat. PK `uid` mengidentifikasi permintaan, tanpa FK ke `pengguna`. Alamat email dan hash tautan masing-masing unik. Indeks `reset_diminta` mendukung pembersihan permintaan kedaluwarsa.
+
+| Kolom | Tipe | Boleh NULL | Kunci | Bawaan |
+|---|---|---|---|---|
+| `uid` | `VARCHAR(28)` | Tidak | PK | — |
+| `email` | `VARCHAR(100)` | Tidak | UK | — |
+| `reset_diminta` | `DATETIME(3)` | Tidak | — | — |
+| `reset_hash` | `BINARY(32)` | Ya | UK | — |
+| `reset_coba` | `TINYINT UNSIGNED` | Tidak | — | 0 |
+| `reset_berikut` | `DATETIME(3)` | Ya | — | — |
+
 ## pengguna
 
 Identitas akun, metode masuk dan pemulihan sandi. PK `uid`.
