@@ -45,6 +45,11 @@ compose up -d --no-deps --wait web
 compose exec -T web sh -ec 'test "$DB_USER" = fb_web'
 url() { echo "http://$(compose port web 80)"; }
 base=$(url)
+curl -fsS -D "$tmp/headers" "$base/api/ready" -o /dev/null
+grep -iq '^Cache-Control: no-store' "$tmp/headers"
+grep -iq '^Referrer-Policy: strict-origin[[:space:]]*$' "$tmp/headers"
+grep -iq '^Permissions-Policy: camera=(), microphone=(), geolocation=()' "$tmp/headers"
+compose exec -T web sh -ec 'grep -Eq "^NoNewPrivs:[[:space:]]+1$" /proc/1/status'
 if [ "${1:-}" = --demo-load ]; then
   node scripts/demo-load.mjs "$base"
   exit 0
@@ -146,6 +151,9 @@ if [ "$duel" -ne 0 ]; then
   compose logs --tail 12 web
 fi
 sql() { compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot -N -B "$@"' sh "$@"; }
+# Akun web hanya boleh memperbarui kolom yang dipakai aplikasi.
+test "$(sql fokusbareng -e "SELECT COUNT(*) FROM information_schema.TABLE_PRIVILEGES
+  WHERE TABLE_SCHEMA=DATABASE() AND GRANTEE=CONCAT(QUOTE('fb_web'),'@',QUOTE('%')) AND PRIVILEGE_TYPE='UPDATE'")" = 0
 counts() {
   sql "$1" -e 'SELECT (SELECT COUNT(*) FROM pengguna), (SELECT COUNT(*) FROM room), (SELECT COUNT(*) FROM notes_peserta), (SELECT COUNT(*) FROM respons_check_in), (SELECT COUNT(*) FROM peserta_room), (SELECT COUNT(*) FROM room WHERE status="selesai");'
 }

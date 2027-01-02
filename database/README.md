@@ -34,7 +34,7 @@ Bandingkan dengan DDL aktif, termasuk indeks dan kendala. Terapkan hanya perubah
 Jalankan migrasi aktivasi dengan database `fokusbareng` terpilih. Untuk instalasi yang sudah memakai akun layanan terpisah, tambahkan izin berikut dengan akun administrator sesudah membuat tabel. Jangan membuat ulang akun layanan atau mengganti kata sandinya.
 
 ```sql
-GRANT SELECT, INSERT, UPDATE, DELETE ON fokusbareng.aktivasi_email TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (uid), DELETE ON fokusbareng.aktivasi_email TO 'fb_web'@'%';
 GRANT SELECT, UPDATE (reset_berikut, reset_coba, reset_hash) ON fokusbareng.aktivasi_email TO 'fb_email'@'%';
 ```
 
@@ -45,3 +45,9 @@ Hentikan penulisan selama migrasi Mandiri dan pergantian web. Setelah akun punya
 Sesudah uji pada salinan berhasil dan tim siap, ulangi perubahan terpilih pada volume tujuan sebelum memasang web baru. Periksa `/api/ready`, login, profil, riwayat, duel dan Mandiri. Jika gagal, hentikan penulisan dan pulihkan cadangan terverifikasi pada volume terpisah bersama versi web yang cocok. Pertahankan volume lama sampai hasilnya diperiksa.
 
 **Jangan gunakan reset.sql atau docker compose down -v pada data stan.** Keduanya dapat menghapus data.
+
+## Hak tulis akun web
+
+[Penyiapan akun baru](../scripts/akun-runtime.sh) membatasi UPDATE pada kolom yang digunakan API. Pembuatan ulang container tidak mengubah hak akun yang sudah ada.
+
+Untuk instalasi lama dengan akun terpisah, periksa `SHOW GRANTS FOR 'fb_web'@'%'` dan simpan hasilnya secara privat sebelum perubahan. [Penyesuaian izin](izin-update-web.sql) khusus untuk skema lengkap 11 tabel dengan akun tersebut. Uji dahulu pada salinan terisolasi. Jalankan saat tidak ada penulisan karena perubahan izin MySQL berlaku langsung dan tidak dapat dibatalkan dengan ROLLBACK. Jika ada kegagalan, hentikan proses dan pulihkan grant lama sebelum membuka layanan. Verifikasi kembali izin, aktivasi, pemulihan sandi, duel dan Mandiri.

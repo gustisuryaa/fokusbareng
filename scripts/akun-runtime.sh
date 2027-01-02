@@ -34,16 +34,16 @@ YAML
 # CREATE USER tanpa IF NOT EXISTS mencegah penggantian akun lama.
 docker compose exec -T db sh -ec 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysql -uroot' <<SQL
 CREATE USER 'fb_web'@'%' IDENTIFIED BY '$web', 'fb_email'@'%' IDENTIFIED BY '$email';
-GRANT SELECT, INSERT, UPDATE ON fokusbareng.pengguna TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE ON fokusbareng.room TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE ON fokusbareng.peserta_room TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE ON fokusbareng.notes_peserta TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE ON fokusbareng.kehadiran TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (kata_sandi, versi_sesi, reset_diminta, reset_coba, reset_hash, reset_berikut) ON fokusbareng.pengguna TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (durasi_menit, mulai_diminta, status, waktu_mulai, waktu_selesai, alasan_hasil, urutan_check_in_hasil) ON fokusbareng.room TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (siap, hasil, poin_didapat) ON fokusbareng.peserta_room TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (isi) ON fokusbareng.notes_peserta TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (online, terakhir) ON fokusbareng.kehadiran TO 'fb_web'@'%';
 GRANT SELECT, INSERT ON fokusbareng.check_in TO 'fb_web'@'%';
 GRANT SELECT, INSERT ON fokusbareng.respons_check_in TO 'fb_web'@'%';
 GRANT SELECT, INSERT ON fokusbareng.sesi_mandiri TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON fokusbareng.sesi_mandiri_berjalan TO 'fb_web'@'%';
-GRANT SELECT, INSERT, UPDATE, DELETE ON fokusbareng.aktivasi_email TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (id_sesi, rencana), DELETE ON fokusbareng.sesi_mandiri_berjalan TO 'fb_web'@'%';
+GRANT SELECT, INSERT, UPDATE (uid), DELETE ON fokusbareng.aktivasi_email TO 'fb_web'@'%';
 GRANT SELECT, UPDATE (reset_berikut, reset_coba, reset_hash) ON fokusbareng.aktivasi_email TO 'fb_email'@'%';
 GRANT SELECT ON fokusbareng.tier TO 'fb_web'@'%';
 GRANT SELECT (uid, email, reset_diminta, reset_coba, reset_hash, reset_berikut, kata_sandi),

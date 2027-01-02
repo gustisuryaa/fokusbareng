@@ -4,7 +4,10 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
-COPY . .
+COPY index.html vite.config.js ./
+COPY public/ public/
+COPY src/ src/
+COPY backend/aturan.json backend/
 # Di Docker sumber data selalu back-end PHP; .env lokal tidak ikut (lihat .dockerignore).
 # Client ID Google (publik) datang lewat ARG dari docker-compose.yml; kosong = tombol Google tidak muncul.
 ARG VITE_TURNSTILE_SITE_KEY=""
@@ -14,7 +17,8 @@ RUN VITE_DATA_SOURCE=php VITE_GOOGLE_CLIENT_ID="$VITE_GOOGLE_CLIENT_ID" npm run 
 FROM php:8.3-apache AS runtime
 RUN docker-php-ext-install pdo_mysql && a2enmod headers
 # Setelan produksi: galat PHP masuk log, tidak tercetak ke balasan JSON
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && printf '%s\n' 'expose_php=Off' 'file_uploads=Off' > "$PHP_INI_DIR/conf.d/fokusbareng.ini"
 
 # PHP CLI perlu SIGTERM, sedangkan Apache memakai SIGWINCH.
 FROM runtime AS email

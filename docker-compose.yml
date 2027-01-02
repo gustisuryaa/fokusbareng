@@ -12,6 +12,7 @@ x-logging: &logging
 
 services:
   web:
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1/api/health') === false ? 1 : 0);"]
@@ -45,6 +46,7 @@ services:
     restart: unless-stopped
 
   email:
+    security_opt: ["no-new-privileges:true"]
     profiles: ["email"]
     volumes: ["email-status:/run/fb"]
     healthcheck:
@@ -66,6 +68,7 @@ services:
     restart: unless-stopped
 
   db:
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
     image: mysql:8.4
     environment:
@@ -88,6 +91,7 @@ services:
     restart: unless-stopped
 
   phpmyadmin:
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
     image: phpmyadmin:5
     healthcheck:
@@ -110,6 +114,7 @@ services:
   # docker compose --profile tunnel --profile email up -d --wait web db email tunnel
   # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/runbook-expo.md).
   tunnel:
+    security_opt: ["no-new-privileges:true"]
     logging: *logging
     image: cloudflare/cloudflared:2026.12.0
     command: tunnel --no-autoupdate run

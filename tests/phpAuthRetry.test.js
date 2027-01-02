@@ -15,6 +15,9 @@ describe('onAuthChange saat server tidak bisa dihubungi', () => {
     const php = await import('../src/services/php/index.js')
     await expect(php.requestPasswordReset('uji@example.test')).rejects.toMatchObject({ code: 'cookie-required' })
     expect(fetch).toHaveBeenCalledTimes(2)
+    for (const [, options] of fetch.mock.calls) {
+      expect(options).toMatchObject({ mode: 'same-origin', redirect: 'error', referrerPolicy: 'strict-origin' })
+    }
   })
 
   it('melapor putus, mencoba lagi, lalu melapor tersambung dan memberi pengguna', async () => {

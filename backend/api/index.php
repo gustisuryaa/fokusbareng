@@ -145,11 +145,11 @@ try {
         kirim(400, ['error' => ['code' => 'invalid-argument', 'message' => 'Data tidak valid.']]);
         exit;
     }
-    error_log($e);
+    error_log("API $aksi SQLSTATE[$sqlState] " . basename($e->getFile()) . ":" . $e->getLine());
     // Termasuk saat server database dimatikan
     kirim(503, ['error' => ['code' => 'database-unavailable', 'message' => 'Database tidak bisa dihubungi. Coba lagi.']]);
 } catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) $pdo->rollBack();
-    error_log($e);
+    error_log("API $aksi " . get_class($e) . " " . basename($e->getFile()) . ":" . $e->getLine());
     kirim(500, ['error' => ['code' => 'internal', 'message' => 'Terjadi galat di server.']]);
 }

@@ -35,14 +35,24 @@ const googleChoice = ref(null)
 const prompt = ref(null)
 watch([pending, googleChoice], () => nextTick(() => prompt.value?.focus()))
 const inviteKey = 'fokusbareng:activation-destination'
+// Simpan hanya tujuan belajar, tanpa fragmen dan parameter pribadi.
+function activationPath(value) {
+  const target = router.resolve(safeRedirect(value))
+  if (!target.meta.requiresAuth) return '/dasbor'
+  const query = {}
+  if (target.query.mode === 'demo') query.mode = 'demo'
+  if (target.name === 'dashboard' && target.query.buat === '1') query.buat = '1'
+  return router.resolve({ path: target.path, query }).fullPath
+}
 if (activation.value) {
   let returnPath = route.query.redirect
   try {
     const saved = JSON.parse(localStorage.getItem(inviteKey))
-    if (saved?.until > Date.now()) returnPath = saved.path
+    const now = Date.now()
+    if (Number.isFinite(saved?.until) && saved.until > now && saved.until <= now + 900000) returnPath = saved.path
     localStorage.removeItem(inviteKey)
   } catch { /* Penyimpanan opsional. */ }
-  router.replace({ name: 'register', query: { redirect: safeRedirect(returnPath) } })
+  router.replace({ name: 'register', query: { redirect: activationPath(returnPath) } })
 }
 const needsCheck = computed(() => enabled && (isRegister.value || challenge.value > 0))
 const destination = computed(() => router.resolve(safeRedirect(route.query.redirect)))
@@ -137,7 +147,7 @@ async function submit() {
         pending.value = true
         challenge.value++
         try {
-          localStorage.setItem(inviteKey, JSON.stringify({ path: safeRedirect(route.query.redirect), until: Date.now() + 900000 }))
+          localStorage.setItem(inviteKey, JSON.stringify({ path: activationPath(route.query.redirect), until: Date.now() + 900000 }))
         } catch { /* Undangan tetap bisa dibuka ulang. */ }
         return
       }

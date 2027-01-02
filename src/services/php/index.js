@@ -36,7 +36,9 @@ async function rpc(aksi, params = {}, signal, retryCookie = true) {
   try {
     const response = await fetch(`${API_URL}?aksi=${aksi}`, {
       method: 'POST',
-      credentials: 'include',
+      mode: 'same-origin',
+      redirect: 'error',
+      referrerPolicy: 'strict-origin',
       headers: {
         'Content-Type': 'application/json',
         ...(userAtStart && aksi !== 'demo' ? { 'X-FokusBareng-Uid': userAtStart.uid } : {}),

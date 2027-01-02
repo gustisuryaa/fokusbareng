@@ -22,6 +22,8 @@ async function kirim(nama, cookie = '', data = {}, opsi = {}) {
     body: opsi.method === 'GET' ? undefined : opsi.raw ?? JSON.stringify(data),
     redirect: 'error', signal: AbortSignal.timeout(5000),
   })
+  assert.match(response.headers.get('cache-control') ?? '', /no-store/i)
+  assert.equal(response.headers.has('x-powered-by'), false)
   const body = await response.json()
   const status = opsi.status ?? 200
   assert.equal(response.status, status, [nama, response.status, body.error?.code].join(' '))

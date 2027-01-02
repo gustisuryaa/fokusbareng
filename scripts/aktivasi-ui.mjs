@@ -14,10 +14,12 @@ try {
   page.on('pageerror', e => errors.push(e.message))
   const email = 'aktivasi@example.test'
   const button = name => page.getByRole('button', { name, exact: true })
-  await page.goto(base + '/daftar?redirect=/mandiri')
+  await page.goto(base + '/daftar?redirect=' + encodeURIComponent('/mandiri?email=uji%40example.test#token=uji'))
   await page.locator('input[type=email]').fill(email)
   await button('Kirim tautan aktivasi').click()
   await page.getByText('Periksa emailmu', { exact: true }).first().waitFor()
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('fokusbareng:activation-destination')))
+  assert.equal(saved.path, '/mandiri')
   const rpc = (action, data = {}) => page.request.post(base + '/api/index.php?aksi=' + action, { data }).then(r => r.json())
   assert.equal((await rpc('sesi')).data, null)
   assert.equal((await rpc('masuk', { email, password: 'uji-aktivasi-2027' })).error.code, 'auth/invalid-credential')
