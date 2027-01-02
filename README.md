@@ -1,44 +1,30 @@
-# FokusBareng
+<h1 align="center">FokusBareng</h1>
 
-[Buka aplikasi](https://fokusbareng.my.id) · [Panduan menjalankan](#menjalankan) · [Dokumentasi](docs/README.md) · [Skrip dan pengujian](scripts/README.md) · [Hasil simulasi 50 pemain](docs/audit/kesiapan-expo-2026-12-27.md)
+<p align="center">Adu fokus 1v1 dengan teman atau belajar mandiri dengan timer pilihanmu.</p>
 
-![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
+<p align="center">
+  <img alt="Vue 3" src="https://img.shields.io/badge/Vue-3-42b883?style=flat-square">
+  <img alt="PHP 8.3" src="https://img.shields.io/badge/PHP-8.3-777bb4?style=flat-square">
+  <img alt="MySQL 8.4" src="https://img.shields.io/badge/MySQL-8.4-00758f?style=flat-square">
+  <img alt="Docker Compose" src="https://img.shields.io/badge/Docker-Compose-1479d9?style=flat-square">
+</p>
 
-Web app untuk **belajar bersama** dengan konsep **Adu Fokus 1v1 real-time**, dibuat untuk mahasiswa Informatika UII. Dua orang masuk ke satu room dan belajar dengan timer fokus yang sama. Selama sesi, Check-In acak memastikan keduanya tetap fokus di depan layar. Yang gagal menjawab, terputus terlalu lama, atau keluar duluan dinyatakan kalah dan menanggung tantangan yang ditulis pemenang di Notes.
+<p align="center">
+  <a href="https://fokusbareng.my.id"><strong>Buka aplikasi</strong></a> ·
+  <a href="https://fokusbareng.my.id/demo">Coba demo</a> ·
+  <a href="#menjalankan">Instalasi</a> ·
+  <a href="docs/README.md">Dokumentasi</a>
+</p>
 
-Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302), expo Manajemen Pengembangan Teknologi Informasi (MPTI) dan Sistem Jaringan Komputer (SJK), Informatika FTI UII, semester gasal 2026/2027.
+[![Beranda FokusBareng dengan pratinjau Arena dan Check-In di ponsel](docs/screenshots/landing.png)](https://fokusbareng.my.id)
 
+## Cara bermain
 
-## Panduan penilaian
+1. **Buat room** dan bagikan tautan undangan beserta PIN enam digit kepada teman.
+2. **Tulis tantangan di Notes.** Setelah kedua pemain siap, timer berjalan serentak. Jawab setiap Check-In acak sebelum waktunya habis.
+3. **Lihat hasil duel.** Pemain yang melewatkan Check-In, terputus terlalu lama, atau keluar lebih dulu kalah dan menjalankan tantangan pemenang. Jika keduanya bertahan, hasilnya seri.
 
-**Tamu Expo** bisa membuka [Coba demo](https://fokusbareng.my.id/demo) dari beranda, Dasbor, atau [QR untuk dicetak](public/demo-expo.png) setelah versi ini dipasang. Pilih Buat room, Gabung atau Mandiri. Gunakan nama panggilan dan pilih 1, 3 atau 5 menit. Bagikan kode delapan karakter atau tautan untuk duel. Data tamu kedaluwarsa otomatis di server web dan tidak masuk ke MySQL. Cek dengan `sh scripts/gladi.sh --demo` di lingkungan uji.
-
-Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browser. Setelah masuk, pembuat room membuka [dasbor mode demo](https://fokusbareng.my.id/dasbor?mode=demo), memilih **Buat room**, lalu membagikan tautan dan PIN enam digit kepada lawan. Kedua pemain mengisi Notes, menyatakan siap dan menjawab Check-In hingga waktu habis. Jika keduanya bertahan, hasilnya seri. Mode demo tidak menambah poin.
-
-| Aspek | Bahan yang bisa diperiksa |
-|---|---|
-| Aplikasi web | [Alur pengguna](docs/arsitektur/alur-aplikasi.md), [antarmuka Vue](src/views/), [API PHP](backend/README.md) dan [ERD MySQL](docs/erd/README.md) |
-| Jaringan dan deployment | [Arsitektur](docs/arsitektur/README.md), [Docker Compose](docker-compose.yml) dan [panduan demonstrasi SJK](docs/operasional/sjk.md) |
-| Manajemen proyek | [Dokumen resmi](docs/resmi/README.md), [skenario penerimaan](docs/pengujian/uji-alpha-uat.md) dan [hasil pengujian expo](docs/audit/kesiapan-expo-2026-12-27.md) |
-
-## Permasalahan
-
-- Mahasiswa sering menunda belajar karena mudah terdistraksi ponsel.
-- Aplikasi pengingat waktu biasa kurang efektif, karena alarmnya bisa dimatikan kapan saja tanpa konsekuensi.
-- Belajar sendirian membuat tidak ada yang mengawasi atau ikut menjaga komitmen.
-
-## Solusi
-
-FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan 1v1: dua orang saling menjaga fokus, Check-In acak mencegah kecurangan, dan yang kalah menanggung konsekuensi kecil di dunia nyata. Untuk yang ingin belajar sendiri, tersedia mode Belajar Mandiri dengan teknik belajar pilihan.
-
-## Fitur
-
-- Daftar dan masuk dengan email
-- Dasbor profil, poin, dan gelar
-- Room 1v1 lewat tautan undangan dan PIN enam digit, lengkap dengan Notes untuk yang kalah
-- Arena dengan timer tersinkron dan Check-In acak
-- Layar hasil: menang, kalah, atau seri
-- Belajar Mandiri dengan teknik Pomodoro, Fokus panjang, atau Satu blok
+Untuk belajar sendiri, buka **Belajar Mandiri** dan pilih Pomodoro, Fokus panjang, atau Satu blok.
 
 ## Tampilan aplikasi
 
@@ -46,7 +32,38 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 |---|---|
 | [![Dasbor dengan progres gelar dan rekor duel](docs/screenshots/dasbor.png)](docs/screenshots/dasbor.png) | [![Arena dengan timer dan status dua pemain](docs/screenshots/arena.png)](docs/screenshots/arena.png) |
 
-Tangkapan layar menggunakan data contoh. Buka [indeks dokumentasi](docs/README.md) untuk panduan, skema, dan hasil pengujian.
+## Lencana dan leaderboard
+
+Gelar mengikuti total poin dari duel normal dan sesi Mandiri. Demo tidak menambah poin. Berikut [ambang poin setiap gelar](src/config/gameRules.js).
+
+| Lencana | Gelar | Poin minimum |
+|:---:|---|---:|
+| <img src="src/assets/tiers/teralihkan.png" width="44" alt=""> | Teralihkan | 0 |
+| <img src="src/assets/tiers/terjaga.png" width="44" alt=""> | Terjaga | 90 |
+| <img src="src/assets/tiers/teguh.png" width="44" alt=""> | Teguh | 240 |
+| <img src="src/assets/tiers/tajam.png" width="44" alt=""> | Tajam | 480 |
+| <img src="src/assets/tiers/jawara.png" width="44" alt=""> | Jawara | 900 |
+
+Setelah masuk, buka [Peringkat](https://fokusbareng.my.id/peringkat) untuk melihat podium, daftar 50 besar, dan posisimu. Pilih **Minggu ini** atau **Sepanjang waktu**. Jika poin sama, pemain dengan waktu fokus lebih lama berada di atas.
+
+<p align="center">
+  <a href="docs/screenshots/peringkat.png"><img src="docs/screenshots/peringkat.png" width="620" alt="Podium tiga besar dan posisi pemain di peringkat sepanjang waktu"></a><br>
+  <em>Semua tangkapan layar menggunakan data contoh.</em>
+</p>
+
+## Panduan penilaian
+
+**Tamu Expo** bisa membuka [Coba demo](https://fokusbareng.my.id/demo) dari beranda, Dasbor, atau [QR untuk dicetak](public/demo-expo.png). Pilih Buat room, Gabung atau Mandiri. Gunakan nama panggilan dan pilih 1, 3 atau 5 menit. Bagikan kode delapan karakter atau tautan untuk duel. Data tamu kedaluwarsa otomatis di server web dan tidak masuk ke MySQL. Cek dengan `sh scripts/gladi.sh --demo` di lingkungan uji.
+
+Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browser. Setelah masuk, pembuat room membuka [dasbor mode demo](https://fokusbareng.my.id/dasbor?mode=demo), memilih **Buat room**, lalu membagikan tautan dan PIN enam digit kepada lawan. Kedua pemain mengisi Notes, menyatakan siap dan menjawab Check-In hingga waktu habis. Jika keduanya bertahan, hasilnya seri. Mode demo tidak menambah poin.
+
+| Aspek | Bahan yang bisa diperiksa |
+|---|---|
+| Aplikasi web | [Alur pengguna](docs/arsitektur/alur-aplikasi.md), [antarmuka Vue](src/views/), [API PHP](backend/README.md) dan [ERD MySQL](docs/erd/README.md) |
+| Jaringan dan deployment | [Arsitektur](docs/arsitektur/README.md), [Docker Compose](docker-compose.yml) dan [panduan demonstrasi SJK](docs/operasional/sjk.md) |
+| Manajemen proyek | [Dokumen resmi](docs/resmi/README.md), [skenario penerimaan](docs/pengujian/uji-alpha-uat.md) dan [hasil pengujian expo](docs/audit/pengumpulan-2027-01-02.md) |
+
+[Panduan pengujian](scripts/README.md) · [Simulasi 50 dan 100 pemain](docs/audit/pengumpulan-2027-01-02.md)
 
 ## Stack
 
@@ -184,6 +201,8 @@ sh scripts/gladi.sh  # integrasi MySQL 8.4 di Docker terpisah, lihat docs/operas
 Hasil pengujian lokal dan batas cakupannya ada di [hasil gladi Docker](docs/pengujian/hasil-gladi-docker.md). GitHub Actions menjalankan build dan gladi pada push dan pull request melalui workflow Stabilitas FokusBareng.
 
 ## Tim E-Duel
+
+Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302), expo Manajemen Pengembangan Teknologi Informasi (MPTI) dan Sistem Jaringan Komputer (SJK), Informatika FTI UII, semester gasal 2026/2027.
 
 | Nama | Peran |
 |---|---|
