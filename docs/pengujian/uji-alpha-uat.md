@@ -1,8 +1,18 @@
 # Daftar uji alpha dan UAT FokusBareng
 
-**Status: [USULAN]** untuk diputuskan kelompok. Angka target dari Project Charter (WBS 4.1 dan 4.2).
+## Prioritas praexpo per 29 Desember 2026
 
-Mulai dari [gladi dua akun](e2e.md) untuk menguji alur sebelum UAT.
+Tim menjalankan **alpha internal (WBS 4.1)** dengan perangkat yang tersedia. Jadwal anggota padat sehingga rekrutmen dan pelaksanaan UAT (WBS 4.2) ditunda sampai tim meninjau hasil alpha dan ketersediaan peserta. Target Charter tetap dicatat terpisah. Sepuluh sesi timer dapat dicicil oleh pasangan yang sama.
+
+1. Siapkan dua akun uji berbeda pada laptop dan HP tim. Catat OS, browser, jaringan dan versi aplikasi. Jika tersedia, cek juga apakah angka timer muat di lingkaran pada Windows.
+2. Jalankan [gladi dua akun](e2e.md) dari Lobi sampai timer selesai dan layar Hasil muncul di kedua perangkat. Bandingkan hasil dan poin. Gunakan sesi berikutnya untuk skenario gangguan agar sesi normal bisa selesai.
+3. Bagi skenario bagian 1–3 dan 5 sesuai waktu anggota. Catat kasus yang belum diuji. Rekap temuan setiap selesai sesi, prioritaskan masalah yang menghambat demo, lalu uji ulang setelah perbaikan.
+
+| Tanggal dan penguji | Perangkat A/B dan versi aplikasi | Skenario | Hasil aktual dan bukti | Status | PIC dan hasil uji ulang |
+|---|---|---|---|---|---|
+| — | — | Duel normal hingga Hasil | — | Belum dicatat | — |
+
+Untuk pembaruan Primavera, catat bukti aktual pada aktivitas alpha terkait. Pertahankan WBS 4.2.1 dan 4.2.2 sebagai tindak lanjut. Jangan mengisi tanggal selesai atau persentase UAT dari hasil alpha, simulasi, maupun tes otomatis.
 
 ## 1. Pilih 10 skenario wasit (WBS 4.1.1)
 
@@ -55,7 +65,7 @@ Gunakan `npm test` untuk tes lokal dan `sh scripts/gladi.sh` untuk integrasi PHP
 - [ ] Docker: `docker compose stop db` lalu `stop web`, nyalakan lagi, catat apa yang tampil
 - [ ] Lewat data seluler (bukan Wi-Fi laptop): buka `https://fokusbareng.my.id`, daftar, buat room, ajak lawan lewat tautan
 
-## 4. UAT: minimal 10 mahasiswa aktif, minimal 80% kriteria lolos (WBS 4.2)
+## 4. UAT ditunda — target Charter: minimal 10 mahasiswa aktif, minimal 80% kriteria lolos (WBS 4.2)
 
 Kriteria penerimaan **usulan** (Charter belum merinci; jadikan 10 agar 80% = 8):
 

@@ -2,6 +2,7 @@
 
 Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
 
+- [2027-01-02 · Pemeriksaan pengumpulan 4 Januari](pengumpulan-2027-01-02.md)
 - [2026-12-29 · Audit ulang rilis dan pemisahan akun MySQL](rilis-2026-12-29.md)
 - [2026-12-29 · Audit teknis repo, aplikasi, MySQL dan Docker](teknis-2026-12-29.md)
 - [2026-12-28 · Uji 100 peserta, Turnstile Invisible dan restore setelah pembersihan](expo-2026-12-28.md)

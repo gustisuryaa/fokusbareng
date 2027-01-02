@@ -27,3 +27,9 @@ anti-slop/
 /coverage/
 /playwright-report/
 /test-results/
+
+# Bahan Expo lokal termasuk versi presentasi, bukti survei dan produksi video
+/docs/expo/
+/docs/video-expo/
+/generated_images/
+/scripts/rekam-v6.sh

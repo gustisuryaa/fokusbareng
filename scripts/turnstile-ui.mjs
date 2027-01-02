@@ -8,7 +8,7 @@ assert.match(base, /^http:\/\/127\.0\.0\.1:\d+$/)
 assert.match(process.env.COMPOSE_PROJECT_NAME ?? '', /^fbtest-[a-f0-9]{16}$/)
 assert(!['8080', '8081'].includes(new URL(base).port))
 const { chromium } = createRequire(import.meta.url)('playwright-core')
-const browser = await chromium.launch({ channel: 'chrome', headless: true, chromiumSandbox: true })
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_BROWSERS_PATH ? undefined : 'chrome', headless: true, chromiumSandbox: true })
 try {
   const page = await browser.newPage()
   page.setDefaultTimeout(20000)

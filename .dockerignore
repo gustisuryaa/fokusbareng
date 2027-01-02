@@ -7,6 +7,8 @@ dist
 Claude outputs
 docs
 anti-slop
+generated_images
+docker-compose.override.yml
 supabase
 .github
 scripts

@@ -1,6 +1,6 @@
 # FokusBareng
 
-[Buka aplikasi](https://fokusbareng.my.id) · [Panduan menjalankan](#menjalankan) · [Dokumentasi](docs/README.md) · [Hasil simulasi 50 pemain](docs/audit/kesiapan-expo-2026-12-27.md)
+[Buka aplikasi](https://fokusbareng.my.id) · [Panduan menjalankan](#menjalankan) · [Dokumentasi](docs/README.md) · [Skrip dan pengujian](scripts/README.md) · [Hasil simulasi 50 pemain](docs/audit/kesiapan-expo-2026-12-27.md)
 
 ![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
 

@@ -18,12 +18,12 @@ Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operas
 | [Gladi end-to-end](pengujian/e2e.md) | Hasil E01–E07 dan E09–E10. Panduan otomatisasi timer E08 untuk Windows. |
 | [Hasil gladi Docker](pengujian/hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
 | [Otorisasi backend](pengujian/otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
-| [Alpha dan UAT](pengujian/uji-alpha-uat.md) | Usulan skenario, kriteria penerimaan dan prosedur pengukuran timer. |
+| [Alpha dan UAT](pengujian/uji-alpha-uat.md) | Prioritas alpha internal, pengukuran timer dan status UAT yang ditunda. |
 | [Runbook expo](operasional/runbook-expo.md) | Persiapan stan, tunnel, prosedur cadangan dan pemulihan. |
 
 ## Audit
 
-Baca [kesiapan expo 27 Desember](audit/kesiapan-expo-2026-12-27.md) untuk hasil simulasi 50 pemain, TLS dan pemeriksaan database setelah pembersihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
+Baca [hasil pemeriksaan pengumpulan 4 Januari](audit/pengumpulan-2027-01-02.md). Lihat [kesiapan expo 27 Desember](audit/kesiapan-expo-2026-12-27.md) untuk hasil simulasi 50 pemain, TLS dan pemeriksaan database setelah pembersihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 
 ## Lingkup dan keputusan
 
