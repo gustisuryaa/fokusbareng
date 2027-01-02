@@ -2,6 +2,7 @@
 
 Baca dari tanggal terbaru. Nomor baris dan hasil uji mengikuti revisi saat pemeriksaan.
 
+- [2027-01-03 · Rilis keamanan produksi, pemulihan cadangan dan verifikasi izin](rilis-2027-01-03.md)
 - [2027-01-02 · Keamanan aplikasi dan hak akses MySQL](keamanan-2027-01-02.md)
 - [2027-01-02 · Pemeriksaan pengumpulan 4 Januari](pengumpulan-2027-01-02.md)
 - [2026-12-29 · Audit ulang rilis dan pemisahan akun MySQL](rilis-2026-12-29.md)

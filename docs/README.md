@@ -23,7 +23,7 @@ Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operas
 
 ## Audit
 
-[Audit keamanan 2 Januari](audit/keamanan-2027-01-02.md) mencakup Vue, API PHP, izin MySQL dan Docker.
+[Rilis keamanan 3 Januari](audit/rilis-2027-01-03.md) mencatat hasil verifikasi produksi dan pemulihan cadangan. [Audit keamanan 2 Januari](audit/keamanan-2027-01-02.md) mencakup Vue, API PHP, izin MySQL dan Docker.
 
 Baca [hasil pemeriksaan pengumpulan 4 Januari](audit/pengumpulan-2027-01-02.md). Lihat [kesiapan expo 27 Desember](audit/kesiapan-expo-2026-12-27.md) untuk hasil simulasi 50 pemain, TLS dan pemeriksaan database setelah pembersihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 

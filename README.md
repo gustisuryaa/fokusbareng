@@ -71,7 +71,7 @@ Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browse
 |---|---|
 | Aplikasi web | [Alur pengguna](docs/arsitektur/alur-aplikasi.md), [antarmuka Vue](src/views/), [API PHP](backend/README.md) dan [ERD MySQL](docs/erd/README.md) |
 | Jaringan dan deployment | [Arsitektur](docs/arsitektur/README.md), [Docker Compose](docker-compose.yml) dan [panduan demonstrasi SJK](docs/operasional/sjk.md) |
-| Keamanan | [Audit keamanan aplikasi](docs/audit/keamanan-2027-01-02.md), [hak akses API](docs/pengujian/otorisasi-backend.md) dan [izin MySQL](database/README.md#hak-tulis-akun-web) |
+| Keamanan | [Rilis produksi 3 Januari](docs/audit/rilis-2027-01-03.md), [audit aplikasi](docs/audit/keamanan-2027-01-02.md), [hak akses API](docs/pengujian/otorisasi-backend.md) dan [izin MySQL](database/README.md#hak-tulis-akun-web) |
 | Manajemen proyek | [Dokumen resmi](docs/resmi/README.md), [skenario penerimaan](docs/pengujian/uji-alpha-uat.md) dan [hasil pengujian expo](docs/audit/pengumpulan-2027-01-02.md) |
 
 [Panduan pengujian](scripts/README.md) · [Simulasi 50 dan 100 pemain](docs/audit/pengumpulan-2027-01-02.md)
