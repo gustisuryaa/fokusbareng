@@ -71,6 +71,7 @@ Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browse
 |---|---|
 | Aplikasi web | [Alur pengguna](docs/arsitektur/alur-aplikasi.md), [antarmuka Vue](src/views/), [API PHP](backend/README.md) dan [ERD MySQL](docs/erd/README.md) |
 | Jaringan dan deployment | [Arsitektur](docs/arsitektur/README.md), [Docker Compose](docker-compose.yml) dan [panduan demonstrasi SJK](docs/operasional/sjk.md) |
+| Keamanan | [Audit keamanan aplikasi](docs/audit/keamanan-2027-01-02.md), [hak akses API](docs/pengujian/otorisasi-backend.md) dan [izin MySQL](database/README.md#hak-tulis-akun-web) |
 | Manajemen proyek | [Dokumen resmi](docs/resmi/README.md), [skenario penerimaan](docs/pengujian/uji-alpha-uat.md) dan [hasil pengujian expo](docs/audit/pengumpulan-2027-01-02.md) |
 
 [Panduan pengujian](scripts/README.md) · [Simulasi 50 dan 100 pemain](docs/audit/pengumpulan-2027-01-02.md)
@@ -79,7 +80,7 @@ Untuk mencoba duel akun pribadi dalam tiga menit, gunakan dua akun di dua browse
 
 - Front-end: Vue 3, Vite, Vue Router, CSS biasa.
 - Back-end: PHP 8 (PDO) dengan satu pintu API `backend/api/index.php`, login memakai session PHP.
-- Database: MySQL 8 (skema `database/fokusbareng.sql`).
+- Database: MySQL 8.4 dengan [11 tabel aplikasi](database/fokusbareng.sql).
 - Expo dan SJK memakai Docker Compose dengan web, MySQL, phpMyAdmin lokal dan volume `db-data`. [Panduan demonstrasi dan laptop cadangan](docs/operasional/runbook-expo.md#uji-sjk-dan-laptop-windows).
 
 Alur data: Vue → `fetch` ke PHP → MySQL. Klien tidak menulis tabel langsung; wasit battle (menang, kalah, seri, poin) dihitung di PHP.

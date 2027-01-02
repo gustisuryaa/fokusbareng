@@ -1,6 +1,16 @@
 # Alur pengguna
 
-[Router Vue](../../src/router/index.js) memiliki 13 rute aplikasi. Dua halaman komponen khusus development tidak masuk alur expo. [Skenario UAT](../pengujian/uji-alpha-uat.md) memuat langkah pengujian perangkat.
+[Router Vue](../../src/router/index.js) memiliki 15 rute aplikasi saat memakai backend PHP. Hitungan ini mengecualikan dua halaman pengembangan dan pengalihan alamat tak dikenal. [Skenario UAT](../pengujian/uji-alpha-uat.md) memuat langkah pengujian perangkat.
+
+| Akses | Rute |
+|---|---|
+| Tamu tanpa sesi akun | `/`, `/masuk`, `/daftar`, `/lupa-sandi` |
+| Dengan atau tanpa sesi akun | `/demo`, `/atur-sandi` |
+| Dasbor dan peringkat setelah login | `/dasbor`, `/peringkat` |
+| Mandiri setelah login | `/mandiri`, `/mandiri/teknik`, `/mandiri/sesi`, `/mandiri/rangkuman` |
+| Duel setelah login | `/room/:id`, `/room/:id/arena`, `/room/:id/hasil` |
+
+Demo tamu memakai identitas sementara tanpa poin permanen. Peringkat tersedia pada backend PHP dan menampilkan skor mingguan atau sepanjang waktu.
 
 ## Masuk dan undangan
 
@@ -12,7 +22,10 @@ flowchart TD
     D -->|Berhasil| C
     E[Beranda] --> D
     E --> F[Daftar]
-    F -->|Akun aktif| G[Dasbor atau tujuan undangan]
+    F -->|Verifikasi email aktif| J[Tautan aktivasi]
+    J --> K[Pilih nama dan sandi]
+    F -->|Tanpa verifikasi email| K
+    K --> G[Dasbor atau tujuan undangan]
     D --> H[Lupa sandi]
     H --> I[Atur sandi lewat tautan]
 ```

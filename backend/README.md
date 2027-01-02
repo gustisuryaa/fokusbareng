@@ -1,33 +1,34 @@
 # Back-end PHP + MySQL FokusBareng
 
-Pengganti Supabase sesuai materi PABW: PHP (PDO) dan MySQL, dijalankan di MAMP. Front-end Vue tidak berubah; hanya sumber datanya yang dipilih lewat `VITE_DATA_SOURCE=php`.
+FokusBareng memakai PHP 8.3 dengan PDO dan MySQL 8.4 di Docker untuk Expo dan SJK. MAMP juga bisa digunakan untuk pengembangan lokal. Pilih `VITE_DATA_SOURCE=php` saat menjalankan Vue di luar Docker.
 
 ## Struktur
 
 | Berkas | Isi |
 |---|---|
-| `../database/fokusbareng.sql` | Skema MySQL 8 (10 tabel, view `status_room`, trigger maks dua peserta, data tier) |
+| `../database/fokusbareng.sql` | Skema MySQL 8.4 (11 tabel termasuk `aktivasi_email`, view `status_room`, trigger maks dua peserta, data tier) |
 | `config.php` | Membaca koneksi database dan `GOOGLE_CLIENT_ID` dari `.env` (salinan `.env.example`); variabel lingkungan dengan nama sama menimpanya |
 | `.htaccess` | Menutup `.env`, `config.php`, `lib/`, dan `tests/` dari peramban; hanya `api/` yang terbuka |
 | `aturan.json` | Angka aturan main, salinan `src/config/gameRules.js` (dijaga `tests/phpRules.test.js`) |
 | `api/index.php` | Satu pintu API: `POST /api/index.php?aksi=<nama>` dengan body JSON |
 | `lib/auth.php` | Daftar, masuk, masuk Google, keluar (session PHP + `password_hash`) |
 | `lib/reset.php` | Permintaan pemulihan, pembatasan laju dan penggantian sandi |
-| `lib/kirim-reset.php` | Pengiriman email pemulihan di luar proses web |
+| `lib/kirim-reset.php` | Pengiriman email aktivasi dan pemulihan di luar proses web |
 | `lib/google.php` | Memeriksa ID token Google: tanda tangan RS256 dengan kunci publik Google, `iss`, `aud`, `exp`, email terverifikasi |
 | `lib/wasit.php` | Wasit server: port `evaluateBattle` dari `src/domain/referee.js`, penulis hasil dan poin |
-| `lib/room.php` | Aksi Lobi, Arena, riwayat, poin |
+| `lib/room.php` | Aksi Lobi, Arena, riwayat, poin dan peringkat |
+| `lib/demo.php` | Sesi tamu sementara di luar MySQL |
 | `lib/solo.php` | Belajar Mandiri |
 | `tests/` | Uji alur API, uji kesetaraan wasit PHP dengan `referee.js`, dan uji masuk Google |
 
-Lihat [matriks 29 aksi dan bukti pengujian PHP](../docs/pengujian/otorisasi-backend.md) untuk hak akses setiap peran. Delapan aksi terbuka untuk publik dan 21 memerlukan login.
+Lihat [matriks 31 aksi dan bukti pengujian PHP](../docs/pengujian/otorisasi-backend.md) untuk hak akses setiap peran. Ada 9 aksi publik dan 22 aksi yang memerlukan login. Endpoint status `/api/health` dan `/api/ready` dihitung terpisah.
 
 - **Login:** session PHP (cookie `PHPSESSID`), bukan Supabase Auth. Untuk uji dua pemain di satu laptop, pakai dua peramban berbeda atau satu jendela biasa dan satu jendela private.
 - **Real-time.** Klien membaca ulang room setiap 1 detik. Server mengunci room dan menilai keadaan sebelum memperbarui detak. Setelah hasil tersimpan, detak berikutnya diabaikan. Jika pemain menekan Keluar saat putusan sudah bisa dibuat, server menyimpan putusan itu bersama poin kedua pemain.
 - **Batas waktu.** Toleransi putus dihitung paling awal sejak Arena dimulai. Jeda tepat 10.000 ms masih aman dan jawaban tepat 20.000 ms setelah Check-In dibuka masih sah. Putusan kalah baru berlaku setelah batas terlewati. Poin dihitung sampai batas tersebut meski server baru membaca room jauh setelahnya. Jika batas toleransi bertepatan dengan akhir timer dan tidak ada pelanggaran lain, hasilnya seri karena waktu habis.
-- **Riwayat.** Untuk transaksi `riwayat_saya` dan `profil_saya`, server memakai `READ COMMITTED` agar pembacaan setelah mendapat kunci room melihat jawaban yang baru tersimpan. Transaksi `buat_room` dan `buka_room` juga memakai `READ COMMITTED` agar trigger jumlah peserta tidak saling mengunci rentang indeks lintas room. Proses bergabung tetap mengunci baris room dengan `FOR UPDATE`. Transaksi lain memakai isolasi bawaan.
+- **Riwayat.** Untuk transaksi `daftar`, `riwayat_saya` dan `profil_saya`, server memakai `READ COMMITTED` agar pembacaan setelah mendapat kunci room melihat jawaban yang baru tersimpan. Transaksi `buat_room` dan `buka_room` juga memakai `READ COMMITTED` agar trigger jumlah peserta tidak saling mengunci rentang indeks lintas room. Proses bergabung tetap mengunci baris room dengan `FOR UPDATE`. Transaksi lain memakai isolasi bawaan.
 - **Keamanan:** klien tidak menulis tabel langsung. Server memeriksa sesi sebelum mengakses data privat. Aksi yang mengubah room mengunci barisnya dengan `FOR UPDATE` di dalam transaksi.
-- **Login:** 5 kali salah sandi per akun dalam 5 menit menghasilkan `429 auth/too-many-requests` (dicatat di berkas sementara container). Cookie session `Secure` bila diakses lewat HTTPS, dan API menolak permintaan yang bukan `Content-Type: application/json`.
+- **Batas login.** Setelah 5 kali salah sandi per akun dalam 5 menit, percobaan berikutnya menghasilkan `429 auth/too-many-requests` (dicatat di berkas sementara container). Cookie session `Secure` bila diakses lewat HTTPS, dan API menolak permintaan yang bukan `Content-Type: application/json`.
 - **Jam:** semua waktu memakai jam server PHP (`waktu_server`), disimpan UTC di kolom `DATETIME(3)`.
 
 ## Menjalankan di MAMP

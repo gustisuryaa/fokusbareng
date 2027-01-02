@@ -17,11 +17,13 @@ Mulai dari [panduan menjalankan aplikasi](../README.md) dan [panduan SJK](operas
 |---|---|
 | [Gladi end-to-end](pengujian/e2e.md) | Hasil E01–E07 dan E09–E10. Panduan otomatisasi timer E08 untuk Windows. |
 | [Hasil gladi Docker](pengujian/hasil-gladi-docker.md) | Perbandingan beban, pemulihan, ketahanan volume dan cakupan pengujian. |
-| [Otorisasi backend](pengujian/otorisasi-backend.md) | Matriks hak akses aksi PHP dan pengujian tiga akun. |
+| [Otorisasi backend](pengujian/otorisasi-backend.md) | Matriks 31 aksi PHP dan pengujian dengan enam akun sintetis. |
 | [Alpha dan UAT](pengujian/uji-alpha-uat.md) | Alpha internal selesai, bukti pengujian dan target UAT eksternal yang belum terverifikasi. |
 | [Runbook expo](operasional/runbook-expo.md) | Persiapan stan, tunnel, prosedur cadangan dan pemulihan. |
 
 ## Audit
+
+[Audit keamanan 2 Januari](audit/keamanan-2027-01-02.md) mencakup Vue, API PHP, izin MySQL dan Docker.
 
 Baca [hasil pemeriksaan pengumpulan 4 Januari](audit/pengumpulan-2027-01-02.md). Lihat [kesiapan expo 27 Desember](audit/kesiapan-expo-2026-12-27.md) untuk hasil simulasi 50 pemain, TLS dan pemeriksaan database setelah pembersihan. [Indeks audit](audit/README.md) menyimpan laporan terdahulu. Nomor baris dan hasil pengujian mengacu pada revisi saat masing-masing audit dilakukan.
 

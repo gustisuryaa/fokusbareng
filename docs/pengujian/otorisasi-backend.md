@@ -1,6 +1,6 @@
 # Otorisasi backend PHP FokusBareng
 
-Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
+Matriks diperbarui pada 2 Januari 2027 berdasarkan [daftar aksi API](../../backend/api/index.php). Hasil uji terdahulu mengikuti versi pada tanggal masing-masing.
 
 **Cara menjelaskannya ke dosen.** Misalnya A membuat room, B memasukkan PIN dan bergabung, lalu C membuka tautan yang sama. Ketiganya sudah login. Server mengecek siapa yang terdaftar di room itu. A bisa mengatur durasi, B bisa menulis Notes miliknya, sedangkan C hanya mendapat pesan bahwa room penuh. Setelah B kalah, B boleh membaca Notes A. A tetap tidak boleh membaca Notes B.
 
@@ -15,9 +15,9 @@ Audit lokal, 15 Desember 2026 · Vue, PHP 8.3 dan MySQL untuk stan.
 | Pemeriksaan jenis konten mencocokkan awalan teks. Server menerima array JSON sebagai masukan. | API hanya menerima POST dengan tipe media `application/json`, objek JSON maksimal 16 KiB dan kedalaman terbatas. Bila ada, Origin harus cocok dengan skema dan host, dan Sec-Fetch-Site harus bernilai `same-origin`. |
 | Batas gagal login membaca dan menulis penghitung secara terpisah. | Penguncian berkas mencakup pemeriksaan dan pembaruan satu akun. Setelah lima kegagalan, percobaan berikutnya menerima 429 dan Retry-After sampai jendela lima menit berakhir. |
 
-## Matriks 30 aksi
+## Matriks 31 aksi
 
-Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. Sembilan aksi pertama dapat dipanggil tanpa login. Sebanyak 21 aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
+Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberikan hak bertindak atas nama orang lain. 9 aksi pertama dapat dipanggil tanpa login. Sebanyak 22 aksi berikutnya memerlukan sesi. API menolak aksi di luar daftar.
 
 | Aksi | Pemanggil | Batas data atau tindakan |
 |---|---|---|
@@ -46,11 +46,16 @@ Identitas pelaku berasal dari sesi PHP. Parameter seperti `p_uid` tidak memberik
 | `klaim_hasil` | Peserta | Meminta penilaian. Pemenang dan poin ditetapkan server. |
 | `riwayat_saya` | Pemilik akun | Riwayat duel normal milik sesi, termasuk penyelesaian duel tertunda. |
 | `profil_saya` | Pemilik akun | Ringkasan duel dan Mandiri milik sesi. |
+| `peringkat` | Pengguna login | Periode `week` (sejak Senin pukul 00.00 WIB) atau `all`. Server mengembalikan 50 besar dan posisi akun pada sesi jika skornya positif. Hanya poin duel normal dan Mandiri yang dihitung. |
 | `poin_room` | Peserta | Poin sendiri sesudah hasil. Mode demo menghasilkan null. |
 | `mulai_sesi_mandiri` | Pemilik akun | Membuat sesi atau mengonfirmasi ID sesi sendiri untuk melanjutkan atau menggantinya. |
 | `update_mandiri` | Pemilik akun | ID sesi berjalan harus cocok. Server memeriksa waktu, mencatat Check-In, melewati istirahat atau membatalkan sesi. |
 | `simpan_sesi_mandiri` | Pemilik akun | ID sesi harus cocok dengan akun, durasi diperiksa dan poin dihitung server. Pengulangan tidak menambah poin. |
 | `daftar_sesi_mandiri` | Pemilik akun | Daftar sesi tersimpan milik akun saat ini. |
+
+## Pengujian 2 Januari 2027
+
+[Gladi keamanan](../audit/keamanan-2027-01-02.md) meluluskan 256 tes. Secara terpisah, [skrip otorisasi](../../scripts/otorisasi.mjs) memeriksa 31 aksi dengan enam akun sintetis, termasuk penolakan akses tanpa sesi untuk 22 aksi privat. Pada `peringkat`, parameter `p_uid` tidak mengganti identitas pemilik sesi.
 
 ## Pengujian 23 Desember 2026
 

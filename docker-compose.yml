@@ -112,7 +112,7 @@ services:
   # Membuka web ke internet lewat Cloudflare Tunnel (domain publik, bukan localhost).
   # Profil tunnel saja tidak menyalakan email. Untuk expo dengan Resend:
   # docker compose --profile tunnel --profile email up -d --wait web db email tunnel
-  # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/runbook-expo.md).
+  # Versi dipatok supaya tidak berubah diam-diam di hari expo. Naikkan hanya setelah diuji di rumah (lihat docs/operasional/runbook-expo.md).
   tunnel:
     security_opt: ["no-new-privileges:true"]
     logging: *logging
