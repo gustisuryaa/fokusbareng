@@ -76,7 +76,7 @@ Versi Supabase (PostgreSQL, Auth, Realtime) masih ada sebagai alternatif di `src
 | Windows | Pasang Git for Windows dan Docker Desktop. Gunakan Linux containers. Buka **Git Bash** dari menu Start. |
 | Mac | Pastikan Git dan Docker Desktop terpasang. Buka **Terminal** lewat Spotlight. |
 
-Nyalakan Docker Desktop dan tunggu sampai siap. Sambungkan internet untuk build pertama. Jalur Docker ini tidak memerlukan instalasi Node.js, PHP, atau MySQL di laptop.
+Nyalakan Docker Desktop dan tunggu sampai siap. Sambungkan internet untuk build pertama dan pastikan port 8080 serta 8081 kosong. Jalur Docker ini tidak memerlukan instalasi Node.js, PHP, atau MySQL di laptop.
 
 #### 2. Clone dan jalankan FokusBareng
 
@@ -127,17 +127,18 @@ Setiap laptop punya database sendiri. Untuk duel bersama, kedua pemain harus mem
 
 ### Pengembangan lokal dengan Node.js
 
-Untuk clone baru, gunakan Node.js 24 seperti GitHub Actions. Build di Docker memakai Node 22 Alpine dari Dockerfile dan menjalankan `npm ci` sendiri. Laptop yang hanya menjalankan Compose cukup memakai Docker Desktop dan Git.
+Bagian ini opsional untuk mengedit antarmuka dengan Vite. Untuk mencoba aplikasi, cukup ikuti panduan Docker di atas dan buka http://127.0.0.1:8080.
+
+Gunakan Node.js 24. Setelah `sh scripts/sjk.sh` menampilkan `{"status":"ready"}`, biarkan Docker berjalan. Dari folder proyek yang sama, jalankan di Git Bash atau Terminal Mac.
 
 ```bash
-git clone https://github.com/gustisuryaa/fokusbareng.git
-cd fokusbareng
 npm ci
-cp .env.example .env
-npm run dev
+VITE_PHP_URL=http://127.0.0.1:8080 npm run dev
 ```
 
-Sumber data dipilih lewat `VITE_DATA_SOURCE` di `.env`:
+Buka alamat yang dicetak Vite. Variabel `VITE_PHP_URL` mengarahkan permintaan API ke Docker selama proses ini berjalan. Jangan menimpa `.env` buatan skrip dengan `.env.example` karena sandi database lokal akan hilang. Contoh konfigurasi mengarah ke MAMP dan dapat menyebabkan galat 502 jika backend tersebut belum berjalan.
+
+Untuk konfigurasi lain, pilih sumber data lewat `VITE_DATA_SOURCE` di `.env`.
 
 - `php` untuk expo dan SJK. Docker selalu memilih PHP + MySQL. Untuk pengembangan dengan MAMP, ikuti [panduan backend](backend/README.md).
 - `mock` untuk uji antarmuka dengan data tiruan di peramban. Gunakan sandi fiktif karena mock menyimpan sandi apa adanya di localStorage.
