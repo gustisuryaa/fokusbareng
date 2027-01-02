@@ -1,4 +1,10 @@
-<h1 align="center">FokusBareng</h1>
+<h1 align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="src/assets/brand/fokusbareng-horizontal-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="src/assets/brand/fokusbareng-horizontal-light.png">
+    <img src="src/assets/brand/fokusbareng-horizontal-light.png" alt="FokusBareng" width="440">
+  </picture>
+</h1>
 
 <p align="center">Adu fokus 1v1 dengan teman atau belajar mandiri dengan timer pilihanmu.</p>
 
